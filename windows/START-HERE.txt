@@ -1,0 +1,44 @@
+Port Royal Atlantic 0.4.29 | Windows x64
+
+Extract the entire ZIP and launch PortRoyalAtlantic.exe in the same folder as PortRoyalAtlantic.pck. Choose Continue to resume your career.
+If you need the OpenGL renderer, use PortRoyal-Compatibility.cmd.
+
+Port Royal Atlantic 0.4.26
+
+Settings and weather
+Press H during a voyage, or open Controls & settings from the title or pause menu. Under Gameplay, Rain probability chooses the chance that each incoming weather system will bring precipitation. The default is 25%. 0% gives dry new systems and 100% gives rainy new systems. The current front finishes normally. Your choice also applies to the opening weather on a new career; Continue restores the weather you saved. The dedicated Port Royal rain visit deliberately opens in rain.
+Graphics, Audio, Controls and HUD are separate pages. In Audio, select a listening position and use Listen to audition a sound. Search Controls to find bindings, including your remapped fishing controls. Compact survival bars and percentage labels can be adjusted under HUD. The player health field defaults to full on older careers.
+Press I to inspect personal stores. Select an item for details or right-click a fish for actions. Open the ship’s locker aboard to retrieve individual items.
+
+J opens your freight manifest. I opens your inventory. Hover over a fish for its sale price and fullness. Right-click a fish to eat or discard one. Buy gear or sell fish at Provisions.
+
+Select an offer at the shipping office to see its terms, then sign it. Every ship can book any posted route. New boards have 12 offers. When handling simultaneous shipments, select the contract in your manifest to bring its staged goods to the front of the receiving bay. At Receiving A, face a package and press G. Carry it down the pier and press F to board. Look where you want to set it down and press G. Q/R turn the carried load. T tips a barrel onto its side. An enclosed ship can carry freight in its hold (V). G picks up a loose package within reach. E steps ashore from a tied boat when walking on deck. Unload each package at the destination receiving bay with G.
+
+At a berth, F boards from the pier. In deck walk with empty hands, F takes the helm. At the helm, F casts off. W/S sets sail, A/D steers, Q/R trims, and E leaves the helm.
+
+Mass, placement and the sea affect the hull. Check your list at the berth. Dropped cargo can go over the side. Recover it while it is still within reach. Ordinary contracts pay per package delivered. Urgent contracts pay the quoted total only if you unload every package on time. Late freight is still consigned to its destination.
+
+Aim at the stern lantern in deck walk. L lights or snuffs the installed candle. R replaces a spent candle with a spare. Candle life pauses when snuffed. A fresh candle lasts eight in-game hours of burning. Spares cost 1 silver at Provisions.
+
+Fishing and the ship’s grill
+At Provisions a pole costs 12 silver and four pieces of bait cost 2 silver. Buy the pole once. On deck, a pier, a wharf or a reachable shoreline, press B to equip it, or use Equip fishing pole in I. Face nearby open water and click LMB to cast. A valid cast automatically uses one bait. RMB brings in the line and puts the pole away. Before the bite you recover unused bait. Change these controls under Settings > Controls > Remap fishing controls.
+
+When the cork dips and the tension and retrieval bars appear, hold LMB to pull, then let go to ease the line. Keep tension around 30–75 percent. At full retrieval the fish is lifted into your bag. Too much strain snaps the line. Long slack lets the fish shake the hook. Right-click a food item in I for actions. While aboard, you can also store or retrieve individual fish and provisions in the ship’s locker.
+
+In free walk on the ship, look down at the low iron grill on the starboard side near midships and press F. Select raw food from your bag, then use Add 1 or Add stack on a grate. Esc returns you to the deck. The ship and the cooking timers keep running while you use the grill. You can take the helm or fish while raw food cooks. Open the grill again and collect its cooked output. Each grate can queue 16 pieces of one kind and hold eight cooked pieces of one kind. Collect the output to free space or switch foods. Each grate runs independently. Input, output and exact cooking progress save with your career.
+
+Small, medium and large fish take 30, 60 and 90 seconds. Beef and pork take 90 seconds, vegetables 45. Provisions sells all three. Grilling adds 2 silver to a fish’s sale price and increases its fullness benefit by half. Fish sell for 1–5 silver raw and 3–7 silver grilled. A hull exchange returns stored and queued foods to your bag. Raw food removed mid-cook starts fresh when reloaded on the grate.
+
+Keep watch for a rare drifting cask offshore. Ease the boat under 2 knots, go to the rail in deck walk, aim at the cask and press G to recover it. F opens it or G sets it down aboard. An uncollected cask disappears beyond spotting range or when you return to port.
+
+Development contains the editable changes distributed with the full releases through 0.4.26.
+
+Continuing an older save
+At the loading port, old slot cargo returns to Receiving A. Existing 0.4.22 hand placements are preserved unless they match the old grid on a legacy contract. The marked tool locker under the tool shelf is a permanent ship fitting. A 0.4.19 shipment already underway travels on the manifest until the next berth. At its destination it appears on the pier for you to unload. The original save is copied once as atlantic-before-0.4.23.cfg in the game save folder.
+
+Channel water motion in 0.4.26
+Surface ripples and foam drift with the wind at a steady pace. Existing voyages can continue from the title screen.
+
+Music volume is in Settings > Audio.
+
+Settings > Audio shows the full voyage playlist. Choose a song or press Skip.

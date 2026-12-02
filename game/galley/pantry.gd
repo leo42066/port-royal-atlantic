@@ -1,0 +1,118 @@
+extends RefCounted
+
+const Catalog=preload("res://fishing/catalog.gd")
+const MARKETS={"Beef":4,"Pork":3,"Vegetables":2}
+const RAW_FULLNESS={"Beef":14,"Pork":12,"Vegetables":8}
+const SLOTS=[1,1,2,2,4,4,4]
+const PREMIUM=2
+var bag:Dictionary={}
+var locker:Dictionary={}
+var grates:Array=[]
+var next_id:=1
+var rules:=ConfigFile.new()
+var capacity:=1
+var input_limit:=16
+var output_limit:=8
+var revision:=0
+
+func _init():
+	rules.load("res://galley/cooking.cfg")
+	input_limit=maxi(1,rules.get_value("stacks","input_limit",16))
+	output_limit=maxi(1,rules.get_value("stacks","output_limit",8))
+	for i in 4:grates.append({"input":[],"output":[],"elapsed":0.})
+
+func select_hull(hull:int):
+	capacity=SLOTS[clampi(hull,0,6)]
+
+func data() -> Dictionary:
+	return {"bag":bag,"locker":locker,"grates":grates,"next":next_id}
+
+func restore(data_in:Dictionary,legacy:Dictionary):
+	bag=data_in.get("bag",{}).duplicate(true)
+	locker=data_in.get("locker",{}).duplicate(true)
+	if data_in.has("grates"):grates=data_in.grates.duplicate(true)
+	next_id=data_in.get("next",1)
+	for species in legacy:
+		for i in int(legacy[species]):add(species)
+	revision+=1
+
+func add(species:String,grams:=0,cm:=0.) -> String:
+	var id:=str(next_id)
+	next_id+=1
+	bag[id]={"id":id,"species":species,"grams":grams,"cm":cm,"cooked":false}
+	revision+=1
+	return id
+
+func fish(item:Dictionary) -> bool:return not MARKETS.has(item.species)
+
+func price(item:Dictionary) -> int:
+	return Catalog.price(item.species)+(PREMIUM if item.cooked else 0) if fish(item) else 0
+
+func fullness(item:Dictionary) -> int:
+	var raw:int=Catalog.price(item.species)*10 if fish(item) else RAW_FULLNESS[item.species]
+	return roundi(raw*1.5) if item.cooked else raw
+
+func title(item:Dictionary) -> String:
+	return ("Grilled " if item.cooked else "Raw ")+str(item.species).to_lower()
+
+func duration(item:Dictionary) -> float:
+	var key:String=item.species
+	if fish(item):
+		var grams:int=item.grams
+		if grams<=0:grams=Catalog.price(key)*125
+		key="small_fish" if grams<=200 else "medium_fish" if grams<=600 else "large_fish"
+	return maxf(.1,rules.get_value("time",key,60.))
+
+func stack(kind:int,species:String,count:int) -> int:
+	if kind<0 or kind>=capacity:return 0
+	var slot:Dictionary=grates[kind]
+	if not slot.input.is_empty() and slot.input[0].species!=species:return 0
+	var amount:=0
+	for id in bag.keys():
+		if slot.input.size()>=input_limit or amount>=count:break
+		var item:Dictionary=bag[id]
+		if item.cooked or item.species!=species:continue
+		slot.input.append(item);bag.erase(id);amount+=1
+	if amount:revision+=1
+	return amount
+
+func collect(kind:int,output:bool,count:int) -> int:
+	if kind<0 or kind>=capacity:return 0
+	var slot:Dictionary=grates[kind]
+	var items:Array=slot.output if output else slot.input
+	var n:=mini(items.size(),maxi(0,count))
+	for i in n:
+		# Return the tail of the queue first to preserve partially cooked food.
+		var item:Dictionary=items.pop_back()
+		bag[item.id]=item
+	if slot.input.is_empty():slot.elapsed=0.
+	if n:revision+=1
+	return n
+
+func can_cook(slot:Dictionary) -> bool:
+	return not slot.input.is_empty() and slot.output.size()<output_limit and (slot.output.is_empty() or slot.output[0].species==slot.input[0].species)
+
+func advance(dt:float):
+	for i in capacity:
+		var slot:Dictionary=grates[i]
+		var remaining:=dt
+		while remaining>0. and can_cook(slot):
+			var item:Dictionary=slot.input.front()
+			var seconds:=duration(item)
+			var needed:=maxf(0.,seconds-slot.elapsed)
+			if remaining+.00000001<needed:
+				slot.elapsed+=remaining
+				break
+			remaining-=needed
+			slot.elapsed=0.
+			slot.input.pop_front()
+			item.cooked=true
+			slot.output.append(item)
+			revision+=1
+
+func exchange_ship():
+	# All food and its identity travel with the owner when the old hull is sold.
+	for i in capacity:
+		collect(i,true,output_limit);collect(i,false,input_limit)
+	for id in locker:bag[id]=locker[id]
+	locker.clear();revision+=1

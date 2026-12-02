@@ -1,0 +1,976 @@
+extends Node3D
+const Fleet=preload("res://fleet.gd")
+const Harbor=preload("res://harbor.gd")
+const Economy=preload("res://freight_book.gd")
+const SAVE="user://atlantic-v3.cfg"
+const PREVIOUS="user://atlantic-v2.cfg"
+var inspecting=false
+var atlas=preload("res://atlas.gd").new()
+var ocean=preload("res://sea_world.gd").new()
+var water_drift=preload("res://water_drift.gd").new()
+var econ=Economy.new()
+var dock_contact=preload("res://art/dock_collision.gd").new()
+var traffic=preload("res://traffic.gd").new()
+var ui=preload("res://interface.gd").new()
+var preferences=preload("res://ui/preferences.gd").new()
+var title_theme=preload("res://music/title_theme.gd").new()
+var voyage_music = preload("res://music/voyage_playlist.gd").new()
+var menu_song := -1
+var saved_song: Dictionary = {}
+var journal_shade:=ColorRect.new()
+var inventory_from_desk := false
+var inventory = preload("res://personal_inventory.gd").new()
+var desk=preload("res://freight_desk.gd").new()
+var eye:=Camera3D.new()
+var vessel
+var stow=preload("res://stowage.gd").new()
+var angling=preload("res://fishing/angler.gd").new()
+var galley=preload("res://galley/station.gd").new()
+var sea_work=preload("res://deck_life.gd").new()
+var p:=Vector2.ZERO
+var foot:=Vector2.ZERO
+var deck:=Vector2.ZERO
+var below=false
+var below_at:=Vector2.ZERO
+var interior
+var heading=0.
+var yaw=0.
+var pitch=-.12
+var speed=0.
+var turn=0.
+var sail=.48
+var trim=.42
+var apparent=1.3
+var from=1.55
+var heel=0.
+var storm=.025
+var clock=0.
+var deck_wetness:=0.
+var ship_lamps:Node3D
+var wind_speed := 6.3
+var gust_front := 0.0
+var seed_weather=1691
+var weather=preload("res://marine_weather.gd").new()
+var tied=true
+var ashore=false
+var helm=true
+var anchored=false
+var last_port=0
+var dest=1
+var active=false
+var page="start"
+var charts=false
+var roll=true
+var low=false
+var muted=false
+var fps=false
+var update_t=0.
+var save_t=0.
+var cursor=1
+var route_points:=PackedVector2Array()
+var chart_note:Label
+var chart_info:Label
+var chart_selector:OptionButton
+var closest=0
+var station=""
+var collision_timer=0.
+var push_off_velocity := Vector2.ZERO
+var navigation_remainder := Vector2.ZERO
+var dirty_loads=true
+var town_last=-1
+var traffic_t=0.
+var journal_page=""
+const SAVE_FIELDS=["below","below_at","p","foot","deck","heading","yaw","pitch","speed","turn","sail","trim","heel","storm","clock","seed_weather","tied","ashore","helm","anchored","last_port","dest","cursor"]
+func _ready():
+	ocean.sound=preload("res://weather/sea_rain_mix.gd").new()
+	ocean.surface_weather=preload("res://weather/voyage_fronts.gd").new()
+	atlas.setup();econ.initialize(atlas);ocean.atlas=atlas;add_child(ocean);ocean.ready_world();ocean.stream_at(Vector2.ZERO)
+	add_child(traffic);traffic.setup(atlas,econ)
+	add_child(stow);stow.setup(self)
+	add_child(sea_work);sea_work.setup(self)
+	build_ship()
+	add_child(eye);eye.current=true;eye.near=.065;eye.far=15500;eye.fov=73
+	for port in atlas.ports:ui.port_names.append(port.name)
+	add_child(ui);ui.setup();ui.command.connect(menu_cmd)
+	add_child(angling);angling.setup(self)
+	add_child(galley);galley.setup(self)
+	add_child(desk);desk.setup(ui);desk.action.connect(desk_cmd)
+	ui.root.add_child(journal_shade)
+	journal_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	journal_shade.color=Color("#071b1882");journal_shade.mouse_filter=Control.MOUSE_FILTER_STOP;journal_shade.hide()
+	inventory.setup(ui)
+	inventory.closed.connect(close_inventory)
+	inventory.fishing_requested.connect(func():
+		var why: String = angling.blocker()
+		if why != "" and not angling.equipped:
+			inventory.refresh(econ, why)
+			return
+		resume()
+		angling.toggle()
+	)
+	inventory.fish_action.connect(func(species,action_name):
+		var text: String=econ.food_action(species,action_name,not ashore)
+		inventory.refresh(econ,text)
+		write_save()
+	)
+	inventory.provision_requested.connect(use_provision)
+	setup_chart()
+	add_child(voyage_music)
+	preferences.setup(self)
+	voyage_music.bus = preferences.MUSIC_BUS
+	add_child(title_theme)
+	title_theme.setup(ui, preferences.MUSIC_BUS)
+	menu("start")
+func build_ship():
+	dock_contact.select_hull(econ.hull)
+	if is_instance_valid(vessel):remove_child(vessel);vessel.queue_free()
+	vessel=Fleet.new();add_child(vessel);vessel.build(econ.hull)
+	ship_lamps=preload("res://weather/ship_finish.gd").rig(vessel)
+	if vessel.ocean_rig:
+		interior=preload("res://art/atlantic_fleet/ocean_hold.gd").new()
+		interior.configure(vessel.ocean_rig)
+	elif vessel.merchant:
+		interior=preload("res://art/merchant/merchant_hold.gd").new()
+	elif vessel.ketch:
+		interior=preload("res://art/ketch/ketch_hold.gd").new()
+	else:
+		interior=preload("res://hold.gd").new()
+	vessel.add_child(interior)
+	interior.position.y=-.18 if vessel.ocean_rig else -.47 if vessel.ketch else (-.12 if vessel.merchant else (-1.145 if econ.hull==0 else -2.))
+	interior.build(Fleet.BEAM[econ.hull],Fleet.LENGTH[econ.hull],econ.hull==0)
+	if vessel.sloop:
+		var marking:=Label3D.new()
+		marking.name="ToolLockerMark"
+		marking.text="SHIP’S TOOLS"
+		marking.font=preload("res://assets/title.ttf")
+		marking.font_size=32
+		marking.pixel_size=.00265
+		marking.outline_size=0
+		marking.modulate=Color("#d5bf93")
+		marking.shaded=true
+		marking.layers=2
+		marking.position=Vector3(0,.382,-2.554)
+		interior.add_child(marking)
+	interior.hide()
+	ocean.water_mat.set_shader_parameter("open_shallop",econ.hull==1)
+	deck=helm_position();dirty_loads=true
+	stow.reset_ship()
+	if econ.check_old_layout or econ.transit_count()>0:
+		stow.land_old_freight(tied or ashore or p.distance_to(atlas.ports[last_port].p)<18.)
+	econ.pantry.select_hull(econ.hull)
+	if galley.game:galley.fit_ship()
+	stow.sync()
+func helm_position()->Vector2:
+	if vessel.ocean_rig:return vessel.ocean_rig.deck_point(Vector2(-.71,8.16),false)
+	return Vector2(-.71 if vessel.merchant else 0.,stern())
+func stern()->float:return float(Fleet.LENGTH[econ.hull])*.34
+func deck_y()->float:
+	if vessel.cargo_rig:return vessel.cargo_rig.deck_y(deck.y,deck.x)
+	if vessel.shallop:return vessel.shallop.footing(deck)
+	if econ.hull==0:
+		return 1.075+.21*pow(maxf(-deck.y/5.18,0.),2.6)+.145*pow(maxf(deck.y/5.12,0.),2.5)-.023*deck.x*deck.x
+	var cabin=0.
+	if econ.hull>=3 and deck.y>float(Fleet.LENGTH[econ.hull])*.20:cabin=1.44
+	if econ.hull==5 and deck.y>float(Fleet.LENGTH[econ.hull])*.28:cabin=2.82
+	return vessel.deck_height()+cabin
+func setup_chart():
+	var ch=ui.chart;var rect=ui.map_panel;rect.remove_child(ch);var col=VBoxContainer.new();rect.add_child(col)
+	var bar=HBoxContainer.new();col.add_child(bar);chart_info=ui.label(bar,"Pilot’s chart",19,ui.GOLD);chart_info.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	var globe=Button.new();globe.text="Full chart";bar.add_child(globe);globe.pressed.connect(ch.show_region)
+	chart_selector=OptionButton.new();bar.add_child(chart_selector)
+	for port in atlas.ports:chart_selector.add_item(port.name)
+	chart_selector.item_selected.connect(set_dest);col.add_child(ch);ch.size_flags_vertical=Control.SIZE_EXPAND_FILL;ch.custom_minimum_size=Vector2(550,300)
+	ch.atlas=atlas;ch.selected.connect(set_dest)
+	chart_note=ui.label(col,"",14,ui.GOLD);chart_note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	ui.label(col,"Click a port to plot   •   Drag to pan   •   Wheel to zoom   •   M to return to the helm",14,ui.SOFT)
+func set_dest(id:int):
+	dest=id;route_points=atlas.route(last_port,id);cursor=1
+	if route_points.size()>2:
+		var best=INF
+		for i in range(1,route_points.size()):
+			var near=Geometry2D.get_closest_point_to_segment(p,route_points[i-1],route_points[i]).distance_to(p)
+			if near<best:best=near;cursor=i
+	ui.chart.destination=id;ui.chart.home=last_port;ui.chart.track=route_points;chart_selector.select(id)
+	chart_info.text="%s  →  %s    ·    %.1f chart nm"%[atlas.ports[last_port].name,atlas.ports[id].name,atlas.length_between(last_port,id)/1852.]
+	ui.chart.queue_redraw()
+	var logtext="No dated merchant report."
+	if econ.seen.has(id):
+		var report=econ.seen[id];var lines=[]
+		for bid in report.bids.slice(0,3):lines.append("%s %d silver (%d wanted)"%[str(bid[0]).capitalize(),bid[1],bid[2]])
+		logtext="Last visit, %.0f min ago   •   "%(maxf(0.,clock-float(report.t))/60.)+(", ".join(lines) if lines.size() else "Warehouses supplied")
+	chart_info.tooltip_text=logtext
+	if chart_note:chart_note.text=logtext
+func menu(id:String):
+	if not active and id != "settings" and voyage_music.engaged:
+		voyage_music.leave()
+	title_theme.set_title(id == "start" or (id == "settings" and not active and not voyage_music.engaged), id == "start")
+	inventory.hide();preferences.hide();journal_shade.visible=id=="settings"
+	page=id;charts=false;desk.frame.hide();Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+	if id=="settings":
+		ui.menu.hide();ui.hud.hide();ui.map_panel.hide()
+		preferences.show_section(preferences.section)
+		return
+	ui.show_menu(id,valid_save(),inspecting,false,roll,low,muted)
+
+func open_inventory() -> void:
+	journal_shade.show()
+	inventory_from_desk = page == "desk"
+	if inventory_from_desk:
+		desk.frame.hide()
+	page = "inventory"
+	ui.hud.hide()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	inventory.aboard=not ashore
+	inventory.equip_key=angling.keys.label(angling.keys.EQUIP)
+	inventory.open(econ)
+
+func close_inventory() -> void:
+	journal_shade.hide()
+	if inventory_from_desk:
+		inventory.hide()
+		open_desk(journal_page)
+	else:
+		resume()
+
+func use_provision(is_food: bool) -> void:
+	var previous: int = econ.food if is_food else econ.water
+	var result: String = econ.consume(is_food)
+	if previous != (econ.food if is_food else econ.water) and not inspecting:
+		write_save()
+	if page == "inventory":
+		inventory.refresh(econ, result)
+	else:
+		ui.message(result)
+
+func choose_music(index: int):
+	if not active:
+		menu_song = index
+	title_theme.set_title(false)
+	voyage_music.select_track(index)
+
+func skip_music():
+	var from_index: int = voyage_music.requested if voyage_music.requested >= 0 else voyage_music.current
+	choose_music(voyage_music.next_index(from_index))
+
+func resume():
+	title_theme.set_title(false)
+	if active and not voyage_music.engaged:
+		if menu_song >= 0:
+			voyage_music.select_track(menu_song)
+		else:
+			voyage_music.restore(saved_song)
+	if active:
+		menu_song = -1
+	journal_shade.hide()
+	preferences.hide()
+	galley.hide_menu()
+	inventory.hide()
+	page="";charts=false;desk.frame.hide();ui.map_panel.hide();ui.play();Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+func menu_cmd(cmd:String):
+	if cmd=="environment":
+		menu("environment");return
+	if cmd.begins_with("dusk/"):
+		inspecting=true;new_game(int(cmd.get_slice("/",1)),ocean.surface_weather.FAIR);clock=19000.;go_ashore()
+		ui.message("Evening waterfront • F boards your ship.");return
+	if cmd.begins_with("church/"):
+		var which:=int(cmd.get_slice("/",1))
+		inspecting=true;new_game(which,ocean.surface_weather.FAIR);go_ashore()
+		var landmark=atlas.ports[which].city.markers[-1]
+		var view:Array=atlas.ports[which].city.environment_view
+		foot=Vector2(view[0],view[1]);ocean.stream_at(atlas.at(which,foot))
+		var aim:=Vector2(landmark[2],landmark[3]+13.)-foot
+		yaw=atan2(aim.x,-aim.y);pitch=.28
+		clock=6.*86400.+36000.-50976.-8.
+		ui.message(str(landmark[0])+" • Sunday bells in eight seconds.");return
+	if cmd=="beacon" or cmd=="offshore":
+		inspecting=true;new_game(15 if cmd=="beacon" else 0,ocean.surface_weather.FAIR)
+		tied=false;anchored=false
+		if cmd=="beacon":
+			var site:Vector2=ocean.life.LIGHT_SITE
+			p=site+Vector2(86.,62.);heading=atan2(site.x-p.x,p.y-site.y)+1.13;clock=16130.;set_dest(15)
+		else:
+			var route:PackedVector2Array=atlas.route(0,15)
+			for i in range(2,route.size()-1):
+				var candidate:Vector2=route[i]
+				if candidate.distance_to(atlas.ports[atlas.nearest(candidate)].p)>2800. and atlas.height_at(candidate)<-10.:
+					p=candidate;var dir:=route[i+1]-p;heading=atan2(dir.x,-dir.y);break
+			ocean.life.next_dolphins=3.;ocean.life.next_whale=48.
+		deck=helm_position();yaw=-1.13 if cmd=="beacon" else 0.;pitch=.09 if cmd=="beacon" else -.015;ocean.stream_at(p)
+		ui.message("Boston Light • Entrance to Boston Harbor" if cmd=="beacon" else "Offshore wildlife visit • Keep watch ahead and abeam.");return
+	if cmd=="inspect":
+		menu("inspect");return
+	if cmd.begins_with("ocean_trial/"):
+		var id=int(cmd.get_slice("/",1))
+		if id<4 or id>6:return
+		var spec=preload("res://art/atlantic_fleet/ships.json").data[Fleet.KINDS[id]]
+		inspecting=true;new_game(int(spec.port),ocean.surface_weather.FAIR,id)
+		ui.message(str(spec.name)+" • F casts off. E leaves the helm. V enters the freight hold.");return
+	if cmd=="merchant_trial":
+		inspecting=true;new_game(14,ocean.surface_weather.FAIR,3)
+		ui.message("New York • F casts off. E leaves the helm. The cabin door is between the quarterdeck stairs.");return
+	if cmd=="ketch_trial":
+		inspecting=true;new_game(11,ocean.surface_weather.FAIR,2)
+		ui.message("Charles Town • F casts off. V enters the trading ketch’s hold.");return
+	if cmd=="shallop_trial":
+		inspecting=true;new_game(15,ocean.surface_weather.FAIR,1)
+		ui.message("Boston waterfront • F to cast off in the shallop. Escape returns to the journal.")
+		return
+	if cmd=="night_visit":
+		inspecting=true;new_game(0,ocean.surface_weather.WET)
+		clock=18200.;ui.message("Port Royal after dark • E steps ashore. V takes you below decks.");return
+	if cmd=="rain_visit":
+		inspecting=true;new_game(0,ocean.surface_weather.WET);go_ashore()
+		ui.message("Rain at Port Royal • Walk the quay or look down beside the pier.");return
+	if cmd.begins_with("visit/"):
+		inspecting=true;new_game(int(cmd.get_slice("/",1)));go_ashore();ui.message("Port visit • Escape returns to the journal. F12 saves a photo.");return
+	match cmd:
+		"fish_keys":angling.keys.menu()
+		"charter":menu("charter")
+		"begin":inspecting=false;new_game()
+		"continue":
+			inspecting=false
+			if read_save():
+				active=true
+				resume()
+				if econ.cargo_notice!="": ui.message(econ.cargo_notice)
+		"resume":resume()
+		"settings":menu("settings")
+		"back":menu("pause" if active else "start")
+		"save":
+			var ok=write_save();resume();ui.message("Voyage saved" if ok else "Could not write save")
+		"title":
+			if inspecting or write_save():active=false;inspecting=false;p=Vector2.ZERO;tied=true;ashore=false;menu("start")
+		"quit":
+			if active:write_save()
+			get_tree().quit()
+func new_game(start_port:=0,arrival_climate:=-1,start_hull:=0):
+	saved_song = {}
+	water_drift.restore(PackedFloat64Array())
+	sea_work.clear_cask()
+	ocean.life.reset_visit()
+	econ=Economy.new();econ.initialize(atlas);econ.hull=start_hull;traffic.econ=econ
+	for n in traffic.visuals.values():n.queue_free()
+	traffic.visuals.clear();traffic.ships.clear();traffic.setup(atlas,econ)
+	last_port=start_port;p=atlas.ports[start_port].p;foot=Harbor.PIER;heading=float(atlas.ports[start_port].angle);yaw=-.35;pitch=-.12
+	speed=0.;turn=0.;sail=.48;trim=.42;heel=0.;tied=true;ashore=false;helm=true;anchored=false;station="";storm=.03;clock=0.;save_t=0.;active=true
+	start_weather(arrival_climate)
+	deck_wetness=ocean.surface_weather.sample(p).y
+	below=false;below_at=Vector2.ZERO;town_last=-1;build_ship();snap_berth();set_dest(1 if start_port==0 else 0);resume();angling.saved_equipment();econ.make_board(start_port);econ.remember(start_port,clock);write_save();ui.message("E to step ashore. Follow the quay signs to the shipping office.")
+func valid_save()->bool:
+	for f in [SAVE,SAVE+".bak",PREVIOUS,PREVIOUS+".bak"]:
+		var cfg=ConfigFile.new()
+		if cfg.load(f)==OK and cfg.get_value("meta","version",0) in [2,3]:return true
+	return false
+func write_save()->bool:
+	if not active or inspecting:return false
+	stow.snapshot()
+	var c=ConfigFile.new();c.set_value("meta","version",3);c.set_value("meta","wind_model",2)
+	for k in SAVE_FIELDS:c.set_value("ship",k,get(k))
+	c.set_value("ship","sail_tack",vessel.tack)
+	c.set_value("ship","push_off_velocity",push_off_velocity)
+	c.set_value("ship","deck_wetness",deck_wetness)
+	if vessel.ocean_rig:c.set_value("ship","aft_cabin",vessel.ocean_rig.in_cabin)
+	if vessel.merchant:c.set_value("ship","merchant_cabin",vessel.merchant.in_cabin)
+	c.set_value("audio", "voyage_music", voyage_music.snapshot())
+	c.set_value("world","water_drift",water_drift.snapshot())
+	c.set_value("world","forge_surface",ocean.surface_weather.snapshot())
+	c.set_value("world","trade",econ.state());c.set_value("world","traffic",traffic.ships)
+	var path=ProjectSettings.globalize_path(SAVE)
+	if c.save(path+".tmp")!=OK:return false
+	if FileAccess.file_exists(path):
+		if FileAccess.file_exists(path+".bak") and DirAccess.remove_absolute(path+".bak")!=OK:return false
+		if DirAccess.rename_absolute(path,path+".bak")!=OK:return false
+	return DirAccess.rename_absolute(path+".tmp",path)==OK
+func read_save()->bool:
+	ocean.life.reset_visit()
+	for path in [SAVE,SAVE+".bak",PREVIOUS,PREVIOUS+".bak"]:
+		var c=ConfigFile.new()
+		if c.load(path)!=OK or c.get_value("meta","version",0) not in [2,3]:continue
+		var recording = c.get_value("audio", "voyage_music", {})
+		saved_song = recording if recording is Dictionary else {}
+		for k in SAVE_FIELDS:set(k,c.get_value("ship",k,get(k)))
+		econ.now=clock
+		econ.restore(c.get_value("world","trade",{}));traffic.ships=c.get_value("world","traffic",traffic.ships)
+		var migrated=c.get_value("meta","version",0)==2
+		if migrated:migrate_world()
+		weather.configure(seed_weather)
+		water_drift.restore(c.get_value("world","water_drift",PackedFloat64Array()))
+		ocean.surface_weather.restore(c.get_value("world","forge_surface",{}),seed_weather,clock,storm)
+		deck_wetness=clampf(c.get_value("ship","deck_wetness",ocean.surface_weather.sample(p).y),0.,1.)
+		ocean.lightning.reset()
+		update_weather(0.)
+		if econ.check_old_layout and not inspecting and not FileAccess.file_exists("user://atlantic-before-0.4.23.cfg"):
+			DirAccess.copy_absolute(ProjectSettings.globalize_path(path),ProjectSettings.globalize_path("user://atlantic-before-0.4.23.cfg"))
+		var old=deck;build_ship();deck=old;angling.saved_equipment()
+		if vessel.ocean_rig:vessel.ocean_rig.in_cabin=not (helm or below or ashore) and deck.y>=5.*vessel.ocean_rig.scale.z and c.get_value("ship","aft_cabin",false)
+		if vessel.merchant:vessel.merchant.in_cabin=not (helm or below or ashore) and deck.y>=5. and c.get_value("ship","merchant_cabin",false)
+		if vessel.cargo_rig:
+			if below:below_at=interior.walk_aisle(below_at,Vector2.ZERO)
+			elif helm:deck=helm_position()
+			else:deck=vessel.cargo_rig.restore_footing(deck)
+		vessel.tack=c.get_value("ship","sail_tack",0.);var idx=cursor;set_dest(dest)
+		if not migrated:cursor=clampi(idx,1,maxi(1,route_points.size()-1))
+		ocean.stream_at(p);restore_dock_clearance();dirty_loads=true;town_last=-1
+		if ashore:
+			var saved_port = ocean.harbors.get(last_port)
+			if saved_port: foot = saved_port.recover_inland_foot(foot)
+		navigation_remainder = Vector2.ZERO
+		push_off_velocity = Vector2.ZERO
+		if not tied and not anchored and not ashore:
+			if c.has_section_key("ship","push_off_velocity"):
+				push_off_velocity = c.get_value("ship","push_off_velocity")
+			elif absf(speed)<.15 and at_working_berth():
+				start_push_off()
+		return true
+	return false
+func migrate_world():
+	# Keep the existing career and project ongoing passages onto the new sailing course.
+	var old=JSON.parse_string(FileAccess.get_file_as_string("res://data/old_routes.json"))
+	if tied:
+		snap_berth()
+		if ashore:foot=Harbor.PIER
+	elif dest!=last_port:
+		var key="%d-%d"%[mini(dest,last_port),maxi(dest,last_port)]
+		var former=PackedVector2Array()
+		for pt in old.routes[key]:former.append(Vector2(pt[0],pt[1]))
+		if last_port>dest:former.reverse()
+		var distance=0.;var total=0.;var nearest=INF
+		for i in range(1,former.size()):
+			var near=Geometry2D.get_closest_point_to_segment(p,former[i-1],former[i])
+			if p.distance_to(near)<nearest:nearest=p.distance_to(near);distance=total+near.distance_to(former[i-1])
+			total+=former[i].distance_to(former[i-1])
+		var lane=atlas.route(last_port,dest);var remaining=distance/maxf(1.,total)*atlas.length_between(last_port,dest)
+		for i in range(1,lane.size()):
+			var leg=lane[i].distance_to(lane[i-1])
+			p=lane[i-1].lerp(lane[i],clampf(remaining/maxf(.01,leg),0,1))
+			if remaining<=leg:break
+			remaining-=leg
+	else:
+		p=atlas.at(last_port,Vector2(30,0))
+	for ship in traffic.ships:
+		var key="%d-%d"%[mini(ship.a,ship.b),maxi(ship.a,ship.b)]
+		var pts=old.routes[key];var total=0.
+		for j in range(1,pts.size()):total+=Vector2(pts[j][0],pts[j][1]).distance_to(Vector2(pts[j-1][0],pts[j-1][1]))
+		ship.s=clampf(ship.s/maxf(1,total),0,1)*atlas.length_between(ship.a,ship.b)
+func open_desk(type:String):
+	if tied:econ.remember(last_port,clock)
+	desk.confirm_offer=-1;econ.now=clock
+	journal_page=type;page="desk";Input.mouse_mode=Input.MOUSE_MODE_VISIBLE;ui.hud.hide();desk.display(type,last_port,econ,atlas)
+func desk_cmd(cmd:String,val:Variant):
+	var msg=""
+	match cmd:
+		"close":resume();return
+		"tab":desk.clerk_tab=val
+		"review_offer":desk.confirm_offer=int(val)
+		"cancel_offer":desk.confirm_offer=-1
+		"gear":msg=econ.trade_gear(val)
+		"sell_fish":msg=econ.food_action(val,"sell",false,journal_page=="shop")
+		"raw_food":
+			if journal_page=="shop":msg=econ.buy_ingredient(val)
+		"sign":
+			desk.confirm_offer=-1
+			msg=econ.accept(val)
+			var signed_job=econ.job(econ.chosen)
+			if signed_job!=null and signed_job.dest>=0 and econ.lots.size()==1:set_dest(signed_job.dest)
+		"buy":msg=econ.buy(last_port,val)
+		"water","food":msg=econ.provision(cmd=="food")
+		"refit":msg=econ.refit()
+		"hull","service":
+			if not stow.bodies.is_empty() or econ.carry_id!="" or econ.transit_count()>0:
+				desk.caption.text="Set your freight ashore before changing ships.";return
+			var old=econ.hull;msg=econ.service(last_port) if cmd=="service" else econ.exchange(val)
+			if old!=econ.hull:
+				econ.pantry.exchange_ship();build_ship();snap_berth()
+		"choose":econ.chosen=val;msg="Selected package for handling."
+	if msg!="":stow.sync();write_save();dirty_loads=true
+	if tied:econ.remember(last_port,clock)
+	desk.display(journal_page,last_port,econ,atlas)
+	if msg!="":desk.caption.text=msg
+func chart():
+	if charts:resume();return
+	page="chart";charts=true;ui.hud.hide();ui.map_panel.show();Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+	set_dest(dest)
+	var ch=ui.chart;ch.vessel=p;ch.heading=heading;ch.focus_point=p
+	ch.zoom=.052 if last_port<3 and p.distance_to(atlas.ports[last_port].p)<2500 else .024
+	ch.queue_redraw()
+func _input(e:InputEvent):
+	if not is_instance_valid(ui.status):return
+	if angling.input(e):
+		get_viewport().set_input_as_handled();return
+	if e is InputEventKey and e.pressed and not e.echo:
+		var k=e.physical_keycode
+		if k==KEY_F11:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode()==DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN);return
+		if k==KEY_F3:
+			fps=not fps;preferences.put("Show frame rate",fps);preferences.persist()
+			if page=="settings" and preferences.section=="Graphics":preferences.show_section("Graphics")
+		if k==KEY_ESCAPE:
+			if page == "inventory":close_inventory()
+			elif page=="fish_keys":menu("settings")
+			elif page in ["desk","chart","pause","grill"]:resume()
+			elif page=="" and active:menu("pause")
+			else:menu("pause" if active else "start")
+			get_viewport().set_input_as_handled();return
+		if page=="inventory" and e.is_action_pressed(angling.keys.EQUIP):
+			inventory.fishing_requested.emit()
+			get_viewport().set_input_as_handled()
+			return
+		if page == "inventory" and k in [KEY_I, KEY_1, KEY_2]:
+			if k == KEY_I:
+				close_inventory()
+			else:
+				use_provision(k == KEY_1)
+			get_viewport().set_input_as_handled()
+			return
+		if page == "desk" and k == KEY_I:
+			open_inventory()
+			get_viewport().set_input_as_handled()
+			return
+		if charts and k==KEY_M:resume();return
+		if page!="":return
+		if sea_work.candle_input(k):
+			get_viewport().set_input_as_handled();return
+		if k==KEY_F and active:
+			var salvage:Dictionary=stow.salvage_target()
+			if not salvage.is_empty():
+				ui.message(econ.open_drift_cask(salvage));stow.sync();dirty_loads=true;write_save();return
+		if k==KEY_F and galley.target():
+			galley.open();return
+		if k==KEY_T and econ.carry_id!="" and econ.packages[econ.carry_id].kind=="Barrel":
+			var item:Dictionary=econ.packages[econ.carry_id]
+			item["tipped"]=not item.get("tipped",false)
+			return
+		match k:
+			KEY_M:chart()
+			KEY_V:enter_hold()
+			KEY_I:
+				open_inventory()
+				get_viewport().set_input_as_handled()
+			KEY_J:open_desk("manifest")
+			KEY_F:interact()
+			KEY_E:toggle_walk()
+			KEY_G:handle_cargo(1)
+			KEY_X:
+				if not tied and not ashore:
+					if speed>2.1 and not anchored:ui.message("Reduce sail and slow below 4 kn to set the anchor.")
+					else:anchored=not anchored;push_off_velocity=Vector2.ZERO;navigation_remainder=Vector2.ZERO;ui.message("Anchor set" if anchored else "Anchor weighed")
+			KEY_1:use_provision(true)
+			KEY_2:use_provision(false)
+			KEY_F5:ui.message("Voyage saved" if write_save() else "Could not write save")
+			KEY_H:menu("settings")
+	if e is InputEventMouseMotion and page=="":
+		yaw=wrapf(yaw+e.relative.x*.0024,-PI,PI);pitch=clampf(pitch-e.relative.y*.0022,-1.32,1.3)
+func enter_hold():
+	if ashore:return
+	if econ.hull==1:ui.message("This open shallop carries its freight on deck.");return
+	if below:
+		below=false;deck=vessel.ocean_rig.deck_point(Vector2(1.41,-2.34),false) if vessel.ocean_rig else Vector2(1.41,-2.34) if vessel.merchant else Vector2(.99,.34) if vessel.ketch else Vector2(0,.99 if econ.hull==0 else .15);helm=false;pitch=-.09;yaw=0.;return
+	var hatch=vessel.ocean_rig.deck_point(Vector2(0,-2.34),false) if vessel.ocean_rig else Vector2(0,-2.34) if vessel.merchant else Vector2.ZERO
+	if not helm and deck.distance_to(hatch)>2.5:ui.message("Walk to the cargo hatch amidships.");return
+	below=true;helm=false;station="";below_at=Vector2(.10,-.38) if econ.hull==0 else Vector2(0,interior.length*.31);yaw=0.;pitch=-.09
+	if vessel.ketch:below_at=Vector2(.19,.30)
+	if vessel.ocean_rig:below_at=Vector2(.18,-2.34*vessel.ocean_rig.scale.z+.48);vessel.ocean_rig.in_cabin=false
+	if vessel.merchant:below_at=Vector2(.18,-1.75);vessel.merchant.in_cabin=false
+	ui.message("Below decks. V returns through the hatch.")
+func toggle_walk():
+	if below:enter_hold();return
+	if ashore:return
+	if tied and not helm:
+		go_ashore();return
+	if station!="":station="";return
+	if helm:helm=false;deck=helm_position();ui.message("Free deck. Return to the stern and press E to steer.")
+	elif not in_aft_cabin() and econ.carry_id=="" and deck.distance_to(helm_position())<2.1:helm=true;yaw=0.;deck=helm_position()
+	else:ui.message("Walk aft to the tiller.")
+func in_aft_cabin()->bool:
+	return (vessel.merchant and vessel.merchant.in_cabin) or (vessel.ocean_rig and vessel.ocean_rig.in_cabin)
+func go_ashore():
+	if vessel.ocean_rig:vessel.ocean_rig.in_cabin=false
+	if vessel.merchant:vessel.merchant.in_cabin=false
+	if angling.equipped:angling.put_away(false)
+	ashore=true;helm=false;station="";foot=Harbor.PIER;yaw=-PI/2.;pitch=-.10;ui.message("Follow the quay to the shipping office.");hud();write_save()
+func berth_pose(id:int)->Vector2:
+	# Use the nearer of the two parallel headings and the side facing the piles.
+	var angle:float=atlas.ports[id].angle
+	var reversed:=absf(angle_difference(heading,angle))>PI*.5
+	var beam:float=dock_contact.starboard_side if reversed else dock_contact.port_side
+	return Vector2(-2.25+.115+beam+dock_contact.FENDER+.10,PI if reversed else 0.)
+
+func snap_berth():
+	push_off_velocity = Vector2.ZERO
+	navigation_remainder = Vector2.ZERO
+	dock_contact.select_hull(econ.hull)
+	var pose:=berth_pose(last_port)
+	p=atlas.at(last_port,Vector2(pose.x,0.))
+	heading=wrapf(float(atlas.ports[last_port].angle)+pose.y,-PI,PI)
+
+func restore_dock_clearance():
+	if tied:
+		snap_berth()
+		return
+	var id:int=atlas.nearest(p)
+	var harbor=ocean.harbors.get(id)
+	if not harbor:return
+	var local:Vector2=atlas.local_at(id,p)
+	var angle:float=heading-atlas.ports[id].angle
+	if dock_contact.sweep(harbor,local,angle,local,angle).is_empty():return
+	# A save from the earlier centre-point check may already be inside a pier.
+	for radius in range(1,201):
+		for i in 16:
+			var candidate:=local+Vector2.RIGHT.rotated(i*TAU/16.)*float(radius)*.5
+			var world:Vector2=atlas.at(id,candidate)
+			if atlas.height_at(world)>=-.6:continue
+			if dock_contact.sweep(harbor,candidate,angle,candidate,angle).is_empty():
+				p=world;speed=0.;turn=0.
+				return
+	last_port=id;snap_berth();speed=0.;turn=0.
+func at_working_berth() -> bool:
+	var local := atlas.local_at(last_port,p)
+	var face := berth_pose(last_port).x
+	return absf(local.x-face)<.85 and absf(local.y)<14.
+
+func start_push_off():
+	# Cast the hull off the fenders. This momentum decays and uses the same
+	# depth and swept-hull contact checks as movement under sail.
+	var outward := Vector2.RIGHT.rotated(atlas.ports[last_port].angle)
+	push_off_velocity = outward * clampf(.92 + dock_contact.reach*.016, 1.0, 1.25)
+
+func interact():
+	if below:enter_hold();return
+	if ashore:
+		if foot.distance_to(Harbor.PIER)<4.2:
+			if angling.equipped:angling.put_away(false)
+			ashore=false;helm=econ.carry_id=="";deck=helm_position();yaw=0.;pitch=-.10;write_save();return
+		for pair in [[atlas.service_at(last_port,"office"),"clerk"],[atlas.service_at(last_port,"shop"),"shop"],[atlas.service_at(last_port,"yard"),"yard"]]:
+			if foot.distance_to(pair[0])<4.9:open_desk(pair[1]);return
+		ui.message("Visit the signed office, merchant or shipyard. G handles freight.");return
+	if station!="":station="";return
+	if not helm and not tied:
+		if in_aft_cabin():return
+		if deck.distance_to(Vector2(0,-float(Fleet.LENGTH[econ.hull])*.13))<2.:station="halyard"
+		elif deck.distance_to(Vector2(.7,stern()-.45))<1.7:station="sheet"
+		return
+	if tied:
+		if not helm:
+			if econ.carry_id!="":go_ashore();return
+			helm=true;deck=helm_position();yaw=0.;ui.message("At the helm. F casts off.");return
+		tied=false;anchored=false;start_push_off()
+		ui.message("Lines clear. W raises sail. A/D steer; Q/R trim the sheet.")
+		write_save();return
+	closest=atlas.nearest(p)
+	if p.distance_to(atlas.ports[closest].p)>21.:ui.message("Bring the ship alongside the T-shaped quay.");return
+	if speed>2.1:ui.message("Ease down below 4 kn to make fast.");return
+	var harbor=ocean.harbors.get(closest)
+	if not harbor:return
+	var local:Vector2=atlas.local_at(closest,p)
+	var pose:=berth_pose(closest)
+	var angle:float=heading-atlas.ports[closest].angle
+	if not dock_contact.sweep(harbor,local,angle,Vector2(pose.x,0.),pose.y).is_empty():
+		ui.message("Approach the outer face of the T-shaped pier and turn alongside.")
+		return
+	tied=true;anchored=false;last_port=closest;speed=0.;turn=0.;sail=.12;heel=0.;snap_berth()
+	var landed:int=stow.land_old_freight(true) if econ.transit_count()>0 else 0
+	dirty_loads=true
+	econ.make_board(last_port);econ.remember(last_port,clock);set_dest(dest);write_save()
+	ui.message(econ.cargo_notice if landed else "Made fast at "+str(atlas.ports[last_port].name)+". E to go ashore.")
+func handle_cargo(_count:int):
+	var message:String
+	if sea_work.at_barrel():
+		message=sea_work.recover()
+	else:
+		message=stow.handle()
+	ui.message(message)
+	dirty_loads=true
+	write_save()
+
+func key(k:Key)->float:return 1. if Input.is_physical_key_pressed(k) else 0.
+func walk(dt:float):
+	var d=Vector2(key(KEY_D)-key(KEY_A),key(KEY_S)-key(KEY_W)).limit_length().rotated(yaw)
+	if below:
+		if vessel.cargo_rig:
+			below_at=interior.walk_aisle(below_at,d*dt*1.8);return
+		below_at+=d*dt*1.8;below_at.x=clampf(below_at.x,-interior.width*.16,interior.width*.16);below_at.y=clampf(below_at.y,-interior.length*.4,interior.length*.4);return
+	if ashore:
+		var h=ocean.harbors.get(last_port)
+		if h==null:return
+		var delta=d*dt*(3.1 if econ.carrying()>=0 else 5.3 if key(KEY_SHIFT)>0 and minf(econ.hunger,econ.thirst)>10 else 3.7)
+		for move in [Vector2(delta.x,0),Vector2(0,delta.y)]:
+			if h.accessible(foot+move) and not h.person_blocks(foot+move,foot):foot+=move
+	else:
+		var working_rig=vessel.cargo_rig if vessel.cargo_rig else (vessel.shallop if vessel.shallop else vessel.sloop)
+		if working_rig:
+			deck=working_rig.deck_step(deck,d*dt*2.6,vessel.loose)
+			return
+		deck+=d*dt*2.6
+		var length:float=Fleet.LENGTH[econ.hull];var beam:float=Fleet.BEAM[econ.hull]
+		deck.y=clampf(deck.y,-length*.39,length*.40)
+		var lim=beam*.39*maxf(.25,sin((deck.y/length+.5)*PI))
+		deck.x=clampf(deck.x,-lim,lim)
+func start_weather(arrival_climate:=-1):
+	seed_weather=randi()
+	weather.configure(seed_weather)
+	ocean.lightning.reset()
+	ocean.surface_weather.reset(seed_weather,arrival_climate)
+	update_weather(0.)
+
+func update_weather(dt:float):
+	ocean.surface_weather.advance(dt,clock)
+	var deck_rain:float=ocean.surface_weather.sample(p).x
+	var soak:=smoothstep(.022,.7,deck_rain)
+	# Wet boards travel with the hull. After a shower they drain and dry gradually.
+	var gain:=deck_rain*.07
+	var loss:=lerpf(.0014,.0024,clampf(wind_speed/16.,0.,1.))*(1.-soak)
+	if gain+loss>.00001:
+		deck_wetness=lerpf(deck_wetness,gain/(gain+loss),1.-exp(-dt*(gain+loss)))
+	RenderingServer.global_shader_parameter_set("voyage_deck_film",Vector2(deck_rain,deck_wetness))
+	var sample=weather.conditions(p,clock)
+	from=sample.bearing
+	water_drift.advance(dt,from)
+	wind_speed=sample.speed_mps
+	gust_front=sample.outflow
+	var observed:Vector2=atlas.at(last_port,foot) if ashore else p
+	storm=ocean.surface_weather.sample(observed).x
+	ocean.bank_strength=sample.bank
+	ocean.bank_direction=sample.bank_direction
+	ocean.wind_bearing=from
+	ocean.wind_speed_mps=wind_speed
+	var forward=Vector2(sin(heading),-cos(heading))
+	var airflow=forward*speed-sample.flow
+	apparent=wrapf(atan2(airflow.x,-airflow.y)-heading,-PI,PI)
+
+func _physics_process(dt:float):
+	if not active:return
+	if page not in ["","grill"]:
+		angling.pulling=false
+		return
+	econ.pantry.advance(dt)
+	if page=="grill":galley.update_menu()
+	clock+=dt
+	econ.now=clock
+	stow.step(dt)
+	sea_work.step(dt)
+	angling.step(dt)
+	if econ.carry_id!="":econ.cargo_turn=wrapf(econ.cargo_turn+dt*(key(KEY_R)-key(KEY_Q))*2.3,-PI,PI)
+	save_t+=dt;collision_timer=maxf(0,collision_timer-dt)
+	if save_t>=35:save_t=0;write_save()
+	if page=="" and not helm and station=="":
+		var old_deck:Vector2=deck
+		var old_below:Vector2=below_at
+		walk(dt)
+		if not ashore and (stow.blocks_walk(old_below if below else old_deck,below_at if below else deck,below) or (not below and galley.blocks_walk(old_deck,deck))):
+			deck=old_deck;below_at=old_below
+	if helm or station=="halyard":sail=clampf(sail+(key(KEY_W)-key(KEY_S))*dt*(.43 if econ.coastal else .33),0.,1.)
+	if helm or station=="sheet":trim=clampf(trim+(key(KEY_R)-key(KEY_Q))*dt*.43,0.,1.)
+	update_weather(dt)
+	if not tied:
+		var a=absf(apparent)
+		# A close-hauled sloop's speed polar is measured against true wind.
+		# Boat speed already shifts the apparent wind used for sheet trim and heel.
+		var drive := smoothstep(.46, 1.1, float(a)) * (1.0 - .17 * smoothstep(2.18, PI, a))
+		if vessel.sloop:
+			var true_angle := absf(angle_difference(heading, from))
+			drive = smoothstep(deg_to_rad(27.0), deg_to_rad(54.0), true_angle) * (1.0 - .17 * smoothstep(2.18, PI, true_angle))
+		var efficiency=maxf(.06,1.-1.55*absf(clampf((a-.48)/2.58,0,1)-trim))
+		var fill:float=stow.mass_fraction;var length:float=Fleet.LENGTH[econ.hull]
+		var wind_power=clampf(pow(wind_speed/6.3,.66),0.,1.36)
+		var target=(4.7+sqrt(length)*.21)*wind_power*drive*sail*efficiency/(1.+.18*fill+.90*pow(maxf(0.,fill-.85),1.55))
+		var inertia=1.;var turn_factor=1.
+		if vessel.ocean_rig:
+			target*=float(vessel.ocean_rig.spec.speed)
+			inertia=float(vessel.ocean_rig.spec.inertia);turn_factor=float(vessel.ocean_rig.spec.turn)
+		var response_seconds: float = (7.0 + length * .19 + fill * 4.0) * inertia
+		# When the sails luff during a tack the hull carries way through the eye of the wind.
+		if vessel.sloop and not anchored and target < speed:
+			response_seconds *= 2.7
+		speed = lerpf(speed, 0.0 if anchored else target, 1.0 - exp(-dt / response_seconds))
+		turn=lerpf(turn,(key(KEY_D)-key(KEY_A) if helm else 0.)*(.074+.245*clampf(speed/2.9,0,1))*sqrt(10.5/length)*turn_factor/(1.+.20*fill),1.-exp(-dt*1.8))
+		var next_heading:=wrapf(heading+turn*dt,-PI,PI)
+		heel=lerpf(heel,sin(apparent)*drive*sail*clampf(.077*pow(wind_speed/6.3,1.55),.027,.23),1.-exp(-dt*1.5))
+		var drift=Vector2(-sin(from),cos(from))*(wind_speed*.0095)
+		# Larger hulls retain more lateral way while their stern swings clear.
+		var lateral_decay := maxf(4.2, dock_contact.reach*.79)
+		var decay := exp(-dt/lateral_decay)
+		var travel:Vector2 = (Vector2(sin(next_heading),-cos(next_heading))*speed+drift)*dt
+		travel += push_off_velocity*(lateral_decay*(1.-decay)) + navigation_remainder
+		push_off_velocity *= decay
+		var next:Vector2 = p+travel
+		# Only carry rounding error, never unspent travel from a collision.
+		navigation_remainder = Vector2.ZERO if anchored else travel-(next-p)
+		advance_boat(p if anchored else next,next_heading)
+	if route_points.size()>1 and cursor<route_points.size()-1 and p.distance_to(route_points[cursor])<65:cursor+=1
+	econ.hunger=maxf(0,econ.hunger-dt*.011);econ.thirst=maxf(0,econ.thirst-dt*(.016+storm*.002));econ.advance(clock)
+func advance_boat(to:Vector2,proposed_heading:float=NAN):
+	var new_heading:float=heading if is_nan(proposed_heading) else proposed_heading
+	var outside:=not Rect2(atlas.origins+Vector2(120,120),atlas.extent-Vector2(240,240)).has_point(to)
+	if outside or atlas.height_at(to)>=-.6:
+		to=p
+		stop_at_obstruction("Chart boundary" if outside else "Shoaling water. Turn toward deeper water.")
+	var id:int=atlas.nearest(to)
+	var harbor=ocean.harbors.get(id)
+	if not harbor:
+		p=to;heading=new_heading
+		return
+	var start:Vector2=atlas.local_at(id,p)
+	var end:Vector2=atlas.local_at(id,to)
+	var angle:float=heading-atlas.ports[id].angle
+	var next_angle:float=new_heading-atlas.ports[id].angle
+	var hit:Dictionary=dock_contact.sweep(harbor,start,angle,end,next_angle)
+	if hit.is_empty():
+		p=to;heading=new_heading
+		return
+	# Steering away and sliding along the face must still work while alongside.
+	if not is_equal_approx(next_angle,angle):
+		if dock_contact.sweep(harbor,start,angle,start,next_angle).is_empty():
+			heading=new_heading;angle=next_angle
+		else:turn=0.
+	if dock_contact.sweep(harbor,start,angle,end,angle).is_empty():
+		p=to
+		return
+	var delta:=end-start
+	var axis:Vector2=hit.axis
+	var tangent:=delta.project(axis)
+	var across:=delta-tangent
+	var slides:=[tangent,across] if tangent.length_squared()>across.length_squared() else [across,tangent]
+	for slide:Vector2 in slides:
+		if slide.length_squared()<.0000001:continue
+		var candidate:=start+slide
+		if dock_contact.sweep(harbor,start,angle,candidate,angle).is_empty():
+			var world:Vector2=atlas.at(id,candidate)
+			if atlas.height_at(world)>=-.6:continue
+			var final_local:=atlas.local_at(id,world)
+			if not dock_contact.sweep(harbor,start,angle,final_local,angle).is_empty():continue
+			p=world
+			var bow := Vector2(sin(angle),-cos(angle))
+			if absf(slide.normalized().dot(bow))>.35:
+				return
+			break
+	stop_at_obstruction("Hull against the berth. Ease the sails or turn away.")
+
+func stop_at_obstruction(message:String):
+	speed*=.40
+	if collision_timer<=0.:
+		ui.message(message)
+		collision_timer=7.
+
+func _process(dt:float):
+	if not is_instance_valid(ui.status):return
+	var sighting:bool=active and page=="" and not angling.equipped and not angling.suppress_zoom and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+	eye.fov=lerpf(eye.fov,42. if sighting else 73.,1.-exp(-dt*12.))
+	var view=p if active else Vector2.ZERO;closest=atlas.nearest(view);ocean.shelter_at=atlas.ports[closest].p;ocean.stream_at(atlas.at(last_port,foot) if active and ashore else view)
+	if not active:water_drift.advance(dt,ocean.wind_bearing)
+	ocean.water_mat.set_shader_parameter("surface_drift_metres",water_drift.offset())
+	var t=clock if active else Time.get_ticks_msec()*.001
+	var h=ocean.wave(view,t,storm)-minf(.72,.18*stow.mass_fraction)
+	var forward=Vector2(sin(heading),-cos(heading));var right=Vector2(-forward.y,forward.x)
+	var roll_wave=atan((ocean.wave(view+right*1.6,t,storm)-ocean.wave(view-right*1.6,t,storm))/3.2)
+	var pitch_wave=atan((ocean.wave(view+forward*3.,t,storm)-ocean.wave(view-forward*3.,t,storm))/6.)
+	vessel.position=Vector3(view.x,h,view.y);vessel.rotation_order=EULER_ORDER_YXZ;vessel.rotation=Vector3(pitch_wave+stow.trim_angle,-heading,roll_wave+heel+stow.list_angle)
+	if vessel.shallop:ocean.water_mat.set_shader_parameter("shallop_from_world",vessel.global_transform.affine_inverse())
+	if vessel.cargo_rig:
+		vessel.cargo_rig.hatch_target=1.42 if active and below else 0.
+		vessel.cargo_rig.ground_tackle(dt,anchored,atlas)
+	if vessel.sloop:vessel.sloop.hatch_target=1.43 if active and below else 0.
+	vessel.rudder_input=(key(KEY_D)-key(KEY_A)) if active and helm and page=="" else 0.
+	vessel.animate(dt,trim,apparent,sail,t)
+	interior.visible=active and below
+	eye.cull_mask=2 if active and below else 1
+	if not active:
+		var c=atlas.at(0,Vector2(31,24));var aim=atlas.at(0,Vector2(-29,-7));eye.position=Vector3(c.x,6.,c.y);eye.look_at(Vector3(aim.x,4.0,aim.y))
+	elif below:
+		eye.position=interior.to_global(Vector3(below_at.x,1.49,below_at.y));eye.rotation=Vector3(pitch,-heading-yaw,roll_wave*.28)
+	elif ashore:
+		var q=atlas.at(last_port,foot);var terrain=ocean.harbors.get(last_port)
+		eye.position=Vector3(q.x,(terrain.floor_at(foot) if terrain else 1.44)+1.69,q.y);eye.rotation=Vector3(pitch,-float(atlas.ports[last_port].angle)-yaw,0)
+	else:
+		eye.position=vessel.to_global(Vector3(deck.x,deck_y()+1.57,deck.y))
+		eye.rotation_order=EULER_ORDER_YXZ;eye.rotation=Vector3(pitch+pitch_wave*(.65 if roll else .12),-heading-yaw,(roll_wave+heel+stow.list_angle)*(.73 if roll else .1))
+	if page in ["","grill"] or not active:
+		traffic_t+=dt
+		if traffic_t>.09:traffic.update(traffic_t if active else 0.,view,t,ocean,storm);traffic_t=0.
+	ocean.surface_weather.select_port(closest)
+	ocean.rain.visible=not (active and (below or in_aft_cabin()))
+	ocean.lightning.advance(weather,atlas,t,eye.position,muted,page!="" or not active)
+	var port=ocean.harbors.get(last_port) if ashore else null
+	var sheltered:bool=active and (below or in_aft_cabin() or (ashore and ((port and port.room_at(foot)!="") or page=="desk" and journal_page in ["clerk","shop","yard"])))
+	var inland:=maxf(0.,-foot.x-float(atlas.ports[last_port].city.L)-3.) if ashore else 0.
+	ocean.life.running=active and page in ["","grill"]
+	ocean.update_world(t,storm,vessel.position,heading,speed,eye.position,muted,not ashore,inland,sheltered,dt)
+	# Cloudy, dry weather can dim the sky independently of the water and rain shaders.
+	var sky_amount:=maxf(storm,ocean.surface_weather.cloud_cover())
+	ocean.sky_mat.set_shader_parameter("weather",sky_amount)
+	if ocean.cloud_layer.effect:ocean.cloud_layer.effect.clouds_coverage=lerpf(.32,.92,sky_amount)
+	ocean.life.deck_steps(below_at if below else deck,eye.position,not ashore and not helm)
+	ship_lamps.illumination(-1. if active and econ.gear.lit else 1.,t)
+	stow.update_hand()
+	sea_work.draw(t)
+	angling.draw(t)
+	galley.draw(t)
+	stow.set_paused(not active or page not in ["","grill"])
+	if dirty_loads or town_last!=closest:
+		stow.sync()
+		for id in ocean.harbors:ocean.harbors[id].show_loads(econ.lots,id,atlas.goods,atlas.ports,econ.packages,stow,econ.chosen)
+		dirty_loads=false;town_last=closest
+	ui.tick(dt);update_t-=dt
+	if active and update_t<=0:update_t=.13;hud()
+func hud():
+	var location=atlas.ports[closest].name if p.distance_to(atlas.ports[closest].p)<240 else "At sea"
+	var weather_name="PREVAILING BREEZE" if weather.northern_weight(p)>.25 else "TRADE WINDS"
+	if ocean.surface_weather.cloud_cover()>.20:weather_name="CLOUDY"
+	if storm>.025:weather_name=ocean.surface_weather.rain_label(atlas.at(last_port,foot) if ashore else p)
+	elif gust_front>.30:weather_name="SQUALL WINDS"
+	elif ocean.bank_strength>.35:weather_name="SQUALL ON THE HORIZON"
+	ui.status.text=str(location).to_upper()+"    •    "+weather_name
+	var tgt=atlas.ports[dest].p if route_points.size()<2 else route_points[mini(cursor,route_points.size()-1)]
+	var diff:Vector2=tgt-p
+	ui.objective.text=("Alongside  ·  "+str(atlas.ports[last_port].name)) if tied else ("%s   ·   steer %03d° to chart waypoint"%[atlas.ports[dest].name,posmod(roundi(rad_to_deg(atan2(diff.x,-diff.y))),360)] if not anchored else "At anchor")
+	var base_values:Array
+	if ashore:
+		ui.objective.text="Ashore  ·  "+str(atlas.ports[last_port].name)
+		base_values=["On foot","%03d°"%posmod(roundi(rad_to_deg(from)),360),"%d kn"%roundi(wind_speed*1.94384)]
+	else:
+		base_values=["%03d°"%posmod(roundi(rad_to_deg(heading)),360),"%.1f kn"%(speed*1.94384),"%03d° / %d kn"%[posmod(roundi(rad_to_deg(from)),360),roundi(wind_speed*1.94384)],"%d%%"%roundi(sail*100),"%d%%"%roundi(trim*100)]
+	ui.set_navigation(base_values,ashore,Engine.get_frames_per_second() if fps else -1)
+	ui.vitals.update_values(econ.health,econ.hunger,econ.thirst)
+	ui.needs.text=angling.hint()+"  ·  %d bait"%econ.gear.bait if econ.gear.pole and angling.blocker()=="" else ""
+	ui.needs.visible=ui.needs.text!=""
+	if below:
+		ui.prompt.text="Cargo hold   ·   WASD walk   ·   J manifest   ·   V return to deck"
+		if vessel.ocean_rig:
+			var caption=interior.observed(interior.to_local(eye.global_position),((interior.global_basis.inverse())*(-eye.global_basis.z)).normalized())
+			if caption!="":ui.prompt.text=caption+"   ·   J manifest   ·   V return to deck"
+	elif ashore:
+		var msg="WASD walk  ·  J manifest  ·  Warehouse beside the quay"
+		if foot.distance_to(Harbor.PIER)<4.5:msg="F board ship   ·   G pick up / set down"
+		elif foot.distance_to(atlas.service_at(last_port,"receiving"))<5.:
+			msg="Receiving A   ·   G handle one package   ·   J manifest"
+			var seen_id=ocean.harbors[last_port].observed_package(eye.global_position,-eye.global_basis.z) if ocean.harbors.has(last_port) else -1
+			var selected=econ.job(seen_id if seen_id>=0 else econ.chosen)
+			if selected!=null and selected.origin==last_port and selected.staged>0:
+				ui.objective.text="%s   →   %s   ·   %d staged"%[str(selected.good).capitalize(),"Private trade" if selected.private else str(atlas.ports[selected.dest].name),selected.staged]
+		elif foot.distance_to(atlas.service_at(last_port,"office"))<5.:msg="F talk to shipping clerk"
+		elif foot.distance_to(atlas.service_at(last_port,"shop"))<5.:msg="F trade with town merchant"
+		elif foot.distance_to(atlas.service_at(last_port,"yard"))<5.:msg="F visit shipyard"
+		var load_data=econ.job(econ.carrying())
+		if load_data!=null:msg=str(load_data.good).capitalize()+" × "+str(load_data.hand)+"   •   "+msg
+		ui.prompt.text=msg
+	elif tied:ui.prompt.text="E walk on deck   ·   F cast off   ·   M chart   ·   J manifest"
+	elif helm:ui.prompt.text=("F make fast   ·   " if p.distance_to(atlas.ports[closest].p)<21 else "")+"A/D steer   ·   W/S sail   ·   Q/R sheet   ·   M chart   ·   E walk   ·   X anchor"
+	else:ui.prompt.text="W/S hoist or reef   ·   F secure halyard" if station=="halyard" else "Q/R trim   ·   F secure sheet" if station=="sheet" else "WASD walk   ·   F take a line   ·   E at stern to steer"
+	var context:String=sea_work.prompt()
+	if galley.target():context="Charcoal grill · F cook"
+	if not stow.salvage_target().is_empty(): context="Recovered cask · F open · G handle"
+	if context!="":ui.prompt.text=context
+	elif econ.carry_id!="":
+		var box:Dictionary=econ.packages[econ.carry_id]
+		ui.prompt.text="%s · %d lb · G set down · Q/R rotate%s"%[box.kind,box.lb," · T turn on side" if box.kind=="Barrel" else ""]
+		if ashore and foot.distance_to(Harbor.PIER)<4.2:ui.prompt.text+=" · F board"
+		elif ashore and foot.distance_to(atlas.service_at(last_port,"receiving"))<5.:ui.prompt.text="Receiving A · G hand over package"
+		elif not ashore and tied and not below:ui.prompt.text+=" · E step ashore"
+	elif not helm:
+		var nearby:Dictionary=stow.pick_target()
+		if not nearby.is_empty():
+			var lot=econ.job(nearby.lot)
+			ui.prompt.text="%s · %s · %d lb · G pick up"%[lot.good.capitalize(),nearby.kind,nearby.lb]
+		elif tied and not below and not ashore:ui.prompt.text="F take helm   ·   E step ashore   ·   V cargo hatch"
+func _notification(what):
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and angling:angling.pulling=false
+	if what==NOTIFICATION_WM_CLOSE_REQUEST and active:write_save()

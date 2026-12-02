@@ -1,0 +1,114 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="Port Royal Atlantic"
+config/version="0.4.29"
+run/main_scene="res://voyage.tscn"
+config/features=PackedStringArray("4.7", "Forward Plus")
+
+[autoload]
+
+SimpleGrass="*res://addons/simplegrasstextured/singleton.tscn"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/simplegrasstextured/plugin.cfg", "res://addons/cosmo_tree_gen/plugin.cfg", "res://addons/SunshineClouds2/plugin.cfg")
+
+[rendering]
+
+renderer/rendering_method.mobile="gl_compatibility"
+anti_aliasing/quality/screen_space_aa=1
+lights_and_shadows/directional_shadow/size=2048
+
+[shader_globals]
+sgt_legacy_renderer={
+			"type": "int",
+			"value": 0
+		}
+sgt_player_position={
+			"type": "vec3",
+			"value": Vector3(1000000, 1000000, 1000000)
+		}
+sgt_player_mov={
+			"type": "vec3",
+			"value": Vector3(0,0,0)
+		}
+sgt_normal_displacement={
+			"type": "sampler2D",
+			"value": "res://addons/simplegrasstextured/images/normal.png"
+		}
+sgt_motion_texture={
+			"type": "sampler2D",
+			"value": "res://addons/simplegrasstextured/images/motion.png"
+		}
+sgt_wind_direction={
+			"type": "vec3",
+			"value": Vector3(1, 0, 0)
+		}
+sgt_wind_movement={
+			"type": "vec3",
+			"value": Vector3(0,0,0)
+		}
+sgt_wind_strength={
+			"type": "float",
+			"value": 0.15
+		}
+sgt_wind_turbulence={
+			"type": "float",
+			"value": 1.0
+		}
+sgt_wind_pattern={
+			"type": "sampler2D",
+			"value": "res://addons/simplegrasstextured/images/wind_pattern.png"
+		}
+
+voyage_rain_grid={
+"type": "sampler2D",
+"value": ""
+}
+
+voyage_surface_time={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+
+voyage_roof_map={
+"type": "sampler2D",
+"value": ""
+}
+
+voyage_port_frame={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+
+voyage_roof_extent={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+
+voyage_deck_film={
+"type": "vec2",
+"value": Vector2(0, 0)
+}
+
+harbor_dusk={
+"type": "float",
+"value": 0.0
+}

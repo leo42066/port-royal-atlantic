@@ -1,0 +1,12 @@
+# Credits and licenses
+
+Godot Engine 4.7.2 Stable powers the Windows executable. Its MIT license and the engine's compiled dependency notices are in **Godot-Licenses.txt**, extracted from this engine build.
+
+The bright-star data comes from **HYG v4.1, David Nash / Astronexus**. The distributed catalogue subset and the derived star atlas are licensed under Creative Commons Attribution-ShareAlike 4.0 International. Changes include selecting stars through apparent magnitude 6.25, removing the Sun, retaining four columns, substituting a neutral colour index where absent, and baking an equatorial star atlas. Files covered by this attribution are `tools/bright-stars.csv` and `addons/atmosphere_forge/data/stars.png`. Preserve the attribution and license when redistributing those assets or adaptations.
+
+Source and license
+
+- https://github.com/astronexus/HYG-Database/tree/main/hyg/CURRENT
+- https://creativecommons.org/licenses/by-sa/4.0/
+
+Cloud density volumes, atmospheric columns, blue noise, procedural audio, station architecture, terrain, water and vegetation are generated for this project. No recordings, photographs, commercial game assets or third-party Godot addons are bundled. Laboratory controls use Godot's bundled UI font. JPL Horizons reference observations in the QA comparison are credited to NASA/JPL Solar System Dynamics. The application operates offline.

@@ -1,0 +1,96 @@
+extends Node3D
+const SPOTTING_DISTANCE=560.
+const CANDLE_SECONDS=8.*3600.
+var game
+var cask:Node3D
+func setup(voyage):game=voyage
+
+func at_target(world: Vector3,reach: float,angle: float) -> bool:
+	var offset:Vector3=world-game.eye.global_position
+	return offset.length()<=reach and (-game.eye.global_basis.z).dot(offset.normalized())>angle
+
+func free_deck() -> bool:
+	return game.active and game.page=="" and not game.ashore and not game.helm and not game.below and game.station==""
+
+func at_lantern() -> bool:
+	if not free_deck(): return false
+	for lamp in game.ship_lamps.lights:
+		if at_target(lamp.global_position,2.8,.965): return true
+	return false
+
+func at_barrel() -> bool:
+	return free_deck() and is_instance_valid(cask) and at_target(cask.global_position,3.8,.935)
+
+func prompt() -> String:
+	var gear:Dictionary=game.econ.gear
+	if at_lantern():
+		if gear.wax<=0: return "Candle spent · [R] Replace" if gear.candles>0 else "Candle spent · No spare candles"
+		return "Candle %d%% · [L] %s" % [ceili(gear.wax),"Snuff" if gear.lit else "Light"]
+	if at_barrel(): return "[G] Recover drifting barrel" if absf(game.speed)<1. else "Slow alongside to recover the barrel"
+	return ""
+
+func candle_input(code: Key) -> bool:
+	if code not in [KEY_L, KEY_R] or not at_lantern(): return false
+	var gear:Dictionary=game.econ.gear
+	if code==KEY_L and gear.wax>0:
+		gear.lit=not gear.lit
+	elif code==KEY_R and gear.wax<=0 and gear.candles>0:
+		gear.candles-=1
+		gear.wax=100.
+		gear.lit=false
+	game.write_save()
+	return true
+
+func spawn_drift():
+	var book=game.econ
+	var forward:=Vector2(sin(game.heading),-cos(game.heading))
+	var xy:Vector2=game.p+forward*book.dice.randf_range(105,165)+forward.orthogonal()*book.dice.randf_range(-55,55)
+	if game.atlas.height_at(xy)>-7.: return
+	var roll:int=book.dice.randi_range(0,99)
+	var item:="food" if roll<32 else "water" if roll<66 else "bait" if roll<95 else "silver"
+	var amount:int=book.dice.randi_range(1,10) if item=="silver" else book.dice.randi_range(2,5) if item in ["water","bait"] else book.dice.randi_range(1,3)
+	book.drift={"at":xy,"item":item,"amount":amount,"age":0.}
+
+func recover() -> String:
+	var book=game.econ
+	if absf(game.speed)>=1.: return "Slow to less than 2 kn and bring the barrel alongside."
+	if not book.carry_id.is_empty(): return "Set down the package in your hands first."
+	book.take_drift_cask()
+	game.stow.sync()
+	clear_cask()
+	return "Recovered a sealed cask · F open or G set down."
+
+func clear_cask():
+	if is_instance_valid(cask): cask.free()
+	cask=null
+
+func step(dt: float):
+	var book=game.econ
+	if book.gear.lit:
+		book.gear.wax=maxf(0.,float(book.gear.wax)-100.*dt/CANDLE_SECONDS)
+		if book.gear.wax<=0.: book.gear.lit=false
+	var port_distance:float=game.p.distance_to(game.atlas.ports[game.closest].p)
+	if not book.drift.is_empty():
+		if game.tied or game.ashore or port_distance<240. or game.p.distance_to(book.drift.at)>SPOTTING_DISTANCE:
+			book.drift.clear()
+			clear_cask()
+		else:
+			book.drift.age+=dt
+			book.drift.at+=Vector2(-sin(game.from),cos(game.from))*.09*dt
+	if not game.ashore and not game.tied and absf(game.speed)>.65 and port_distance>1300. and game.atlas.height_at(game.p)<-8.:
+		book.sea_time+=dt
+		if book.sea_time>=book.next_drift and book.drift.is_empty():
+			spawn_drift()
+			book.next_drift=book.sea_time+(book.dice.randf_range(2400,10800) if not book.drift.is_empty() else 60.)
+
+func draw(t: float):
+	var book=game.econ
+	if book.drift.is_empty():
+		clear_cask()
+	else:
+		if not is_instance_valid(cask):
+			cask=game.stow.geometry({"kind":"Barrel","lb":65})
+			add_child(cask)
+		var at:Vector2=book.drift.at
+		cask.position=Vector3(at.x,game.ocean.wave(at,t,game.storm)+.09-minf(1.,maxf(0.,3.-book.drift.age)),at.y)
+		cask.rotation=Vector3(.14+.1*sin(t*.8),.59,.94+.12*sin(t*1.1))

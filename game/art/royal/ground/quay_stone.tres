@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://art/royal/ground/quay_ground.gdshader" id="1_w2whi"]
+[ext_resource type="Texture2D" path="res://art/royal/ground/cobblestone_floor_08_color.jpg" id="2_saakv"]
+[ext_resource type="Texture2D" path="res://art/royal/ground/cobblestone_floor_08_normal.jpg" id="3_7mv2t"]
+[ext_resource type="Texture2D" path="res://art/royal/ground/cobblestone_floor_08_surface.png" id="4_bd8kk"]
+
+[resource]
+resource_name = "quay_stone"
+render_priority = 0
+shader = ExtResource("1_w2whi")
+shader_parameter/color_map = ExtResource("2_saakv")
+shader_parameter/normal_map = ExtResource("3_7mv2t")
+shader_parameter/surface_map = ExtResource("4_bd8kk")
+shader_parameter/tint = Color(0.68, 0.66, 0.62, 1)
+shader_parameter/uv_scale = 1.19047619
+shader_parameter/relief_strength = 0.82
+shader_parameter/water_retention = 1.0
+shader_parameter/gravel_lane = null
