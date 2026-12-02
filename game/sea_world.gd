@@ -1,0 +1,236 @@
+extends Node3D
+
+var atlas
+var harbors:Dictionary={}
+var stands=preload("res://art/field/coast_flora.gd").new()
+var coast:=preload("res://terrain/atlantic_coast.gd").new()
+var passage:=preload("res://art/passage/landscape.gd").new()
+var last_tile:=Vector2i(-9999,-9999)
+var lightning:=preload("res://storm_lightning.gd").new()
+var wind_bearing:=deg_to_rad(80.)
+var wind_speed_mps:=6.3
+var bank_direction:=Vector2.RIGHT
+var bank_strength:=0.
+var smoothed_bank:=Vector2.RIGHT
+var smoothed_strength:=0.
+var shelter_at:=Vector2.ZERO
+var grass:=preload("res://art/field/herbs.gd").new()
+var cloud_layer:=preload("res://weather/cloud_layer.gd").new()
+var scrub_mesh:Mesh
+var outcrop_mesh:Mesh
+var foliage:Mesh
+var water:MeshInstance3D
+var water_mat:ShaderMaterial
+var sky_mat:ShaderMaterial
+var canopy_leaves:=preload("res://addons/cosmo_tree_gen/materials/leaves_01.tres")
+var last_sky_weather:float=-1.0
+var sun:DirectionalLight3D
+var environment:Environment
+var surface_weather=preload("res://weather/surface_weather.gd").new()
+var rain:=preload("res://weather/rain_field.gd").new()
+var sound:=preload("res://weather/coastal_audio.gd").new()
+var ambience:Array[AudioStreamPlayer]=[]
+var life:=preload("res://environment/atlantic_life.gd").new()
+var residents:Array[Node3D]=[]
+var resident_origins:Array[Vector3]=[]
+var solid_buildings:Array[Rect2]=[]
+
+func wave(p:Vector2, t:float, storm:float)->float:
+	var calm := .22+.78*smoothstep(22,150,p.distance_to(shelter_at))
+	var carrier=p.dot(Vector2(.043,.029))+t*.72
+	var bend=.77*sin(p.dot(Vector2(.010,-.013))+t*.115)+.34*sin(p.dot(Vector2(-.018,.012))-t*.092)
+	var swell=sin(carrier+bend)
+	var cross=sin(p.dot(Vector2(-.059,.088))+t*.97+.41*sin(carrier*.53))
+	var steep=swell+.16*(2.*swell*swell-1.)
+	var depth_factor:=smoothstep(-.12,3.5,-float(atlas.mapped_height(p)))
+	return calm*depth_factor*((.21+.85*storm)*steep+(.12+.42*storm)*cross+(.075+.18*storm)*sin(p.dot(Vector2(.126,-.078))+t*1.18+bend*.8)+(.036+.10*storm)*sin(p.dot(Vector2(.166,.13))+t*1.49+.7*cross))
+
+func ready_world():
+	surface_weather.initialize(atlas)
+	var world := WorldEnvironment.new()
+	environment=Environment.new()
+	environment.background_mode=Environment.BG_SKY
+	environment.sky=Sky.new()
+	environment.sky.radiance_size=Sky.RADIANCE_SIZE_256
+	sky_mat=ShaderMaterial.new()
+	sky_mat.shader=preload("res://shaders/sky.gdshader")
+	sky_mat.set_shader_parameter("fair",preload("res://assets/clear.hdr"))
+	sky_mat.set_shader_parameter("storm",preload("res://assets/storm.hdr"))
+	environment.sky.sky_material=sky_mat
+	environment.ambient_light_source=Environment.AMBIENT_SOURCE_SKY
+	environment.ambient_light_sky_contribution=.55
+	environment.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
+	environment.ssao_enabled=RenderingServer.get_current_rendering_method()=="forward_plus"
+	environment.ssao_radius=1.25;environment.ssao_intensity=1.40
+	environment.ssao_detail=.55
+	environment.adjustment_enabled=true
+	environment.adjustment_contrast=1.055;environment.adjustment_saturation=1.04
+	environment.ambient_light_color=Color("#d1dce3")
+	environment.ambient_light_energy=.83
+	environment.tonemap_mode=Environment.TONE_MAPPER_ACES
+	environment.tonemap_exposure=1.03
+	environment.fog_enabled=true
+	environment.fog_light_color=Color("#97b0b5")
+	environment.fog_sky_affect=0
+	world.environment=environment
+	add_child(world)
+	sun=DirectionalLight3D.new()
+	sun.rotation_degrees=Vector3(-46,-43,0)
+	sun.light_color=Color("#fff2d3")
+	sun.shadow_enabled=true
+	sun.directional_shadow_max_distance=170
+	sun.shadow_bias=.035;sun.shadow_normal_bias=.75
+	add_child(sun)
+	water=MeshInstance3D.new()
+	water.mesh=water_grid()
+	water.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	water_mat=ShaderMaterial.new()
+	water_mat.shader=preload("res://shaders/sea.gdshader")
+	water_mat.set_shader_parameter("normal_a",preload("res://art/ocean/Water_N_A.png"))
+	water_mat.set_shader_parameter("normal_b",preload("res://art/ocean/Water_N_B.png"))
+	water_mat.set_shader_parameter("flow_map",preload("res://art/ocean/Water_UV.png"))
+	water_mat.set_shader_parameter("foam_map",preload("res://art/ocean/Foam.png"))
+	water_mat.set_shader_parameter("caustics",preload("res://art/ocean/Caustic.png"))
+	water_mat.set_shader_parameter("fair_light",preload("res://assets/clear.hdr"))
+	water_mat.set_shader_parameter("storm_light",preload("res://assets/storm.hdr"))
+	water.material_override=water_mat
+	water.extra_cull_margin=8
+	add_child(water)
+	atlas.terrain_source.bind_material(water_mat)
+	add_child(coast)
+	coast.setup(atlas)
+	foliage=canopy_mesh()
+	scrub_mesh=coastal_mesh(preload("res://assets/island_tree_01.glb"))
+	outcrop_mesh=coastal_mesh(preload("res://assets/coast_rocks_01.glb"))
+	add_child(lightning)
+	add_child(grass)
+	add_child(passage);add_child(stands);stands.rocks=outcrop_mesh
+	add_child(cloud_layer)
+	cloud_layer.attach(world,sun,lightning.light)
+	sky_mat.set_shader_parameter("volume_sky",cloud_layer.effect!=null)
+	sound.attach(self)
+	add_child(life);life.setup(atlas,sound.weather_bus)
+	ambience=sound.voices
+	lightning.weather_bus=sound.weather_bus
+	add_child(rain)
+
+func water_grid()->ArrayMesh:
+	var vertices:=PackedVector3Array()
+	var indices:=PackedInt32Array()
+	const N=160
+	for j in range(N+1):
+		for i in range(N+1):
+			var x:float=(i-N*.5)/(N*.5)
+			var z:float=(j-N*.5)/(N*.5)
+			vertices.append(Vector3(x*(70+4000*pow(absf(x),3.6)),0,z*(70+4000*pow(absf(z),3.6))))
+			if j<N and i<N:
+				var k:=j*(N+1)+i
+				indices.append_array([k,k+1,k+N+1,k+1,k+N+2,k+N+1])
+	var data:=[];data.resize(Mesh.ARRAY_MAX);data[Mesh.ARRAY_VERTEX]=vertices;data[Mesh.ARRAY_INDEX]=indices
+	var mesh:=ArrayMesh.new();mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
+	return mesh
+
+func canopy_mesh()->QuadMesh:
+	var tree_mat:=StandardMaterial3D.new();tree_mat.albedo_texture=preload("res://assets/canopy.png");tree_mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR;tree_mat.alpha_scissor_threshold=.32;tree_mat.billboard_mode=BaseMaterial3D.BILLBOARD_FIXED_Y;tree_mat.billboard_keep_scale=true;tree_mat.cull_mode=BaseMaterial3D.CULL_DISABLED;tree_mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	var crown:=QuadMesh.new();crown.size=Vector2.ONE;crown.material=tree_mat;return crown
+
+func coastal_mesh(scene:PackedScene)->Mesh:
+	var tree=scene.instantiate()
+	var part=tree if tree is MeshInstance3D else tree.find_children("*","MeshInstance3D",true,false)[0]
+	var mesh:Mesh=part.mesh
+	tree.free()
+	return mesh
+
+func plant_group(parent:Node3D,mesh:Mesh,placements:Array,limit:float):
+	if placements.is_empty():return
+	var instances:=MultiMesh.new()
+	instances.transform_format=MultiMesh.TRANSFORM_3D
+	instances.mesh=mesh;instances.instance_count=placements.size()
+	for i in placements.size():instances.set_instance_transform(i,placements[i])
+	var patch=MultiMeshInstance3D.new()
+	patch.multimesh=instances;patch.visibility_range_end=limit;parent.add_child(patch)
+
+func stream_at(p:Vector2):
+	coast.stream_near(p)
+	passage.stream(p,atlas)
+	grass.stream(p,atlas,passage)
+	stands.stream(p,atlas,passage)
+	var tile=Vector2i((p/96.).floor())
+	if tile==last_tile:return
+	last_tile=tile
+	for id in atlas.ports.size():
+		var distance=p.distance_to(atlas.ports[id].p)
+		var horizon=3150 if id==3 else 1500
+		if harbors.has(id) and distance>horizon+240:
+			harbors[id].queue_free();harbors.erase(id)
+		elif not harbors.has(id) and distance<horizon:
+			var h=preload("res://harbor.gd").new();add_child(h);h.atlas=atlas;h.build(atlas.ports[id],id,foliage);harbors[id]=h
+
+func update_world(t:float,w:float,boat:Vector3,hd:float,speed:float,eye:Vector3,quiet:bool,sailing:=true,inland:=0.,inside:=false,delta:=-1.):
+	water.position=Vector3(roundf(eye.x/2)*2,0,roundf(eye.z/2)*2)
+	water_mat.set_shader_parameter("clock",t);water_mat.set_shader_parameter("weather",w)
+	water_mat.set_shader_parameter("vessel",Vector2(boat.x,boat.z));water_mat.set_shader_parameter("aft",Vector2(-sin(hd),cos(hd)));water_mat.set_shader_parameter("way",speed)
+	if absf(last_sky_weather-w)>.025:
+		sky_mat.set_shader_parameter("weather",w);last_sky_weather=w
+	sun.light_energy=lerpf(1.72,.38,w);environment.ambient_light_energy=lerpf(.67,.48,w);sun.light_color=Color("#ffebc7").lerp(Color("#abb8c6"),w);environment.ambient_light_color=Color("#d1dce3").lerp(Color("#99aec3"),w)
+	environment.fog_density=lerpf(.000065,.0014,w);environment.fog_light_color=Color("#a9c2c9").lerp(Color("#747f83"),w)
+	var upwind:=Vector3(sin(wind_bearing),0.,-cos(wind_bearing))
+	var local_fall:float=surface_weather.sample(Vector2(eye.x,eye.z)).x
+	var solar:=sin((fposmod(t,86400.)/86400.+.34)*TAU)
+	var nearest_wick:Node3D
+	var near_lamp_dist:=1600.
+	RenderingServer.global_shader_parameter_set("harbor_dusk",1.-smoothstep(-.095,.085,solar))
+	for h in harbors.values():
+		h.lamps.illumination(solar,t)
+		var wick:OmniLight3D=h.lamps.wharf_wick
+		var ds:=wick.global_position.distance_squared_to(eye)
+		if ds<near_lamp_dist:
+			near_lamp_dist=ds;nearest_wick=h
+		if h.position.distance_to(eye)<(700. if h.id==0 else 210.):h.animate(t,eye)
+	if nearest_wick:
+		var h=nearest_wick
+		var flame:OmniLight3D=h.lamps.wharf_wick
+		var corner:Vector3=h.to_global(Vector3(-2.25,1.4425,-12.2))
+		water_mat.set_shader_parameter("wick_world",flame.global_position)
+		water_mat.set_shader_parameter("pier_outer_corner",Vector2(corner.x,corner.z))
+		water_mat.set_shader_parameter("pier_outward",Vector2(h.global_basis.x.x,h.global_basis.x.z))
+		water_mat.set_shader_parameter("pier_end",-Vector2(h.global_basis.z.x,h.global_basis.z.z))
+		water_mat.set_shader_parameter("wick_energy",flame.light_energy)
+	else:
+		water_mat.set_shader_parameter("wick_energy",0.)
+	life.update(self,t,delta,eye,hd,sailing,inside,local_fall,solar,quiet)
+	var p=Vector2(boat.x,boat.z)
+	water_mat.set_shader_parameter("berth",shelter_at)
+	smoothed_bank=Vector2.RIGHT.rotated(lerp_angle(smoothed_bank.angle(),bank_direction.angle(),clampf(get_process_delta_time()*.28,0,1)))
+	smoothed_strength=move_toward(smoothed_strength,bank_strength,get_process_delta_time()*.23)
+	var direction=smoothed_bank
+	sky_mat.set_shader_parameter("front_dir",direction);sky_mat.set_shader_parameter("bank_strength",smoothed_strength)
+	var flash:=lightning.intensity
+	var aim:=lightning.source-eye
+	sky_mat.set_shader_parameter("flash_direction",aim.normalized() if aim.length_squared()>.01 else Vector3.UP)
+	water_mat.set_shader_parameter("flash_source",lightning.source)
+	water_mat.set_shader_parameter("flash_power",flash)
+	var light:=lerpf(.042,1.,smoothstep(-.14,.22,solar))
+	sun.rotation_degrees=Vector3(-solar*57.,-43.+fposmod(t,86400.)/240.,0)
+	sun.light_energy*=smoothstep(-.025,.14,solar)
+	sun.light_color=sun.light_color.lerp(Color("#f5af77"),(1.-smoothstep(.0,.28,solar))*(1.-w*.75))
+	environment.fog_light_color=environment.fog_light_color.lerp(Color("#192b40"),1.-light)
+	rain.sample_at(eye,t,local_fall,-upwind*wind_speed_mps,light)
+	water_mat.set_shader_parameter("daylight",light)
+	water_mat.set_shader_parameter("sun_height",solar)
+	water_mat.set_shader_parameter("sun_dir",sun.global_transform.basis.z)
+	water_mat.set_shader_parameter("airflow",Vector2(-upwind.x,-upwind.z))
+	cloud_layer.update_layer(w,light,-upwind,wind_speed_mps)
+	var breeze=get_node_or_null("/root/SimpleGrass")
+	if breeze:
+		breeze.wind_direction=-upwind;breeze.wind_strength=clampf(wind_speed_mps*.026,.015,.65)
+		breeze.set_player_position(eye)
+	canopy_leaves.set_shader_parameter("wind_direction",-upwind)
+	canopy_leaves.set_shader_parameter("wind_strength",clampf(wind_speed_mps*.012,.015,.29))
+	canopy_leaves.set_shader_parameter("wind_speed",clampf(wind_speed_mps*.20,.32,3.65))
+	environment.ambient_light_energy=environment.ambient_light_energy*maxf(.29,light)+flash*.23
+	sky_mat.set_shader_parameter("daylight",light);sky_mat.set_shader_parameter("lightning",flash)
+	sound.mix_audio(get_process_delta_time() if delta<0. else delta,sailing,inland,inside,speed,wind_speed_mps,local_fall,quiet)
+
+func _exit_tree():
+	sound.close()

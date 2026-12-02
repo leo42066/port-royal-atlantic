@@ -1,0 +1,76 @@
+extends Control
+signal selected(id:int)
+var atlas
+var vessel:=Vector2.ZERO
+var heading=0.
+var focus_point:=Vector2.ZERO
+var zoom=.04
+var destination=1
+var home=0
+var dragged=false
+var track:=PackedVector2Array()
+const GOLD=Color("#f1c879")
+const PAPER=Color("#f1e4c5")
+func project(p:Vector2)->Vector2:return size*.5+(p-focus_point)*zoom
+func _ready():
+	clip_contents=true;mouse_filter=Control.MOUSE_FILTER_STOP
+func _gui_input(e):
+	if e is InputEventMouseButton:
+		if e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+			var anchor=focus_point+(e.position-size*.5)/zoom
+			zoom=clampf(zoom*(1.45 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1./1.45),.004,.70)
+			focus_point=anchor-(e.position-size*.5)/zoom;queue_redraw()
+		if e.button_index==MOUSE_BUTTON_LEFT:
+			if e.pressed:dragged=false
+			elif not dragged and atlas!=null:
+				var closest=-1;var dist=18.
+				for i in atlas.ports.size():
+					var d=project(atlas.ports[i].p).distance_to(e.position)
+					if d<dist:closest=i;dist=d
+				if closest>=0:selected.emit(closest)
+	if e is InputEventMouseMotion and (e.button_mask&MOUSE_BUTTON_MASK_LEFT):
+		if e.relative.length()>.2:dragged=true
+		focus_point-=e.relative/zoom;queue_redraw()
+func show_region():
+	if atlas==null:return
+	var bounds=Rect2(atlas.ports[0].p,Vector2.ONE)
+	for port in atlas.ports:bounds=bounds.expand(port.p)
+	focus_point=bounds.get_center();zoom=minf((size.x-125.)/bounds.size.x,(size.y-62.)/bounds.size.y)
+	queue_redraw()
+func _draw():
+	draw_rect(Rect2(Vector2.ZERO,size),Color("#274448"))
+	if atlas==null:return
+	draw_texture_rect(preload("res://data/chart.png"),Rect2(project(atlas.origins),atlas.extent*zoom),false)
+	var spacing=1000. if zoom>.08 else 5000.
+	var start=focus_point-size*.5/zoom
+	var grid=Color("#e4dac326")
+	for i in range(ceili(size.x/zoom/spacing)+2):
+		var x=project(Vector2((floorf(start.x/spacing)+i)*spacing,0)).x;draw_line(Vector2(x,0),Vector2(x,size.y),grid)
+	for i in range(ceili(size.y/zoom/spacing)+2):
+		var y=project(Vector2(0,(floorf(start.y/spacing)+i)*spacing)).y;draw_line(Vector2(0,y),Vector2(size.x,y),grid)
+	for i in range(1,track.size()):draw_dashed_line(project(track[i-1]),project(track[i]),GOLD,2.,5.)
+	var placed:Array[Rect2]=[]
+	var order=[destination,0,15,16,4,9,7,11,14,13,12,10,8,6,5,3,2,1]
+	var marked={}
+	var font=ThemeDB.fallback_font
+	for i in order:
+		if marked.has(i):continue
+		marked[i]=true
+		var q=project(atlas.ports[i].p);var active=i==destination
+		if not Rect2(Vector2.ZERO,size).grow(12).has_point(q):continue
+		draw_circle(q,5 if active else 3.1,GOLD if active else PAPER,true,-1,true)
+		if active:draw_arc(q,9.,0,TAU,25,GOLD,1.5,true)
+		var name_text:String=atlas.ports[i].name
+		var width=font.get_string_size(name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x
+		for shift in [Vector2(8,-6),Vector2(-width-8,-6),Vector2(8,14),Vector2(-width-8,14),Vector2(12,-23),Vector2(-width-12,-23),Vector2(12,30),Vector2(-width-12,30),Vector2(12,46),Vector2(-width-12,46)]:
+			var tx=q+shift;var rect=Rect2(tx-Vector2(2,14),Vector2(width+4,17))
+			var clear=Rect2(Vector2.ZERO,size).encloses(rect)
+			for other in placed:
+				if rect.intersects(other):clear=false;break
+			if clear:
+				if absf(shift.y)>15.:draw_line(q,tx+Vector2(0 if shift.x>0 else width,-5),Color("#d9d5ba91"),1.,true)
+				draw_string_outline(font,tx,name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,14,3,Color("#243c3b"))
+				draw_string(font,tx,name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,14,PAPER);placed.append(rect);break
+	var arrow=PackedVector2Array()
+	for v in [Vector2(0,-9),Vector2(5,7),Vector2(0,4),Vector2(-5,7)]:arrow.append(project(vessel)+v.rotated(heading))
+	draw_colored_polygon(arrow,Color.WHITE)

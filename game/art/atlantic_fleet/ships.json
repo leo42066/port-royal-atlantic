@@ -1,0 +1,5 @@
+{
+ "fluyt":{"id":4,"name":"Dutch fluyt","lettering":"DE ZWAAN","port":7,"unit":[1.25714,1.12,1.166667],"deck_beam":0.80,"stern_beam":0.575,"belly":1.17,"round":1.05,"lift_aft":0.76,"lift_bow":0.05,"keel":0.86,"accent":"306759","trim":"c9a662","band":"315b51","hold":[160,4,20,2,0.72,0.96,-6.87],"speed":0.93,"turn":0.86,"inertia":1.22},
+ "galleon":{"id":5,"name":"Spanish fleet galleon","lettering":"SANTA LUCÍA","port":4,"unit":[1.285714,1.31,1.416667],"deck_beam":1.0,"stern_beam":1.07,"belly":1.025,"round":0.06,"lift_aft":1.22,"lift_bow":0.67,"keel":1.14,"accent":"854737","trim":"c8a058","band":"8a4035","hold":[240,6,20,2,0.84,0.88,-8.03],"speed":0.96,"turn":0.76,"inertia":1.39},
+ "escort":{"id":6,"name":"English naval escort","lettering":"KESTREL","port":0,"unit":[1.142857,1.19,1.291667],"deck_beam":0.95,"stern_beam":0.91,"belly":0.94,"round":0.22,"lift_aft":0.12,"lift_bow":0.22,"keel":1.01,"accent":"304963","trim":"cba45a","band":"304863","hold":[64,4,8,2,1.00,0.90,-4.03],"speed":1.085,"turn":1.14,"inertia":0.84}
+}

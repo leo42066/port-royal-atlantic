@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/simplegrasstextured/gui/toolbar_up.gd" id="1_k86hj"]
+[ext_resource type="PackedScene" path="res://addons/simplegrasstextured/gui/toolbar_menu.tscn" id="2_i2877"]
+[ext_resource type="Texture2D" path="res://addons/simplegrasstextured/sgt_icon.svg" id="3_2si4w"]
+
+[node name="SGTToolbarUp" type="HBoxContainer" unique_id=267250552]
+anchor_right = 1.0
+grow_horizontal = 2
+script = ExtResource("1_k86hj")
+
+[node name="MenuButton" parent="." unique_id=191191245 instance=ExtResource("2_i2877")]
+layout_mode = 2
+text = "SimpleGrassTextured"
+icon = ExtResource("3_2si4w")
+switch_on_hover = true
