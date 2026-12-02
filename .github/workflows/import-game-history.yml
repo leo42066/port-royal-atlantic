@@ -57,4 +57,21 @@ jobs:
           test "$(git rev-parse refs/tags/v0.4.28)" = d6eb3b395ad6990954855757ac7ccd234ec6cdd6
           test "$(git rev-parse refs/tags/v0.4.29)" = c8ef7aa64bc75287448056c71cfb2c21f3285b0e
           git fsck --full --no-dangling
-          git push --atomic --force-with-lease="refs/heads/main:$GITHUB_SHA" origin refs/heads/game-import:refs/heads/main refs/heads/fix/passage-fort-sailing:refs/heads/fix/passage-fort-sailing refs/tags/v0.4.28:refs/tags/v0.4.28 refs/tags/v0.4.29:refs/tags/v0.4.29
+          git push --atomic origin refs/heads/fix/passage-fort-sailing:refs/heads/fix/passage-fort-sailing refs/tags/v0.4.28:refs/tags/v0.4.28 refs/tags/v0.4.29:refs/tags/v0.4.29
+          git push --force-with-lease="refs/heads/main:$GITHUB_SHA" origin refs/heads/game-import:refs/heads/main
+      - name: Build and verify the complete Windows playtest
+        shell: bash
+        run: |
+          set -euo pipefail
+          git checkout --quiet --detach refs/tags/v0.4.29
+          python3 tools/build.py --out "$RUNNER_TEMP/windows" --cache "$RUNNER_TEMP/soundtrack"
+          cd "$RUNNER_TEMP/windows"
+          echo 'e8563bb9bf76af045606908e645c4e1724a2fc64ab204956cebec1bdac618ef6  PortRoyalAtlantic.pck' | sha256sum --check
+          echo 'd34d36f3be1a6c49c56525ae86469b92e4f417ddf0b43cf00dd80c385c4b0562  PortRoyalAtlantic.exe' | sha256sum --check
+          test -s MUSIC_CREDITS.txt && test -s Licenses/Ship-timber.txt
+          test "$(find . -type f | wc -l)" -eq 22
+          zip -q -r "$RUNNER_TEMP/Port-Royal-Atlantic-0.4.29-Full-Windows-x64.zip" .
+          unzip -tq "$RUNNER_TEMP/Port-Royal-Atlantic-0.4.29-Full-Windows-x64.zip"
+          cd "$RUNNER_TEMP"
+          sha256sum Port-Royal-Atlantic-0.4.29-Full-Windows-x64.zip > SHA256SUMS.txt
+          gh release create v0.4.29 --repo "$GITHUB_REPOSITORY" --verify-tag --title "Port Royal Atlantic 0.4.29 – Passage Fort sailing playtest" --notes "Full Windows x64 game. Extract the entire ZIP and launch PortRoyalAtlantic.exe. The coastal sloop carries more speed through Passage Fort tacks. Four recorded wooden creaks replace the hull and rigging cues. Music and credits are included." Port-Royal-Atlantic-0.4.29-Full-Windows-x64.zip SHA256SUMS.txt
