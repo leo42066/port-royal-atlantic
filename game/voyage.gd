@@ -23,6 +23,7 @@ var inventory = preload("res://personal_inventory.gd").new()
 var desk=preload("res://freight_desk.gd").new()
 var eye:=Camera3D.new()
 var vessel
+var passage = preload("res://deck_passage.gd").new()
 var stow=preload("res://stowage.gd").new()
 var angling=preload("res://fishing/angler.gd").new()
 var galley=preload("res://galley/station.gd").new()
@@ -88,6 +89,8 @@ func _ready():
 	add_child(traffic);traffic.setup(atlas,econ)
 	add_child(stow);stow.setup(self)
 	add_child(sea_work);sea_work.setup(self)
+	add_child(passage);passage.setup(self)
+	ocean.water.layers=4
 	build_ship()
 	add_child(eye);eye.current=true;eye.near=.065;eye.far=15500;eye.fov=73
 	for port in atlas.ports:ui.port_names.append(port.name)
@@ -155,6 +158,7 @@ func build_ship():
 	ocean.water_mat.set_shader_parameter("open_shallop",econ.hull==1)
 	deck=helm_position();dirty_loads=true
 	stow.reset_ship()
+	passage.fit()
 	if econ.check_old_layout or econ.transit_count()>0:
 		stow.land_old_freight(tied or ashore or p.distance_to(atlas.ports[last_port].p)<18.)
 	econ.pantry.select_hull(econ.hull)
@@ -271,7 +275,7 @@ func menu_cmd(cmd:String):
 		menu("environment");return
 	if cmd.begins_with("dusk/"):
 		inspecting=true;new_game(int(cmd.get_slice("/",1)),ocean.surface_weather.FAIR);clock=19000.;go_ashore()
-		ui.message("Evening waterfront • F boards your ship.");return
+		ui.message("Evening waterfront • Walk the gangplank to board.");return
 	if cmd.begins_with("church/"):
 		var which:=int(cmd.get_slice("/",1))
 		inspecting=true;new_game(which,ocean.surface_weather.FAIR);go_ashore()
@@ -304,20 +308,20 @@ func menu_cmd(cmd:String):
 		if id<4 or id>6:return
 		var spec=preload("res://art/atlantic_fleet/ships.json").data[Fleet.KINDS[id]]
 		inspecting=true;new_game(int(spec.port),ocean.surface_weather.FAIR,id)
-		ui.message(str(spec.name)+" • F casts off. E leaves the helm. V enters the freight hold.");return
+		ui.message(str(spec.name)+" • F casts off. E leaves the helm. At the hatch, V opens the doors.");return
 	if cmd=="merchant_trial":
 		inspecting=true;new_game(14,ocean.surface_weather.FAIR,3)
 		ui.message("New York • F casts off. E leaves the helm. The cabin door is between the quarterdeck stairs.");return
 	if cmd=="ketch_trial":
 		inspecting=true;new_game(11,ocean.surface_weather.FAIR,2)
-		ui.message("Charles Town • F casts off. V enters the trading ketch’s hold.");return
+		ui.message("Charles Town • F casts off. V opens the ketch’s hatch when you reach it.");return
 	if cmd=="shallop_trial":
 		inspecting=true;new_game(15,ocean.surface_weather.FAIR,1)
 		ui.message("Boston waterfront • F to cast off in the shallop. Escape returns to the journal.")
 		return
 	if cmd=="night_visit":
 		inspecting=true;new_game(0,ocean.surface_weather.WET)
-		clock=18200.;ui.message("Port Royal after dark • E steps ashore. V takes you below decks.");return
+		clock=18200.;ui.message("Port Royal after dark • E leaves the helm. Walk the gangplank to shore.");return
 	if cmd=="rain_visit":
 		inspecting=true;new_game(0,ocean.surface_weather.WET);go_ashore()
 		ui.message("Rain at Port Royal • Walk the quay or look down beside the pier.");return
@@ -355,7 +359,7 @@ func new_game(start_port:=0,arrival_climate:=-1,start_hull:=0):
 	speed=0.;turn=0.;sail=.48;trim=.42;heel=0.;tied=true;ashore=false;helm=true;anchored=false;station="";storm=.03;clock=0.;save_t=0.;active=true
 	start_weather(arrival_climate)
 	deck_wetness=ocean.surface_weather.sample(p).y
-	below=false;below_at=Vector2.ZERO;town_last=-1;build_ship();snap_berth();set_dest(1 if start_port==0 else 0);resume();angling.saved_equipment();econ.make_board(start_port);econ.remember(start_port,clock);write_save();ui.message("E to step ashore. Follow the quay signs to the shipping office.")
+	below=false;below_at=Vector2.ZERO;town_last=-1;build_ship();snap_berth();set_dest(1 if start_port==0 else 0);resume();angling.saved_equipment();econ.make_board(start_port);econ.remember(start_port,clock);write_save();ui.message("E to leave the helm, then walk the gangplank. Follow the quay signs to the shipping office.")
 func valid_save()->bool:
 	for f in [SAVE,SAVE+".bak",PREVIOUS,PREVIOUS+".bak"]:
 		var cfg=ConfigFile.new()
@@ -366,6 +370,10 @@ func write_save()->bool:
 	stow.snapshot()
 	var c=ConfigFile.new();c.set_value("meta","version",3);c.set_value("meta","wind_model",2)
 	for k in SAVE_FIELDS:c.set_value("ship",k,get(k))
+	c.set_value("ship","hatch_open",passage.hatch_open)
+	c.set_value("ship","walk_passage",passage.route)
+	c.set_value("ship","walk_progress",passage.progress)
+	c.set_value("ship","walk_lane",passage.lane)
 	c.set_value("ship","sail_tack",vessel.tack)
 	c.set_value("ship","push_off_velocity",push_off_velocity)
 	c.set_value("ship","deck_wetness",deck_wetness)
@@ -402,6 +410,7 @@ func read_save()->bool:
 		if econ.check_old_layout and not inspecting and not FileAccess.file_exists("user://atlantic-before-0.4.23.cfg"):
 			DirAccess.copy_absolute(ProjectSettings.globalize_path(path),ProjectSettings.globalize_path("user://atlantic-before-0.4.23.cfg"))
 		var old=deck;build_ship();deck=old;angling.saved_equipment()
+		passage.restore(c)
 		if vessel.ocean_rig:vessel.ocean_rig.in_cabin=not (helm or below or ashore) and deck.y>=5.*vessel.ocean_rig.scale.z and c.get_value("ship","aft_cabin",false)
 		if vessel.merchant:vessel.merchant.in_cabin=not (helm or below or ashore) and deck.y>=5. and c.get_value("ship","merchant_cabin",false)
 		if vessel.cargo_rig:
@@ -530,6 +539,7 @@ func _input(e:InputEvent):
 		if page!="":return
 		if sea_work.candle_input(k):
 			get_viewport().set_input_as_handled();return
+		if passage.route!=passage.FREE and k in [KEY_F,KEY_E,KEY_V,KEY_G,KEY_X]:return
 		if k==KEY_F and active:
 			var salvage:Dictionary=stow.salvage_target()
 			if not salvage.is_empty():
@@ -542,7 +552,7 @@ func _input(e:InputEvent):
 			return
 		match k:
 			KEY_M:chart()
-			KEY_V:enter_hold()
+			KEY_V:passage.toggle_hatch()
 			KEY_I:
 				open_inventory()
 				get_viewport().set_input_as_handled()
@@ -558,25 +568,15 @@ func _input(e:InputEvent):
 			KEY_2:use_provision(false)
 			KEY_F5:ui.message("Voyage saved" if write_save() else "Could not write save")
 			KEY_H:menu("settings")
+	if active and page=="" and e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and e.pressed:
+		if passage.route==passage.FREE and passage.aiming_at_door():
+			passage.toggle_hatch()
+			get_viewport().set_input_as_handled()
+			return
 	if e is InputEventMouseMotion and page=="":
 		yaw=wrapf(yaw+e.relative.x*.0024,-PI,PI);pitch=clampf(pitch-e.relative.y*.0022,-1.32,1.3)
-func enter_hold():
-	if ashore:return
-	if econ.hull==1:ui.message("This open shallop carries its freight on deck.");return
-	if below:
-		below=false;deck=vessel.ocean_rig.deck_point(Vector2(1.41,-2.34),false) if vessel.ocean_rig else Vector2(1.41,-2.34) if vessel.merchant else Vector2(.99,.34) if vessel.ketch else Vector2(0,.99 if econ.hull==0 else .15);helm=false;pitch=-.09;yaw=0.;return
-	var hatch=vessel.ocean_rig.deck_point(Vector2(0,-2.34),false) if vessel.ocean_rig else Vector2(0,-2.34) if vessel.merchant else Vector2.ZERO
-	if not helm and deck.distance_to(hatch)>2.5:ui.message("Walk to the cargo hatch amidships.");return
-	below=true;helm=false;station="";below_at=Vector2(.10,-.38) if econ.hull==0 else Vector2(0,interior.length*.31);yaw=0.;pitch=-.09
-	if vessel.ketch:below_at=Vector2(.19,.30)
-	if vessel.ocean_rig:below_at=Vector2(.18,-2.34*vessel.ocean_rig.scale.z+.48);vessel.ocean_rig.in_cabin=false
-	if vessel.merchant:below_at=Vector2(.18,-1.75);vessel.merchant.in_cabin=false
-	ui.message("Below decks. V returns through the hatch.")
 func toggle_walk():
-	if below:enter_hold();return
-	if ashore:return
-	if tied and not helm:
-		go_ashore();return
+	if below or ashore:return
 	if station!="":station="";return
 	if helm:helm=false;deck=helm_position();ui.message("Free deck. Return to the stern and press E to steer.")
 	elif not in_aft_cabin() and econ.carry_id=="" and deck.distance_to(helm_position())<2.1:helm=true;yaw=0.;deck=helm_position()
@@ -635,11 +635,10 @@ func start_push_off():
 	push_off_velocity = outward * clampf(.92 + dock_contact.reach*.016, 1.0, 1.25)
 
 func interact():
-	if below:enter_hold();return
+	if below:return
 	if ashore:
-		if foot.distance_to(Harbor.PIER)<4.2:
-			if angling.equipped:angling.put_away(false)
-			ashore=false;helm=econ.carry_id=="";deck=helm_position();yaw=0.;pitch=-.10;write_save();return
+		if tied and foot.distance_to(passage.pier_end)<2.:
+			ui.message("Walk up the gangplank to board.");return
 		for pair in [[atlas.service_at(last_port,"office"),"clerk"],[atlas.service_at(last_port,"shop"),"shop"],[atlas.service_at(last_port,"yard"),"yard"]]:
 			if foot.distance_to(pair[0])<4.9:open_desk(pair[1]);return
 		ui.message("Visit the signed office, merchant or shipyard. G handles freight.");return
@@ -651,8 +650,10 @@ func interact():
 		return
 	if tied:
 		if not helm:
-			if econ.carry_id!="":go_ashore();return
-			helm=true;deck=helm_position();yaw=0.;ui.message("At the helm. F casts off.");return
+			if econ.carry_id=="" and not in_aft_cabin() and deck.distance_to(helm_position())<2.1:
+				toggle_walk()
+				ui.message("At the helm. F casts off.")
+			return
 		tied=false;anchored=false;start_push_off()
 		ui.message("Lines clear. W raises sail. A/D steer; Q/R trim the sheet.")
 		write_save();return
@@ -671,7 +672,7 @@ func interact():
 	var landed:int=stow.land_old_freight(true) if econ.transit_count()>0 else 0
 	dirty_loads=true
 	econ.make_board(last_port);econ.remember(last_port,clock);set_dest(dest);write_save()
-	ui.message(econ.cargo_notice if landed else "Made fast at "+str(atlas.ports[last_port].name)+". E to go ashore.")
+	ui.message(econ.cargo_notice if landed else "Made fast at "+str(atlas.ports[last_port].name)+". E to leave the helm, then walk ashore.")
 func handle_cargo(_count:int):
 	var message:String
 	if sea_work.at_barrel():
@@ -685,6 +686,15 @@ func handle_cargo(_count:int):
 func key(k:Key)->float:return 1. if Input.is_physical_key_pressed(k) else 0.
 func walk(dt:float):
 	var d=Vector2(key(KEY_D)-key(KEY_A),key(KEY_S)-key(KEY_W)).limit_length().rotated(yaw)
+	if passage.route!=passage.FREE:
+		passage.step(d,dt)
+		return
+	var pace:float = 1.8 if below else 2.6
+	if ashore:
+		pace = 3.1 if econ.carrying()>=0 else 5.3 if key(KEY_SHIFT)>0 and minf(econ.hunger,econ.thirst)>10 else 3.7
+	if passage.try_enter(d*dt*pace):
+		passage.step(d,dt)
+		return
 	if below:
 		if vessel.cargo_rig:
 			below_at=interior.walk_aisle(below_at,d*dt*1.8);return
@@ -692,13 +702,16 @@ func walk(dt:float):
 	if ashore:
 		var h=ocean.harbors.get(last_port)
 		if h==null:return
-		var delta=d*dt*(3.1 if econ.carrying()>=0 else 5.3 if key(KEY_SHIFT)>0 and minf(econ.hunger,econ.thirst)>10 else 3.7)
+		var delta=d*dt*pace
 		for move in [Vector2(delta.x,0),Vector2(0,delta.y)]:
 			if h.accessible(foot+move) and not h.person_blocks(foot+move,foot):foot+=move
 	else:
 		var working_rig=vessel.cargo_rig if vessel.cargo_rig else (vessel.shallop if vessel.shallop else vessel.sloop)
 		if working_rig:
+			var old:=deck
 			deck=working_rig.deck_step(deck,d*dt*2.6,vessel.loose)
+			if passage.hatch_open and passage.on_opening(deck) and not passage.on_opening(old):
+				deck=old
 			return
 		deck+=d*dt*2.6
 		var length:float=Fleet.LENGTH[econ.hull];var beam:float=Fleet.BEAM[econ.hull]
@@ -753,10 +766,11 @@ func _physics_process(dt:float):
 	save_t+=dt;collision_timer=maxf(0,collision_timer-dt)
 	if save_t>=35:save_t=0;write_save()
 	if page=="" and not helm and station=="":
+		var old_route:int=passage.route
 		var old_deck:Vector2=deck
 		var old_below:Vector2=below_at
 		walk(dt)
-		if not ashore and (stow.blocks_walk(old_below if below else old_deck,below_at if below else deck,below) or (not below and galley.blocks_walk(old_deck,deck))):
+		if old_route==passage.FREE and passage.route==passage.FREE and not ashore and (stow.blocks_walk(old_below if below else old_deck,below_at if below else deck,below) or (not below and galley.blocks_walk(old_deck,deck))):
 			deck=old_deck;below_at=old_below
 	if helm or station=="halyard":sail=clampf(sail+(key(KEY_W)-key(KEY_S))*dt*(.43 if econ.coastal else .33),0.,1.)
 	if helm or station=="sheet":trim=clampf(trim+(key(KEY_R)-key(KEY_Q))*dt*.43,0.,1.)
@@ -864,17 +878,26 @@ func _process(dt:float):
 	var roll_wave=atan((ocean.wave(view+right*1.6,t,storm)-ocean.wave(view-right*1.6,t,storm))/3.2)
 	var pitch_wave=atan((ocean.wave(view+forward*3.,t,storm)-ocean.wave(view-forward*3.,t,storm))/6.)
 	vessel.position=Vector3(view.x,h,view.y);vessel.rotation_order=EULER_ORDER_YXZ;vessel.rotation=Vector3(pitch_wave+stow.trim_angle,-heading,roll_wave+heel+stow.list_angle)
-	if vessel.shallop:ocean.water_mat.set_shader_parameter("shallop_from_world",vessel.global_transform.affine_inverse())
+	passage.draw()
+	if vessel.shallop or passage.hatch_open:ocean.water_mat.set_shader_parameter("shallop_from_world",vessel.global_transform.affine_inverse())
 	if vessel.cargo_rig:
-		vessel.cargo_rig.hatch_target=1.42 if active and below else 0.
+		vessel.cargo_rig.hatch_target=1.42 if active and passage.hatch_open else 0.
 		vessel.cargo_rig.ground_tackle(dt,anchored,atlas)
-	if vessel.sloop:vessel.sloop.hatch_target=1.43 if active and below else 0.
+	if vessel.sloop:vessel.sloop.hatch_target=1.43 if active and passage.hatch_open else 0.
 	vessel.rudder_input=(key(KEY_D)-key(KEY_A)) if active and helm and page=="" else 0.
 	vessel.animate(dt,trim,apparent,sail,t)
-	interior.visible=active and below
-	eye.cull_mask=2 if active and below else 1
+	interior.visible=active and (passage.hatch_open or below)
+	eye.cull_mask=3 if active and below and passage.route==passage.FREE else 7 if interior.visible else 5
+	ocean.water_mat.set_shader_parameter("hatch_open",active and passage.hatch_open)
 	if not active:
 		var c=atlas.at(0,Vector2(31,24));var aim=atlas.at(0,Vector2(-29,-7));eye.position=Vector3(c.x,6.,c.y);eye.look_at(Vector3(aim.x,4.0,aim.y))
+	elif passage.route!=passage.FREE:
+		eye.position=passage.eye_position()
+		var frame:float=atlas.ports[last_port].angle if ashore else heading
+		var deck_roll:float=(roll_wave+heel+stow.list_angle)*(.73 if roll else .1)
+		var blend:float=passage.progress
+		eye.rotation_order=EULER_ORDER_YXZ
+		eye.rotation=Vector3(pitch+pitch_wave*(.65 if roll else .12)*(1.-blend),-frame-yaw,lerpf(deck_roll,roll_wave*.28 if passage.route==passage.STAIRS else 0.,blend))
 	elif below:
 		eye.position=interior.to_global(Vector3(below_at.x,1.49,below_at.y));eye.rotation=Vector3(pitch,-heading-yaw,roll_wave*.28)
 	elif ashore:
@@ -933,13 +956,13 @@ func hud():
 	ui.needs.text=angling.hint()+"  ·  %d bait"%econ.gear.bait if econ.gear.pole and angling.blocker()=="" else ""
 	ui.needs.visible=ui.needs.text!=""
 	if below:
-		ui.prompt.text="Cargo hold   ·   WASD walk   ·   J manifest   ·   V return to deck"
+		ui.prompt.text="Cargo hold   ·   WASD walk   ·   J manifest   ·   Walk up the cargo steps"
 		if vessel.ocean_rig:
 			var caption=interior.observed(interior.to_local(eye.global_position),((interior.global_basis.inverse())*(-eye.global_basis.z)).normalized())
-			if caption!="":ui.prompt.text=caption+"   ·   J manifest   ·   V return to deck"
+			if caption!="":ui.prompt.text=caption+"   ·   J manifest   ·   Walk up the cargo steps"
 	elif ashore:
 		var msg="WASD walk  ·  J manifest  ·  Warehouse beside the quay"
-		if foot.distance_to(Harbor.PIER)<4.5:msg="F board ship   ·   G pick up / set down"
+		if tied and foot.distance_to(passage.pier_end)<3.:msg="Walk the gangplank to board   ·   G pick up / set down"
 		elif foot.distance_to(atlas.service_at(last_port,"receiving"))<5.:
 			msg="Receiving A   ·   G handle one package   ·   J manifest"
 			var seen_id=ocean.harbors[last_port].observed_package(eye.global_position,-eye.global_basis.z) if ocean.harbors.has(last_port) else -1
@@ -958,19 +981,23 @@ func hud():
 	var context:String=sea_work.prompt()
 	if galley.target():context="Charcoal grill · F cook"
 	if not stow.salvage_target().is_empty(): context="Recovered cask · F open · G handle"
+	if passage.route!=passage.FREE:
+		ui.prompt.text="Walk across the gangplank" if passage.route==passage.GANGWAY else "Cargo steps · WASD walk"
+		return
 	if context!="":ui.prompt.text=context
 	elif econ.carry_id!="":
 		var box:Dictionary=econ.packages[econ.carry_id]
 		ui.prompt.text="%s · %d lb · G set down · Q/R rotate%s"%[box.kind,box.lb," · T turn on side" if box.kind=="Barrel" else ""]
-		if ashore and foot.distance_to(Harbor.PIER)<4.2:ui.prompt.text+=" · F board"
+		if ashore and tied and foot.distance_to(passage.pier_end)<2.:ui.prompt.text+=" · Walk aboard"
 		elif ashore and foot.distance_to(atlas.service_at(last_port,"receiving"))<5.:ui.prompt.text="Receiving A · G hand over package"
-		elif not ashore and tied and not below:ui.prompt.text+=" · E step ashore"
+		elif passage.near_hatch():ui.prompt.text+=" · V close hatch" if passage.hatch_open else " · V open hatch"
 	elif not helm:
 		var nearby:Dictionary=stow.pick_target()
 		if not nearby.is_empty():
 			var lot=econ.job(nearby.lot)
 			ui.prompt.text="%s · %s · %d lb · G pick up"%[lot.good.capitalize(),nearby.kind,nearby.lb]
-		elif tied and not below and not ashore:ui.prompt.text="F take helm   ·   E step ashore   ·   V cargo hatch"
+		elif passage.near_hatch():ui.prompt.text=("Cargo hatch open · Walk the steps · V or click door to close" if passage.hatch_open else "Cargo hatch · V or click door to open")
+		elif tied and not below and not ashore:ui.prompt.text="Walk the gangplank to go ashore  ·  E at the tiller to steer"
 func _notification(what):
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and angling:angling.pulling=false
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and active:write_save()

@@ -14,6 +14,8 @@ uniform vec3 flash_source;
 uniform float flash_power;
 uniform vec2 vessel;
 uniform bool open_shallop=false;
+uniform bool hatch_open=false;
+uniform vec4 cargo_opening;
 uniform mat4 shallop_from_world;
 uniform vec2 aft;
 uniform float way;
@@ -91,6 +93,11 @@ void fragment(){
 	float terrain_height=chart_height(pos.xz);
 	// Test each fragment too. A coarse offshore grid triangle may span a headland.
 	if(terrain_height>=.12){discard;}
+	// The opening exposes the dry hold below the moving deck.
+	if(hatch_open && distance(pos.xz,vessel)<20.0){
+		vec3 local_pos=(shallop_from_world*vec4(pos,1.0)).xyz;
+		if(all(lessThan(abs(local_pos.xz-cargo_opening.xy),cargo_opening.zw))){discard;}
+	}
 	// Keep crests outside the low open sole even when the hull is heeled and laden.
 	if(open_shallop && distance(pos.xz,vessel)<4.5){
 		vec3 q=(shallop_from_world*vec4(pos,1.)).xyz;

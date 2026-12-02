@@ -36,7 +36,7 @@ func test_cast(label_text:String) -> bool:
 func run():
 	g=load("res://voyage.tscn").instantiate();root.add_child(g);g.new_game(1,0,0);g.muted=true
 	await physics_frame;await physics_frame
-	tap(KEY_E);tap(KEY_E);g.foot=g.atlas.service_at(1,"shop");tap(KEY_F)
+	g.go_ashore();g.foot=g.atlas.service_at(1,"shop");tap(KEY_F)
 	for b in g.desk.list.get_children():
 		if b is Button and b.text.begins_with("Fishing pole"):b.pressed.emit();break
 	for b in g.desk.list.get_children():
@@ -71,9 +71,14 @@ func run():
 		if shore:break
 	if shore and test_cast("cast from natural shoreline"):tap(MOUSE_BUTTON_RIGHT,true)
 	else:check(false,"find walkable beach on chart")
-	g.foot=g.Harbor.PIER;g._process(.02);tap(KEY_F)
-	check(g.helm and not g.ashore and g.tied,"board at Passage Fort")
-	tap(KEY_F);g.anchored=true
+	g.foot=g.passage.pier_end-Vector2(.12,0);g.yaw=PI*.5;g._process(.02)
+	event(KEY_W,false,true)
+	for i in 360:
+		g.walk(1./60.)
+		if not g.ashore:break
+	event(KEY_W,false,false)
+	check(not g.helm and not g.ashore and g.tied,"walk aboard at Passage Fort")
+	g.deck=g.helm_position();tap(KEY_E);tap(KEY_F);g.anchored=true
 	if test_cast("cast from anchored sloop"):
 		hook();g._process(.02)
 		check(g.econ.rod.get("phase","")=="fight" and g.angling.panel.visible,"waiting naturally produces bite and both in-world HUD gauges")

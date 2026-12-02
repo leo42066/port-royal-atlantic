@@ -1,4 +1,4 @@
-Port Royal Atlantic 0.4.30 | Windows x64
+Port Royal Atlantic 0.4.31 | Windows x64
 
 Extract the entire ZIP and launch PortRoyalAtlantic.exe in the same folder as PortRoyalAtlantic.pck. Choose Continue to resume your career.
 If you need the OpenGL renderer, use PortRoyal-Compatibility.cmd.
@@ -12,9 +12,9 @@ Press I to inspect personal stores. Select an item for details or right-click a 
 
 J opens your freight manifest. I opens your inventory. Hover over a fish for its sale price and fullness. Right-click a fish to eat or discard one. Buy gear or sell fish at Provisions.
 
-Select an offer at the shipping office to see its terms, then sign it. Every ship can book any posted route. New boards have 12 offers. When handling simultaneous shipments, select the contract in your manifest to bring its staged goods to the front of the receiving bay. At Receiving A, face a package and press G. Carry it down the pier and press F to board. Look where you want to set it down and press G. Q/R turn the carried load. T tips a barrel onto its side. An enclosed ship can carry freight in its hold (V). G picks up a loose package within reach. E steps ashore from a tied boat when walking on deck. Unload each package at the destination receiving bay with G.
+Select an offer at the shipping office to see its terms, then sign it. Every ship can book any posted route. New boards have 12 offers. When handling simultaneous shipments, select the contract in your manifest to bring its staged goods to the front of the receiving bay. At Receiving A, face a package and press G. Carry it down the pier and walk the gangplank onto the moored ship. Look where you want to set it down and press G. Q/R turn the carried load. T tips a barrel onto its side. At an enclosed ship’s cargo hatch, press V or click a door to open it. Approach from the stern and walk down the steps. The doors stay open between loads. G picks up a loose package within reach. Walk the gangplank in either direction while the ship is tied. Unload each package at the destination receiving bay with G.
 
-At a berth, F boards from the pier. In deck walk with empty hands, F takes the helm. At the helm, F casts off. W/S sets sail, A/D steers, Q/R trims, and E leaves the helm.
+At a berth, walk aboard. With empty hands, press E at the tiller to steer. At the helm, F casts off. W/S sets sail, A/D steers, Q/R trims, and E leaves the helm.
 
 Mass, placement and the sea affect the hull. Check your list at the berth. Dropped cargo can go over the side. Recover it while it is still within reach. Ordinary contracts pay per package delivered. Urgent contracts pay the quoted total only if you unload every package on time. Late freight is still consigned to its destination.
 

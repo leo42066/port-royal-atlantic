@@ -31,6 +31,7 @@ func make_bar(col:Control,color:Color) -> ProgressBar:
 	col.add_child(b);return b
 
 func blocker() -> String:
+	if game.passage.route!=game.passage.FREE:return "Finish crossing before fishing."
 	if not game.econ.gear.pole:return "Buy a fishing pole at Provisions."
 	if game.econ.carry_id!="":return "Set down the package before fishing."
 	if game.ashore:
