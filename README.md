@@ -1,6 +1,6 @@
 # Port Royal Atlantic
 
-Version `v0.4.29` is the Passage Fort sailing and ship timber playtest. The tag `v0.4.28` identifies the Windows x64 playtest baseline. Its 21 installation files can be checked against `release/windows-0.4.28.sha256`.
+Version `0.4.30` makes the sea and bow wash easier to hear underway and brings up the water alongside the quay. The Audio settings preview follows the same levels. The tag `v0.4.29` identifies the Passage Fort sailing and ship timber playtest. The tag `v0.4.28` identifies the Windows x64 playtest baseline. Its 21 installation files can be checked against `release/windows-0.4.28.sha256`.
 
 ## Build and play on Windows
 

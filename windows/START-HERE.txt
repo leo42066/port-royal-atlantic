@@ -1,4 +1,4 @@
-Port Royal Atlantic 0.4.29 | Windows x64
+Port Royal Atlantic 0.4.30 | Windows x64
 
 Extract the entire ZIP and launch PortRoyalAtlantic.exe in the same folder as PortRoyalAtlantic.pck. Choose Continue to resume your career.
 If you need the OpenGL renderer, use PortRoyal-Compatibility.cmd.

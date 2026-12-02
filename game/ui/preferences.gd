@@ -1,4 +1,5 @@
 extends PanelContainer
+const CoastalAudio = preload("res://weather/coastal_audio.gd")
 const PATH="user://options.cfg"
 const SECTIONS=["Graphics","Audio","Controls","Gameplay","HUD"]
 const MUSIC_BUS := &"Atlantic Music"
@@ -263,5 +264,11 @@ func audition_sound(channel:String):
 	if channel=="Rain & thunder" and context!="Indoors":
 		preview.stream=game.ocean.sound.TIMBER_RAIN if context=="At sea" else game.ocean.sound.WATER_RAIN
 	else:preview.stream=load("res://"+path+".wav")
-	preview.volume_db=-13. if context=="Indoors" and channel!="Rain & thunder" else -5. if context=="On the quay" and channel=="Ocean & surf" else -3.
+	if channel=="Ocean & surf":
+		match context:
+			"Indoors": preview.volume_db = CoastalAudio.SEA_AT_SHORE_DB + linear_to_db(CoastalAudio.INDOOR_SEA_GAIN)
+			"On the quay": preview.volume_db = CoastalAudio.QUAY_LAP_DB
+			_: preview.volume_db = CoastalAudio.SEA_AT_HELM_DB
+	else:
+		preview.volume_db=-13. if context=="Indoors" and channel!="Rain & thunder" else -3.
 	listening=channel;preview.play();stop_timer.start()
