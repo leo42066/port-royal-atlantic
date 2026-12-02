@@ -1,0 +1,75 @@
+[gd_resource type="Resource" script_class="CosmoTreePreset" format=3]
+
+[ext_resource type="Script" path="res://addons/cosmo_tree_gen/resources/branch_level.gd" id="1_o62vm"]
+[ext_resource type="Material" path="res://addons/cosmo_tree_gen/materials/foliage.tres" id="2_sw6n3"]
+[ext_resource type="Script" path="res://addons/cosmo_tree_gen/resources/foliage_params.gd" id="3_pcfbn"]
+[ext_resource type="Script" path="res://addons/cosmo_tree_gen/resources/preset.gd" id="4_rmar5"]
+[ext_resource type="Material" path="res://addons/cosmo_tree_gen/materials/bark.tres" id="5_6iwon"]
+[ext_resource type="Script" path="res://addons/cosmo_tree_gen/resources/trunk_params.gd" id="6_33r55"]
+
+[sub_resource type="Resource" id="Resource_f73r4"]
+script = ExtResource("1_o62vm")
+count = 5
+terminal = false
+start = 0.373
+end = 0.726
+angle = 59.082
+length = 0.235
+radius = 0.8099999999999999
+segments = 2
+gnarl = 0.055
+up_force = 0.18500000000000005
+broken_chance = 0.0
+metadata/_custom_type_script = "uid://ceh6ii6tlpph4"
+
+[sub_resource type="Resource" id="Resource_hycpn"]
+script = ExtResource("3_pcfbn")
+type = 1
+icosphere_length_influence = 0.4
+icosphere_radius = 1.0
+icosphere_subdivisions = 2
+icosphere_amplitude = 0.42
+icosphere_frequency = 1.92
+leaf_count = 12
+leaf_tip = false
+leaf_size = 0.6
+leaf_aspect = 0.0
+leaf_length_influence = 0.0
+leaf_size_variance = 0.3
+leaf_start = 0.3
+leaf_position_offset = Vector3(0, 0, 0)
+leaf_angle = 40.0
+leaf_gravity = 0.0
+leaf_double = true
+leaf_canopy_normals = 0.8
+leaf_inner_ao = 0.35
+
+[sub_resource type="Resource" id="Resource_5t1n4"]
+script = ExtResource("6_33r55")
+quality = 1
+amount = 1
+spread = 1.0
+height = 6.0
+radius_bottom = 0.25
+radius_top = 0.1
+lean = 0.644
+wobble = 0.244
+flare = 0.0
+flare_height = 0.15
+flare_lobes = 0.6
+sink_depth = 0.0
+metadata/_custom_type_script = "uid://c0ggn4wsaa746"
+
+[resource]
+script = ExtResource("4_rmar5")
+trunk_params = SubResource("Resource_5t1n4")
+branch_levels = Array[ExtResource("1_o62vm")]([SubResource("Resource_f73r4")])
+foliage_params = SubResource("Resource_hycpn")
+trunk_material = ExtResource("5_6iwon")
+foliage_material = ExtResource("2_sw6n3")
+texel_density = 64.0
+combine_trunk_and_foliage = true
+flat_shading = false
+create_trunk = true
+create_foliage = true
+lod_trunk_share = 0.33

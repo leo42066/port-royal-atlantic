@@ -1,0 +1,119 @@
+Port Royal Atlantic  |  Atlantic terrain update 0.4.16
+
+The original playtest includes the coastal trader hull, rig, town geometry,
+sailing and wave models, contract, interface and synthesized ambience.
+
+Textures, HDR skies and scans from Poly Haven, licensed CC0.
+https://polyhaven.com/license
+https://polyhaven.com/a/oak_wood_planks
+https://polyhaven.com/a/weathered_brown_planks
+https://polyhaven.com/a/castle_brick_02_red
+https://polyhaven.com/a/clay_roof_tiles_02
+https://polyhaven.com/a/seaworn_sandstone_brick
+https://polyhaven.com/a/aerial_grass_rock
+https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
+https://polyhaven.com/a/kloofendal_overcast_puresky
+https://polyhaven.com/a/island_tree_01
+https://polyhaven.com/a/coast_rocks_01
+https://polyhaven.com/a/wooden_crate_01
+
+Godot Engine 4.7.2. See the included engine and third-party notices.
+Liberation Serif. See the included font license.
+
+
+World geography and town construction
+
+Natural Earth 1:10m land. Derived coastlines and the regional sailing map.
+https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-land/
+
+Land and water boundaries derived from ESA WorldCover 2021 v200 (CC BY 4.0). The harbor masks are resampled and blended with regional outlines. The game modifies scales, channels and quay edges.
+https://esa-worldcover.org/en/data-access
+https://creativecommons.org/licenses/by/4.0/
+
+Produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA. The terrain has been resampled and graded for play.
+https://doi.org/10.5270/ESA-c5d3d65
+
+City and landmark placement incorporates the project’s Atlantic city references. See Port references.txt for the historical map and source record for each settlement. Landmarks, buildings, street furniture and the depths of channels are artistic reconstructions. Buildings use project-authored Blender meshes and baked details. Architectural textures use the CC0 sources listed above.
+
+Trade profiles use the supplied Maritime Port Cargo Research and the Jamaica Alpha Prices workbook. Stock, bids, fit-outs and vessel performance are gameplay values.
+
+Harbor characters
+
+Human topology, fitting targets, joint weights, eyes and base skin textures derive from the MakeHuman community’s CC0 character assets. The community skin pack contributed skin detail by jartur69 and Mindfront. The game adapts and crops complexion textures to the exposed parts of its clothed characters. Credit also goes to the creators of the MakeHuman system assets and MPFB2 rig data.
+https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html
+https://static.makehumancommunity.org/assets/assetpacks/skins02.html
+https://github.com/makehumancommunity/makehuman
+https://github.com/makehumancommunity/mpfb2
+https://www.makehumancommunity.org/about/license.html
+
+Individual faces, outfitting, hair, headwear, clothing construction, expression targets, tools and working animations were fitted for this project using the four approved harbor character studies. In-game merchant portraits show the game models.
+
+0.4.3 TERRAIN, VEGETATION, ANIMATION AND CLOUDS
+Terrain3D v1.1.0 by Cory Petkovsek, Roope Palmroos and contributors (MIT), github.com/TokisanGames/Terrain3D.
+Terrain surface photography: ambientCG Ground037 and Rock023 and Poly Haven Aerial Beach 01 (CC0).
+SimpleGrassTextured by IcterusGames (MIT), github.com/IcterusGames/SimpleGrassTextured, rendering Bermuda grass meshes and textures.
+Cosmo Tree Gen by CosmonautFrog (MIT), github.com/FrogCosmonaut/cosmo_tree_gen. The coastal broadleaf meshes are generated from the bundled ash preset with three project-specific seeds and trunk and branch settings.
+Universal Animation Library, Standard edition, by Quaternius (CC0), quaternius.com/packs/universalanimationlibrary.html. Walk_Loop, Walk_Formal_Loop and Idle_Loop are sampled onto port residents, with our existing foot placement, facial motion and cargo interactions.
+Sunshine Clouds 2 by Bonkahe (MIT), github.com/Bonkahe/SunshineClouds2. Project wind, daylight, rain and lightning drive the clouds in Forward+.
+
+0.4.4 ENVIRONMENT ART
+Water normal, UV, foam and caustic maps from Realistic Water by UnionBytes, MIT. See Licenses/RealisticWater.txt. Rendering, hull displacement and gameplay integration by the project.
+Poly Haven assets, CC0. Brown Planks 03, Brick Wall 001, Plastered Wall 02, Roof Tiles 14, Forest Floor, Grass Bermuda 01, Island Tree 01 and Coast Rocks 01. Model and material records at polyhaven.com.
+The new planted coconut-palm meshes and the quay fittings were authored for this project.
+
+0.4.5 PORT ROYAL
+Quays, landmark details, planted ground and warehouse rendering were revised for this project. The additional close-range harbor meshes use the original project Blender models.
+
+0.4.6 RAIN ON THE WATERFRONT
+Local rainfall and stored surface wetness come from the in-house Atmosphere Forge 1.1 regional simulation. Game surface shading and roof exposure use the port layouts and materials.
+
+0.4.7 JAMAICAN COASTAL SLOOP
+Original player-vessel geometry, fittings, linen panels and running rig by the project. Timber grain derives from Poly Haven Brown Planks 03 (CC0).
+
+0.4.8 NEW ENGLAND SHALLOP
+Original lapstrake hull, sprit rig, working gear and packed Blender model by the project. Wood photography adapted from Poly Haven Brown Planks 03 (CC0). Vessel reference: William Avery Baker, Vessel Types of Colonial Massachusetts, in Seafaring in Colonial Massachusetts, Colonial Society of Massachusetts. The game design adapts historical forms to its own 8-metre hull.
+
+0.4.9 TRADING KETCH
+Original hull, rig, cabin, chart artwork and cargo fittings. Hull and rig design informed by William Avery Baker, Vessel Types of Colonial Massachusetts, figure 7, https://www.colonialsociety.org/node/1977. Wood photography from Poly Haven Brown Planks 03 (CC0).
+
+0.4.10 ATLANTIC MERCHANTMAN
+Original hull, deckhouse, two-tier freight hold, stern joinery and lettered sternboard. Reuses the fleet’s original sail loft, ironwork, navigational artwork and timber materials. Wood photography, Poly Haven Brown Planks 03 (CC0). Sternboard lettering, DejaVu Serif Bold.
+
+0.4.11 FINAL FLEET
+Original game interpretations with shared shipwright fittings, original textile designs, lettering, hull forms and rig arrangements. Historical references in the project brief include Museum Kaap Skil, Fluyt ship cross-section (https://kaapskil.nl/en/discover/collection-highlights/fluyt-ship-cross-section/), Royal Museums Greenwich, Mordaunt (1681) contemporary model (https://www.rmg.co.uk/collections/objects/rmgc-object-65965), and Revista Española de Defensa, July/August 2023, pp. 62–64. The vessels are named for this game.
+
+
+Terrain authored with LibreTerrain 2026.2.0. Atlantic native terrain renderer and collision by Port Royal Atlantic.
+Quay cobbles and sandy gravel from Poly Haven, CC0. Cobblestone Floor 08 by Rob Tuytel. Sandy Gravel 02 by Dario Barresi.
+https://polyhaven.com/a/cobblestone_floor_08
+https://polyhaven.com/a/sandy_gravel_02
+
+Port Royal Atlantic 0.4.17. Regional relief built in LibreTerrain 2026.2.0. Regional game vegetation derived from editable Arbor Studio 0.4.0 species, with three game representations. Surface sources are listed under Licenses/Arbor-Field-Textures.json. Reviewed using Godot 4.7.2.
+
+
+0.4.18 Atlantic environment
+Original studio models for private lanterns, the three signature churches, the
+Boston Light station and five wildlife types. Original synthesized bell voices,
+animal calls, workshop and cargo sounds, wood and ground footfalls, deck rain
+and hull sounds. Existing Poly Haven surface assets reused on the landmarks.
+
+Boston Light models the first 1716 station, with a reconstructed keeper's house,
+small outbuilding and wharf. The station occupies a fitted island in the
+compressed Boston approach. The three churches are interpretive models. Old
+North and Christ Church incorporate approved later historical features. Bell
+timbres are original. New York's contributing bell count and pitch, and the
+Philadelphia tuning, are design reconstructions. The permanent pair of lantern
+fixtures at Old North represents the approved signal-lantern exception.
+
+
+0.4.19 harbor birds
+The five gull cues are edits of field recordings. Source recordings credited
+to Canardo55 (Herring Gull calls) and nigelcoop (Seagull trill and whine),
+released under CC0. Source collection and its recording credits:
+https://github.com/OreCruncher/DynamicSurroundingsFabric/blob/main/CREDITS.md
+https://freesound.org/people/Canardo55/
+https://freesound.org/people/nigelcoop/
+https://creativecommons.org/publicdomain/zero/1.0/
+Collection samples seagulls1, 3, 5, 7 and 9. Port Royal Atlantic converts
+them to mono WAV, applies a high-pass filter, and adjusts playback levels.
+The studio models and animates the new harbor birds.

@@ -1,0 +1,8 @@
+/.cache/
+/build/
+/game/.godot/
+/qa-data/
+__pycache__/
+*.pyc
+
+/runtime/
