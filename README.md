@@ -4,7 +4,7 @@ The tag `v0.4.28` identifies the Windows x64 playtest baseline. Its 21 installat
 
 ## Build and play on Windows
 
-Install Git and Python 3.11 or newer. The first build unpacks the original runtime assets from release/asset-pack and restores the original v0.4.28 and v0.4.29 tags locally. Allow about 4 GB for a first build. From the repository root run:
+Install Python 3.11 or newer. From the repository root run:
 
 ```powershell
 py -3 tools/build.py
