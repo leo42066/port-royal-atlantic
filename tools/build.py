@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import argparse
 import base64
-from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json

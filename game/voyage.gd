@@ -763,9 +763,12 @@ func _physics_process(dt:float):
 	update_weather(dt)
 	if not tied:
 		var a=absf(apparent)
-		# The sloop fills progressively on a close-hauled course through the narrow channel.
-		var full_drive_angle:=.92 if vessel.sloop else 1.1
-		var drive=smoothstep(.46,full_drive_angle,a)*(1.-.17*smoothstep(2.18,PI,a))
+		# A close-hauled sloop's speed polar is measured against true wind.
+		# Boat speed already shifts the apparent wind used for sheet trim and heel.
+		var drive := smoothstep(.46, 1.1, float(a)) * (1.0 - .17 * smoothstep(2.18, PI, a))
+		if vessel.sloop:
+			var true_angle := absf(angle_difference(heading, from))
+			drive = smoothstep(deg_to_rad(27.0), deg_to_rad(54.0), true_angle) * (1.0 - .17 * smoothstep(2.18, PI, true_angle))
 		var efficiency=maxf(.06,1.-1.55*absf(clampf((a-.48)/2.58,0,1)-trim))
 		var fill:float=stow.mass_fraction;var length:float=Fleet.LENGTH[econ.hull]
 		var wind_power=clampf(pow(wind_speed/6.3,.66),0.,1.36)
@@ -774,7 +777,11 @@ func _physics_process(dt:float):
 		if vessel.ocean_rig:
 			target*=float(vessel.ocean_rig.spec.speed)
 			inertia=float(vessel.ocean_rig.spec.inertia);turn_factor=float(vessel.ocean_rig.spec.turn)
-		speed=lerpf(speed,0. if anchored else target,1.-exp(-dt/((7.+length*.19+fill*4.)*inertia)))
+		var response_seconds: float = (7.0 + length * .19 + fill * 4.0) * inertia
+		# When the sails luff during a tack the hull carries way through the eye of the wind.
+		if vessel.sloop and not anchored and target < speed:
+			response_seconds *= 2.7
+		speed = lerpf(speed, 0.0 if anchored else target, 1.0 - exp(-dt / response_seconds))
 		turn=lerpf(turn,(key(KEY_D)-key(KEY_A) if helm else 0.)*(.074+.245*clampf(speed/2.9,0,1))*sqrt(10.5/length)*turn_factor/(1.+.20*fill),1.-exp(-dt*1.8))
 		var next_heading:=wrapf(heading+turn*dt,-PI,PI)
 		heel=lerpf(heel,sin(apparent)*drive*sail*clampf(.077*pow(wind_speed/6.3,1.55),.027,.23),1.-exp(-dt*1.5))

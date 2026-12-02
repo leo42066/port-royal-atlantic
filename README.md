@@ -1,6 +1,6 @@
 # Port Royal Atlantic
 
-The tag `v0.4.28` identifies the Windows x64 playtest baseline. Its 21 installation files can be checked against `release/windows-0.4.28.sha256`.
+Version `v0.4.29` is the Passage Fort sailing and ship timber playtest. The tag `v0.4.28` identifies the Windows x64 playtest baseline. Its 21 installation files can be checked against `release/windows-0.4.28.sha256`.
 
 ## Build and play on Windows
 
@@ -22,3 +22,16 @@ Edit the GDScript, scenes, shaders and gameplay data in `game/`, then rerun the 
 - `game/` holds 114 editable scripts. The 36 scripts shipped as text retain their original bytes. Of the 78 shipped as token buffers, 68 matched archived source directly and 10 were recovered from the shipped tokens. All 78 retokenized identically with Godot 4.7.2. The 37 editable scenes and resource files were serialized from the release.
 - `runtime/` contains imported models, textures, audio, resource mappings and the compressed Windows engine template. `release/layout.json` records the file layout and recording hashes. These inputs allow a fresh clone to build without an earlier version of the game.
 - `windows/` contains installation notices, soundtrack credits and review files. `qa/` contains in-engine checks. Large original Blender and plant-authoring projects are held separately. Build the pack before running the game; the game directory on its own is a source tree with imported dependencies stored under runtime.
+
+## Passage Fort sailing check for 0.4.29
+
+The coastal sloop now uses true wind for its speed curve and apparent wind for sheet trim and heel. It carries more momentum while the sail luffs. The helm test uses the outbound channel's first reach and bend, samples the middle and each bank, then sails through turns with the normal rudder input. Two repeatable weather conditions are included.
+
+| Headless Godot 4.7.2 measurement | 0.4.28 | 0.4.29 |
+| --- | --- | --- |
+| Boat speed after bearing away roughly 18° in the middle of the first reach in the lighter easterly case | 3.13 kn | 5.88 kn |
+| Lowest speed across 16 tacks (72° or 84° total turn, 4.28 kn entering) | 1.83 kn | 3.41 kn |
+
+To repeat, rebuild the pack from each tag, then run both packs with the **0.4.29** copy of `qa/outbound_tacks.gd` using the Godot editor's `--headless --main-pack <pack> --script <absolute-script-path>` options and a disposable user profile. The Windows export reads its adjacent pack directly.
+
+Four recorded timber creaks replace the synthesized hull and rig cues. The in-engine audio check is `qa/ship_timber.gd`. Recording sources and edits are listed in `windows/Licenses/Ship-timber.txt`. The automated checks cover playback routing. Final mix and helm feel are for the Windows playtest.

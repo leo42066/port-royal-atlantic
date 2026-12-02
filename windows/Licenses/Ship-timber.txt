@@ -1,0 +1,17 @@
+Ship timber and working block sounds
+All four field recordings are distributed under CC0 1.0.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+seth-m, wood creaks
+https://freesound.org/people/seth-m/sounds/269722/
+
+Rudmer_Rotteveel, Wood Creak Single V5
+https://freesound.org/people/Rudmer_Rotteveel/sounds/506660/
+
+Rudmer_Rotteveel, Wood Creak Single V3
+https://freesound.org/people/Rudmer_Rotteveel/sounds/502511/
+
+Rudmer_Rotteveel, Wood Creak Single V10
+https://freesound.org/people/Rudmer_Rotteveel/sounds/506665/
+
+Adaptation for the ship sound mix: excerpts of the HQ previews, converted to mono PCM at 32 kHz, filtered, and faded at the ends.

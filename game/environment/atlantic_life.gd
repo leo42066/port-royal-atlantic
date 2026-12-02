@@ -80,9 +80,20 @@ func setup(atlas,weather_bus:StringName):
 func timber(at:Vector3,size:Vector3,mat:Material):
 	var node:=MeshInstance3D.new();var box:=BoxMesh.new();box.size=size;box.material=mat;node.mesh=box;beacon.add_child(node);node.position=at
 
+const WORKING_TIMBER = {
+	"hull0": preload("res://environment/wood/hull0.res"),
+	"hull1": preload("res://environment/wood/hull1.res"),
+	"rig0": preload("res://environment/wood/rig0.res"),
+	"rig1": preload("res://environment/wood/rig1.res"),
+}
+
 func cue(key:String,at:Vector3,gain:float,reach:float,local:=false):
 	if quiet or not running:return
-	if not sample_cache.has(key):sample_cache[key]=load("res://environment/sounds/"+key+".wav")
+	if not sample_cache.has(key):
+		if WORKING_TIMBER.has(key):
+			sample_cache[key] = WORKING_TIMBER[key]
+		else:
+			sample_cache[key] = load("res://environment/sounds/"+key+".wav")
 	for v in voices:
 		if v.playing:continue
 		v.stream=sample_cache[key];v.global_position=at;v.unit_size=minf(10.,reach*.22);v.max_distance=reach;v.volume_linear=gain
