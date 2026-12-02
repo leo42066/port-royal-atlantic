@@ -4,5 +4,3 @@
 /qa-data/
 __pycache__/
 *.pyc
-
-/runtime/

@@ -122,8 +122,6 @@ def main():
     parser.add_argument("--cache", type=Path, default=ROOT / ".cache/music")
     parser.add_argument("--music-from", type=Path, help="Read the recordings from an existing 0.4.28 pack.")
     args = parser.parse_args()
-    from restore_runtime import restore
-    restore()
     out = args.out.resolve()
     if out == ROOT or out in ROOT.parents or out.is_relative_to(GAME) or out.is_relative_to(ROOT / "runtime"):
         parser.error("Choose a separate output directory.")
