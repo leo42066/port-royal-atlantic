@@ -8,6 +8,27 @@ static func shop_shell(original:Mesh,royal:=false)->ArrayMesh:
 	var vs:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
 	var idx:PackedInt32Array=arrays[Mesh.ARRAY_INDEX]
 	var uv:PackedVector2Array=arrays[Mesh.ARRAY_TEX_UV]
+	if not royal:
+		# The facade atlas stores front and rear elevations side by side.
+		# The inside of the rear sash was mapped to the storefront doorway.
+		var rear_sash:=AABB(Vector3(-.65,.88,-7.03),Vector3(1.30,1.43,.48))
+		var rear_glass:Dictionary={}
+		for i in vs.size():
+			var p:=vs[i]
+			if rear_sash.has_point(p) and is_equal_approx(p.z,-6.871) and uv[i].y<.5 and uv[i].x>1.0/3.0:
+				rear_glass[Vector2(p.x,p.y)]=uv[i]
+		for i in vs.size():
+			var p:=vs[i]
+			if not rear_sash.has_point(p):continue
+			var coord:=uv[i]
+			var corner:=Vector2(p.x,p.y)
+			# Some palettes have one flat-color triangle and one projected triangle.
+			# Give both the glass coordinates from the corresponding outer corner.
+			if is_equal_approx(p.z,-6.855) and rear_glass.has(corner):
+				uv[i]=rear_glass[corner]
+			elif coord.x<1.0/3.0 and coord.y<.5:
+				uv[i]=coord+Vector2(1.0/3.0,0.)
+		arrays[Mesh.ARRAY_TEX_UV]=uv
 	var kept:=PackedInt32Array()
 	for j in range(0,idx.size(),3):
 		# Test the complete face against the free space above each board. Cutting
