@@ -30,6 +30,7 @@ func positions(key: Vector2i) -> Dictionary:
 	rng.seed = hash(Vector3i(key.x, 1691, key.y))
 	var port: int = atlas.nearest(origin + Vector2.ONE * CELL * 0.5)
 	var profile = Flora.PORTS[port]
+	var edge=Flora.Edge.for_port(port,atlas.ports[port].city)
 	var dry = port == 7
 	var delta = port == 16
 	for i in 17:
@@ -38,7 +39,8 @@ func positions(key: Vector2i) -> Dictionary:
 		if density < (-0.32 if not dry else 0.03): continue
 		for j in rng.randi_range(2, 5):
 			var p = centre + Vector2(rng.randfn(0, 8.0), rng.randfn(0, 6.0))
-			if not clear_of_town(port, p) or passage.habitat(p).r > 0.16: continue
+			if not clear_of_town(port,p) or passage.habitat(p).r>.16:continue
+			if edge.paved(atlas.local_at(port,p),1.3):continue
 			var h: float = atlas.height_at(p)
 			if h > -0.33 and h < 2.8 and j == 0 and not delta and(port in [2, 3, 5, 7, 14, 15] or density > 0.23):
 				add_to(groups, "Rock", p, h -0.13, origin, rng, rng.randf_range(0.17, 0.48))
@@ -55,6 +57,8 @@ func positions(key: Vector2i) -> Dictionary:
 			if dry: scale_factor *= 0.62
 			var shrub_only = (slope > 0.53 or(shore and density < -0.05) or(dry and j % 2 == 0))
 			if shrub_only: species = profile[4]; scale_factor *= 0.74
+			var radius:float=(4.4 if species=="red-mangrove" else 1.3)*scale_factor
+			if not edge.clear_of_frontages(atlas.local_at(port,p),radius):continue
 			add_to(groups, species, p, h -0.045, origin, rng, scale_factor)
 	return groups
 

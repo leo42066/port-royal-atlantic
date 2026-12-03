@@ -14,6 +14,8 @@ var body:=VBoxContainer.new()
 var side:=VBoxContainer.new()
 var preview:=AudioStreamPlayer.new()
 var stop_timer:=Timer.new()
+var thunder_preview:=AudioStreamPlayer.new()
+var thunder_timer:=Timer.new()
 var context:="At sea"
 var listening:=""
 var search:LineEdit
@@ -76,6 +78,11 @@ func setup(voyage):
 	var scroll:=ScrollContainer.new();scroll.size_flags_horizontal=Control.SIZE_EXPAND_FILL;scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 	panes.add_child(scroll);scroll.add_child(body);body.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	ui.button(layout,"Esc   ·   Back","back")
+	add_child(thunder_preview)
+	add_child(thunder_timer)
+	thunder_timer.one_shot=true
+	thunder_preview.stream=game.ocean.lightning.THUNDER
+	thunder_timer.timeout.connect(func():thunder_preview.play())
 	add_child(preview);add_child(stop_timer);stop_timer.one_shot=true;stop_timer.wait_time=2.8;stop_timer.timeout.connect(stop_sample)
 	visibility_changed.connect(func():if not visible:stop_sample())
 	apply_graphics();apply_audio();apply_hud()
@@ -192,7 +199,7 @@ func fill_controls():
 		["Sailing","Steer to port / starboard","A / D"],["Sailing","Hoist / reef sail","W / S"],["Sailing","Adjust sheet","Q / R"],["Sailing","Cast off / make fast","F"],["Sailing","Set / weigh anchor","X"],["Sailing","Leave / take helm","E"],["Sailing","Pilot’s chart","M"],["Sailing","Look closer","Hold RMB"],
 		["On foot","Walk / run","WASD / Shift"],["On foot","Interact / use grill","F"],["On foot","Cross moored gangplank / cargo steps","WASD"],["On foot","Open / close cargo hatch nearby","V / Left click on door"],["On foot","Light / snuff lantern","L"],["On foot","Replace spent candle at lantern","R"],
 		["Cargo","Lift / release one package","G"],["Cargo","Rotate package","Q / R"],["Cargo","Tip barrel","T"],["Cargo","Freight manifest","J"],
-		["Fishing","Equip / put away pole",keys.label(keys.EQUIP)],["Fishing","Cast / hold to pull / release to ease",keys.label(keys.PULL)],["Fishing","Cancel fishing",keys.label(keys.CANCEL)],
+		["Fishing","Equip / put away pole",keys.label(keys.EQUIP)],["Fishing","Cast / hold to pull / release to ease",keys.label(keys.PULL)],["Fishing","Cancel fishing",keys.label(keys.CANCEL)],["Fishing","Ease / firm line grip",keys.label(keys.EASE)+" / "+keys.label(keys.FIRM)],
 		["General","Personal inventory","I"],["General","Eat / drink","1 / 2"],["General","Settings","H"],["General","Pause / close","Esc"],["General","Save voyage","F5"],["General","Frame rate","F3"],["General","Fullscreen","F11"],["General","Screenshot","F12"]]
 	for line in lines:
 		if group!="All" and group!=line[0] or not controls_query.to_lower() in " ".join(line).to_lower():continue
@@ -253,7 +260,7 @@ func apply_audio():
 			var gain:=clampf(float(value(key,TRACKS[key]))/100.,0.,1.)
 			AudioServer.set_bus_mute(idx,gain<=0.);AudioServer.set_bus_volume_linear(idx,gain)
 func stop_sample():
-	preview.stop();stop_timer.stop();listening=""
+	preview.stop();thunder_preview.stop();thunder_timer.stop();stop_timer.stop();listening=""
 func audition_sound(channel:String):
 	if listening==channel and preview.playing:stop_sample();return
 	stop_sample()
@@ -271,4 +278,11 @@ func audition_sound(channel:String):
 			_: preview.volume_db = CoastalAudio.SEA_AT_HELM_DB
 	else:
 		preview.volume_db=-13. if context=="Indoors" and channel!="Rain & thunder" else -3.
-	listening=channel;preview.play();stop_timer.start()
+	if channel=="Rain & thunder":
+		preview.volume_db=-1. if context=="At sea" else -6. if context=="On the quay" else 0.
+		thunder_preview.bus=preview.bus
+		thunder_preview.volume_db=-9. if context=="Indoors" else -5.
+		thunder_timer.start(3.)
+		stop_timer.start(9.)
+	else:stop_timer.start(2.8)
+	listening=channel;preview.play()

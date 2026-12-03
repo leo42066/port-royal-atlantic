@@ -1,6 +1,6 @@
 # Port Royal Atlantic
 
-Version `0.4.31` adds a walkable gangplank at working berths and walkable steps under the open cargo hatch. Version `0.4.30` makes the sea and bow wash easier to hear underway and brings up the water alongside the quay. The Audio settings preview follows the same levels. The tag `v0.4.29` identifies the Passage Fort sailing and ship timber playtest. The tag `v0.4.28` identifies the Windows x64 playtest baseline. Its 21 installation files can be checked against `release/windows-0.4.28.sha256`.
+Version `0.4.32` adds hand-plotted routes and remaining distance, wind-driven sea states, draft-aware NPC shipping, grouped fish and adjustable fishing-line grip. It corrects waterfront buildings and rain previews. Version `0.4.31` adds a walkable gangplank at working berths and walkable steps under the open cargo hatch. Version `0.4.30` makes the sea and bow wash easier to hear underway and brings up the water alongside the quay. The Audio settings preview follows the same levels. The tag `v0.4.29` identifies the Passage Fort sailing and ship timber playtest. The tag `v0.4.28` identifies the Windows x64 playtest baseline. Its 21 installation files can be checked against `release/windows-0.4.28.sha256`.
 
 ## Build and play on Windows
 

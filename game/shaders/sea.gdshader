@@ -14,8 +14,6 @@ uniform vec3 flash_source;
 uniform float flash_power;
 uniform vec2 vessel;
 uniform bool open_shallop=false;
-uniform bool hatch_open=false;
-uniform vec4 cargo_opening;
 uniform mat4 shallop_from_world;
 uniform vec2 aft;
 uniform float way;
@@ -30,14 +28,16 @@ float shoaling(float height){
 float shelter(vec2 p){
     return .22+.78*smoothstep(22.,150.,distance(p,berth));
 }
+uniform vec4 wind_chop;
+uniform vec4 wind_swell;
+uniform float hull_widths[25];
+uniform float hull_length;
 float swell(vec2 p){
-    float k=shelter(p);
-    float carrier=dot(p,vec2(.043,.029))+clock*.72;
-    float bend=.77*sin(dot(p,vec2(.010,-.013))+clock*.115)+.34*sin(dot(p,vec2(-.018,.012))-clock*.092);
-    float sw=sin(carrier+bend);
-    float cross_wave=sin(dot(p,vec2(-.059,.088))+clock*.97+.41*sin(carrier*.53));
-    float steep=sw+.16*(2.*sw*sw-1.);
-    return k*((.21+.85*weather)*steep+(.12+.42*weather)*cross_wave+(.075+.18*weather)*sin(dot(p,vec2(.126,-.078))+clock*1.18+bend*.8)+(.036+.10*weather)*sin(dot(p,vec2(.166,.13))+clock*1.49+.7*cross_wave));
+	float a=dot(p,vec2(.095,.031)), b=dot(p,vec2(-.028,.112));
+	float c=dot(p,vec2(.041,.012)), d=dot(p,vec2(-.016,.046));
+	vec4 short_wave=sin(vec4(a-clock*.99,a+clock*.99+.4,b-clock*1.07,b+clock*1.07+.8));
+	vec4 long_wave=sin(vec4(c-clock*.65,c+clock*.65+1.,d-clock*.69,d+clock*.69-.6));
+	return shelter(p)*(.11*sin(c+clock*.56)+.045*sin(b+clock*.94)+.50*dot(wind_chop,short_wave)+.79*dot(wind_swell,long_wave));
 }
 void vertex(){
     pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
@@ -93,10 +93,15 @@ void fragment(){
 	float terrain_height=chart_height(pos.xz);
 	// Test each fragment too. A coarse offshore grid triangle may span a headland.
 	if(terrain_height>=.12){discard;}
-	// The opening exposes the dry hold below the moving deck.
-	if(hatch_open && distance(pos.xz,vessel)<20.0){
-		vec3 local_pos=(shallop_from_world*vec4(pos,1.0)).xyz;
-		if(all(lessThan(abs(local_pos.xz-cargo_opening.xy),cargo_opening.zw))){discard;}
+	// Sample the actual walking hull widths in the moving ship frame.
+	if(!open_shallop && hull_length>0. && distance(pos.xz,vessel)<hull_length*.60){
+		vec3 q=(shallop_from_world*vec4(pos,1.)).xyz;
+		float station=(q.z/hull_length+.50)*24.;
+		if(station>=0. && station<24.){
+			int i=int(floor(station));
+			float width=mix(hull_widths[i],hull_widths[i+1],fract(station));
+			if(abs(q.x)<width && q.y>-.18*hull_length && q.y<.22*hull_length){discard;}
+		}
 	}
 	// Keep crests outside the low open sole even when the hull is heeled and laden.
 	if(open_shallop && distance(pos.xz,vessel)<4.5){
@@ -192,7 +197,8 @@ void fragment(){
 	float wake=(1.-smoothstep(.06,.70,abs(beam-1.4-max(trail,0.)*.14)))*smoothstep(-4.,1.,trail)*(1.-smoothstep(7.,43.,trail))*clamp(way*.22,0.,1.);
 	float filaments=texture(foam_map,(p-surface_drift_metres)*.31+warp).r;
 	float shore=(1.-smoothstep(.04,.66,travel))*.55;
-	float crests=smoothstep(.40,.88,pos.y/(.75+weather))*(.03+.57*weather);
+	float energy=dot(wind_chop,vec4(1.));
+	float crests=smoothstep(.24,.78,pos.y/(.65+.5*energy))*smoothstep(.15,1.5,energy)*.68;
 	float white=clamp((wake+shore+crests)*smoothstep(.27,.76,filaments),0.,.88);
 	water=mix(water,vec3(.67,.77,.73)*mix(.08,1.,daylight),white);
 	vec3 strike=normalize(flash_source-pos);

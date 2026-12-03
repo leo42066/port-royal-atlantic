@@ -80,7 +80,6 @@ func fit():
 	if game.vessel.ocean_rig:
 		half_span *= float(door_rig.scale.x)
 	opening_half = Vector2(half_span,aft_lip-.12)
-	game.ocean.water_mat.set_shader_parameter("cargo_opening",Vector4(hatch_center.x,hatch_center.y,half_span+.30,aft_lip+.30))
 
 func upper_floor() -> Vector3:
 	return Vector3(upper.x,game.stow.deck_top(upper.y,upper.x),upper.y)

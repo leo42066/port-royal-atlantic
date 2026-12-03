@@ -8,6 +8,9 @@ var meshes: Array[ArrayMesh] = []
 var occupied:= {}
 var previous:= Vector2i(999999, 999999)
 var atlas
+var street_archive:=ZIPReader.new()
+var street_frames:Dictionary={}
+var street_port:=-2
 
 func make_grid(step_m: int) -> ArrayMesh:
 	var n:= CELL / step_m
@@ -48,15 +51,34 @@ func setup(world_atlas):
 	var fort = atlas.ports[1]
 	material.set_shader_parameter("passage_frame", Vector4(fort.p.x, fort.p.y, cos(fort.angle), sin(fort.angle)))
 	material.set_shader_parameter("royal_axis", Vector2.from_angle(atlas.ports[0].angle))
+	if street_archive.open("res://data/town_streets.zip")==OK:
+		street_frames=JSON.parse_string(street_archive.read_file("frames.json").get_string_from_utf8())
 	var keys = JSON.parse_string(FileAccess.get_file_as_string("res://terrain/atlas/land.json"))
 	for item in keys:
 		var xy = item.split(","); occupied[Vector2i(int(xy[0]), int(xy[1]))] = true
 	for step_m in SPACINGS: meshes.append(make_grid(step_m))
 
+func select_streets(point:Vector2):
+	var id:int=atlas.nearest(point)
+	if street_port==id:return
+	street_port=id
+	material.set_shader_parameter("town_has_streets",false)
+	if not street_frames.has(str(id)):return
+	var image:=Image.new()
+	if image.load_png_from_buffer(street_archive.read_file("%d.png"%id))!=OK:return
+	image.generate_mipmaps()
+	var f:Array=street_frames[str(id)]
+	var port:Dictionary=atlas.ports[id]
+	material.set_shader_parameter("town_streets",ImageTexture.create_from_image(image))
+	material.set_shader_parameter("street_bounds",Vector4(f[0],f[1],f[2],f[3]))
+	material.set_shader_parameter("street_frame",Vector4(port.p.x,port.p.y,cos(port.angle),sin(port.angle)))
+	material.set_shader_parameter("town_has_streets",true)
+
 func stream_near(point: Vector2):
 	var bucket:= Vector2i((point / 96.0).floor())
 	if bucket == previous: return
 	previous = bucket
+	select_streets(point)
 	atlas.terrain_source.focus(point)
 	var camera:= (Vector2(bucket) + Vector2(0.5, 0.5)) * 96.0
 	var centre:= Vector2i((camera / CELL).floor())

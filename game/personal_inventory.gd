@@ -94,7 +94,11 @@ func refresh(economy, message:String=""):
 	var container:Dictionary=pantry.locker if stored else pantry.bag
 	for id in container:
 		var item:Dictionary=container[id]
-		add_entry(id,pantry.title(item),1,2 if pantry.fish(item) else 1,"fish" if pantry.fish(item) else "hunger",item)
+		var group:String="food/%s/%s"%[item.species,item.cooked]
+		if entries.has(group):
+			entries[group].count+=1
+		else:
+			add_entry(group,pantry.title(item),1,2 if pantry.fish(item) else 1,"fish" if pantry.fish(item) else "hunger",item)
 	if not entries.has(selection):selection=entries.keys()[0] if not entries.is_empty() else ""
 	for child in fish_list.get_children():fish_list.remove_child(child);child.queue_free()
 	for id:String in entries:
@@ -156,7 +160,8 @@ func draw_detail():
 	if not item.is_empty():
 		var pantry=book.pantry
 		ui.label(paper,("%d silver   ·   "%pantry.price(item) if pantry.fish(item) else "")+"+%d%% fullness"%pantry.fullness(item),18,dark)
-		if item.grams>0:ui.label(paper,"%d g   ·   %.1f cm"%[item.grams,item.cm],15,dark)
+		ui.label(paper,"Quantity    %d"%info.count,16,dark)
+		if item.grams>0:ui.label(paper,"Next fish    %d g   ·   %.1f cm"%[item.grams,item.cm],15,dark)
 	else:
 		ui.label(paper,"Quantity    %d"%info.count,18,dark)
 		var notes={"ration":"One meal","water":"One drink per serving","pole":"Auto-baits when you cast.","bait":"One piece per valid cast.","candle":"For the stern lantern."}
@@ -174,7 +179,7 @@ func perform(action:String):
 	match action:
 		"ration","water":provision_requested.emit(action=="ration")
 		"pole":fishing_requested.emit()
-		_:fish_action.emit(selection,action)
+		_:fish_action.emit(str(entries[selection].item.id),action)
 
 func open(economy):
 	stored=false;category=0;categories.select(0);selection="";discard_armed=""

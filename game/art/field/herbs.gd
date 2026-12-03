@@ -43,7 +43,7 @@ func make_cell(cell: Vector2i, atlas, passage):
 		for j in rng.randi_range(2, 5):
 			var pt = centre + Vector2(rng.randfn(0, 0.61), rng.randfn(0, 0.61))
 			var y: float = atlas.height_at(pt)
-			if y < 0.52: continue
+			if y < 0.52 or edge.paved(atlas.local_at(port,pt),.55): continue
 			var plants: Dictionary = backdrop if edge.scenery(atlas.local_at(port,pt)) else groups
 			if not plants.has(species): plants[species] = []
 			var sc = rng.randf_range(0.3, 0.75)

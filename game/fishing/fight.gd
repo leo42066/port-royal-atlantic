@@ -2,6 +2,13 @@ extends RefCounted
 # Per-angler simulation. Commands and elapsed time enter here. Rendering never rolls
 # fish behaviour or writes inventory. The full random/timer state lives in the save.
 const STEP=1./60.
+# run strength, burst seconds, recovery seconds, tendency to turn toward the boat
+const FIGHTS={
+	"Ballyhoo":[9.,1.1,2.6,.22], "Atlantic herring":[10.,.9,2.3,.31],
+	"Atlantic chub mackerel":[17.,1.4,2.5,.27], "Atlantic mackerel":[20.,1.6,2.4,.24],
+	"Lane snapper":[24.,1.6,3.6,.16], "Scup":[14.,1.0,2.2,.26],
+	"Bar jack":[34.,2.4,4.2,.18], "Black sea bass":[36.,2.0,4.4,.14],
+	"Mahi-mahi":[44.,2.4,4.5,.32]}
 var rules:=ConfigFile.new()
 var rng:=RandomNumberGenerator.new()
 var low:float
@@ -46,6 +53,10 @@ func band(t:float) -> String:
 
 func begin(r:Dictionary):
 	r.phase="fight"
+	r.grip=1
+	r.pattern="rest"
+	r.cue="Settling"
+	r.stamina=1.0
 	r.tension=48.
 	r.progress=0.
 	r.slack=0.
@@ -56,6 +67,8 @@ func begin(r:Dictionary):
 	r.remainder=0.
 
 func advance(r:Dictionary,dt:float,pull:bool,roughness:float) -> String:
+	var profile:Array=FIGHTS.get(r.get("species",""),[12.,1.4,2.8,.24])
+	var grip:int=r.get("grip",1)
 	r.remainder+=dt
 	rng.state=r.random_state
 	while r.remainder+0.00000001>=STEP:
@@ -63,11 +76,27 @@ func advance(r:Dictionary,dt:float,pull:bool,roughness:float) -> String:
 		r.age+=STEP
 		r.pulse-=STEP
 		if r.pulse<=0.:
-			r.pulse=rng.randf_range(.75,2.3)
-			r.goal_force=rng.randf_range(-6.,11.)*r.power
+			var state:String=r.get("pattern","rest")
+			if state=="warning":
+				var run:bool=r.get("run_out",true)
+				r.pattern="run"
+				r.cue="Running out" if run else "Turning in"
+				r.pulse=profile[1]*rng.randf_range(.7,1.18)
+				r.goal_force=(float(profile[0]) if run else -float(profile[0])*.75)*r.power*lerpf(.48,1.,r.get("stamina",1.))
+			elif state=="run" or r.age<reaction:
+				r.pattern="rest";r.cue="Tiring" if r.progress>65. else "Settling"
+				r.pulse=profile[2]*rng.randf_range(.65,1.45)
+				r.goal_force=rng.randf_range(-4.,5.)*r.power
+			else:
+				r.pattern="warning";r.run_out=rng.randf()>float(profile[3])
+				r.cue="Turning away…" if r.run_out else "Turning toward you…"
+				r.pulse=rng.randf_range(.72,1.15);r.goal_force=2.
 			r.random_state=rng.state
 		r.force=lerpf(r.force,r.goal_force,1.-exp(-STEP*3.))
-		var rate:float=(pull_rate if pull else -ease_rate)+r.force+sin(r.age*2.5)*clampf(roughness,0.,1.)*2.7
+		var resistance:float=r.force*([.46,1.,1.20][grip] if r.force>0. else 1.)
+		var rate:float=(pull_rate*(.70+.30*grip) if pull else -ease_rate*(1.30-.30*grip))+resistance+sin(r.age*2.5)*clampf(roughness,0.,1.)*2.7
+		r.stamina=maxf(.15,float(r.get("stamina",1.))-STEP*(.022 if r.get("pattern")=="run" else .003))
+
 		if not pull and r.age<reaction: rate*=.26
 		r.tension=clampf(r.tension+rate*STEP,0.,limit)
 		if r.tension>=limit: return "break"
@@ -78,7 +107,9 @@ func advance(r:Dictionary,dt:float,pull:bool,roughness:float) -> String:
 			r.slack=maxf(0.,r.slack-STEP*1.7)
 		if pull:
 			var efficiency:=1.0 if r.tension>=low and r.tension<high else .23 if r.tension<critical else .025
-			r.progress=minf(100.,r.progress+STEP*retrieval_rate*efficiency/r.power)
+			r.progress=minf(100.,r.progress+STEP*retrieval_rate*efficiency*(.58+.42*grip)/r.power)
+		elif r.get("pattern")=="run" and r.get("run_out",false) and grip==0:
+			r.progress=maxf(0.,r.progress-STEP*1.8)
 		elif r.tension<low:
 			r.progress=maxf(0.,r.progress-STEP*1.3)
 		if r.progress>=100.: return "land"

@@ -13,10 +13,13 @@ func build(beam:float,loa:float,detailed:=false):
 	width=maxf(2.55,beam*.78);length=maxf(5.,loa*.57)
 	if detailed:
 		var shell=preload("res://art/sloop/sloop_hold.glb").instantiate()
+		# Fit the lining beneath the real deck. At its authored height the ceiling
+		# rose through the planking whenever the hatch made layer 2 visible.
+		shell.scale.y=.87
 		add_child(shell)
 		for part in shell.find_children("*","MeshInstance3D",true,false):part.layers=2
 		var lantern:=OmniLight3D.new()
-		lantern.position=Vector3(.24,1.82,.63)
+		lantern.position=Vector3(.24,1.82*.87,.63)
 		lantern.light_cull_mask=2;lantern.light_color=Color("#ffcf94")
 		lantern.light_energy=1.27;lantern.omni_range=7.
 		add_child(lantern)

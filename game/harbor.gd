@@ -41,6 +41,7 @@ func mesh_for(key:String)->Mesh:
 		var node=scene.instantiate()
 		var item=node if node is MeshInstance3D else node.find_children("*","MeshInstance3D",true,false)[0]
 		var mesh:Mesh=item.mesh
+		if key=="shop":mesh=preload("res://art/provision_crockery.gd").shop_shell(mesh)
 		if key.ends_with("_far"):
 			var far_material=mesh.surface_get_material(0)
 			if far_material is StandardMaterial3D:
@@ -95,17 +96,45 @@ func instanced(mesh:Mesh,transforms:Array,near:float,far:float):
 	var item=MultiMeshInstance3D.new();item.multimesh=mm;item.visibility_range_begin=near;item.visibility_range_end=far
 	if near>0:item.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(item)
-func road_mesh(build,road):
-	# Passage Fort lane surfaces follow the terrain with worn, feathered edges.
-	if id==1:return
-	var width=float(road[1]);var pts=road[3];var material="road" if int(road[2]) in [0,2] else "sand"
-	if id==0:
-		if not build.baked_shells:royal_lane(build,pts,width,material)
-		return
-	for i in range(1,pts.size()):
-		var a=Vector2(pts[i-1][0],pts[i-1][1]);var b=Vector2(pts[i][0],pts[i][1]);var side=(b-a).normalized().orthogonal()*width*.5
-		var p=a+side;var q=b+side;var u=b-side;var v=a-side
-		build.face(material,position3(v,ground(v)+.085),position3(u,ground(u)+.085),position3(q,ground(q)+.085),position3(p,ground(p)+.085))
+# Additional ports paint their surveyed streets directly on the terrain.
+# Port Royal and Passage Fort already have dedicated street materials.
+func mount_service_sign(role:String,tr:Transform3D,material:Material):
+	var english:Dictionary={"office":"Shipping Office","shop":"Provisions","receiving":"Receiving A","yard":"Shipyard"}
+	var local:Dictionary=english
+	var palette:=int(plan.palette)
+	if palette in [6,17]:
+		local={"office":"Bureau du Port","shop":"Provisions","receiving":"Entrepôt A","yard":"Charpentier de Marine"}
+	elif palette in [5,11]:
+		local={"office":"Oficina del Puerto","shop":"Provisiones","receiving":"Almacén A","yard":"Astillero"}
+	elif palette==8:
+		local={"office":"Havenkantoor","shop":"Proviand","receiving":"Pakhuis A","yard":"Scheepswerf"}
+	var bilingual:bool=local[role]!=english[role]
+	var height:=3.86 if role=="office" and palette in [5,6,8,11,17] else 2.88 if role=="receiving" else 2.58
+	var width:=4.70 if bilingual or role in ["receiving","yard"] else 4.15
+	var board:=MeshInstance3D.new()
+	var block:=BoxMesh.new()
+	block.size=Vector3(width,.81 if bilingual else .57,.085)
+	block.material=material
+	board.mesh=block
+	board.transform=tr.translated_local(Vector3(0,height,.37))
+	add_child(board)
+	var lines:Array=[str(local[role]),str(english[role]).to_upper()] if bilingual else [str(local[role]).to_upper()]
+	for i in lines.size():
+		var word:String=lines[i]
+		var paint:=Label3D.new()
+		paint.font=label_font
+		paint.font_size=96
+		var width_px:float=label_font.get_string_size(word,HORIZONTAL_ALIGNMENT_LEFT,-1,96).x
+		paint.pixel_size=minf((width-.29)/maxf(1.,width_px),(.43 if i==0 else .30)/96.)
+		paint.text=word
+		paint.outline_size=2
+		paint.modulate=Color("#fff3d4")
+		paint.outline_modulate=Color("#29251d")
+		paint.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		paint.position=Vector3(0,(.15 if i==0 else -.195) if bilingual else 0.,.047)
+		paint.visibility_range_end=100.
+		board.add_child(paint);signs.append(paint)
+
 func block_dock(center:Vector2,size:Vector2,angle:=0.):
 	var shape:=DockContact.obstacle(center,size,angle)
 	dock_bounds=shape.bounds if dock_shapes.is_empty() else dock_bounds.merge(shape.bounds)
@@ -151,27 +180,19 @@ func build(port:Dictionary,idx:int,canopy:Mesh):
 		for side in [-1.,1.]:
 			var end=Vector2(-L-8.,side*57.)
 			add_quay_ramp(structure,Vector2(-L-8.,side*52.85),end,3.0,ground(end)+.085)
-	for rd in plan.roads:road_mesh(structure,rd)
+	if idx==0 and not structure.baked_shells:
+		for road in plan.roads:
+			royal_lane(structure,road[3],float(road[1]),"road" if int(road[2]) in [0,2] else "sand")
 	bounds=Rect2(Vector2(-L-64,-80),Vector2(68,160))
 	for v in plan.buildings:
 		var nm:String=v[0];var entry=Vector2(v[1],v[2]);var angle=float(v[3]);var basis=Basis(Vector3.UP,-angle).scaled_local(Vector3(v[4],v[6],v[5]))
 		var tr=Transform3D(basis,position3(entry,v[7]));var center=Vector2(v[10],v[11]);bounds=bounds.expand(center)
 		if id==0 and not structure.baked_shells:foundation(structure,tr,nm)
 		if nm.begins_with("house"):
-			if id in [13,14,15]:
-				var m:Array=plan.markers[-1]
-				if center.distance_squared_to(Vector2(m[2],m[3]))<9604.:
-					var ground_y:=ground(center)
-					tr.origin.y=ground_y
-					var skirt:=Vector2(v[8],v[9])
-					var corners:Array[Vector3]=[]
-					for corner in [Vector2(-.5,-.5),Vector2(.5,-.5),Vector2(.5,.5),Vector2(-.5,.5)]:
-						var point:Vector2=center+(corner*skirt).rotated(angle)
-						corners.append(Vector3(point.x,ground_y+.075,point.y))
-					for idx2 in 4:
-						var a:=corners[idx2];var b:=corners[(idx2+1)%4]
-						var bottom:=minf(ground_y,minf(ground(Vector2(a.x,a.z)),ground(Vector2(b.x,b.z))))-.5
-						structure.face("stone",b,a,Vector3(a.x,bottom,a.z),Vector3(b.x,bottom,b.z))
+			var sill:=ground(entry)
+			if absf(tr.origin.y-sill)>.16 or absf(tr.origin.y-ground(center))>.24:
+				tr.origin.y=minf(sill,ground(center)+.09)+.035
+				foundation(structure,tr,nm)
 			var grid=Vector2i((entry/34.).floor());var key="%s:%s"%[nm,grid]
 			if not batches.has(key):batches[key]=[nm,[]]
 			batches[key][1].append(tr);occupy(center,Vector2(v[8]-.60,v[9]-.50),angle)
@@ -186,6 +207,8 @@ func build(port:Dictionary,idx:int,canopy:Mesh):
 				street_furnishings[furniture_key][1].append(Transform3D(Basis(Vector3.UP,-angle),position3(loc,ground(loc)+.07)))
 		else:
 			var obj=MeshInstance3D.new();obj.mesh=mesh_for(nm);obj.transform=tr;add_child(obj)
+			if id!=0 and nm=="shop":preload("res://art/provision_crockery.gd").furnish(self,tr)
+			mount_service_sign(nm,tr,structure.mats["signpaint"])
 			floor_levels[nm]=float(v[7])+.18
 			if id==0:
 				obj.visibility_range_begin=32.
@@ -259,13 +282,6 @@ func build(port:Dictionary,idx:int,canopy:Mesh):
 			if kind=="plaza":
 				structure.box("stone",anchor+Vector3.UP*.45,Vector3(2.5,.9,2.5));structure.rod("wood",anchor,anchor+Vector3.UP*6.6,.16)
 		if pos.length()<1300:bounds=bounds.expand(pos)
-	# English role labels supplement the modeled local-language shopfront signs.
-	for key in ["office","receiving","shop","yard"]:
-		if id==0:continue
-		var spot=service(key);var words={"office":"SHIPPING OFFICE","receiving":"RECEIVING A","shop":"PROVISIONS","yard":"SHIPYARD"}[key]
-		var pp=position3(spot+Vector2(1.95,2.7),1.42);structure.box("wood",pp+Vector3(0,1.53,0),Vector3(.14,.54,2.35))
-		structure.box("wood",pp+Vector3(0,.70,.94),Vector3(.14,1.5,.16))
-		label_at(words,pp+Vector3(.09,1.54,0),PI/2,true)
 	var sg=Vector3(-L-4.7,1.42,-5.2);structure.box("wood",sg+Vector3.UP*1.68,Vector3(.16,.66,4.0))
 	for t in [-1,1]:structure.box("wood",sg+Vector3(0,.78,t*1.59),Vector3(.16,1.6,.16))
 	label_at(port.name.to_upper(),sg+Vector3(.09,1.69,0),PI/2,true)

@@ -7,6 +7,7 @@ var coast:=preload("res://terrain/atlantic_coast.gd").new()
 var passage:=preload("res://art/passage/landscape.gd").new()
 var last_tile:=Vector2i(-9999,-9999)
 var lightning:=preload("res://storm_lightning.gd").new()
+var wind_sea=preload("res://wind_sea.gd").new()
 var wind_bearing:=deg_to_rad(80.)
 var wind_speed_mps:=6.3
 var bank_direction:=Vector2.RIGHT
@@ -37,13 +38,8 @@ var solid_buildings:Array[Rect2]=[]
 
 func wave(p:Vector2, t:float, storm:float)->float:
 	var calm := .22+.78*smoothstep(22,150,p.distance_to(shelter_at))
-	var carrier=p.dot(Vector2(.043,.029))+t*.72
-	var bend=.77*sin(p.dot(Vector2(.010,-.013))+t*.115)+.34*sin(p.dot(Vector2(-.018,.012))-t*.092)
-	var swell=sin(carrier+bend)
-	var cross=sin(p.dot(Vector2(-.059,.088))+t*.97+.41*sin(carrier*.53))
-	var steep=swell+.16*(2.*swell*swell-1.)
 	var depth_factor:=smoothstep(-.12,3.5,-float(atlas.mapped_height(p)))
-	return calm*depth_factor*((.21+.85*storm)*steep+(.12+.42*storm)*cross+(.075+.18*storm)*sin(p.dot(Vector2(.126,-.078))+t*1.18+bend*.8)+(.036+.10*storm)*sin(p.dot(Vector2(.166,.13))+t*1.49+.7*cross))
+	return calm*depth_factor*wind_sea.displacement(p,t)
 
 func ready_world():
 	surface_weather.initialize(atlas)
@@ -168,6 +164,8 @@ func stream_at(p:Vector2):
 
 func update_world(t:float,w:float,boat:Vector3,hd:float,speed:float,eye:Vector3,quiet:bool,sailing:=true,inland:=0.,inside:=false,delta:=-1.):
 	water.position=Vector3(roundf(eye.x/2)*2,0,roundf(eye.z/2)*2)
+	water_mat.set_shader_parameter("wind_chop",wind_sea.chop)
+	water_mat.set_shader_parameter("wind_swell",wind_sea.swell)
 	water_mat.set_shader_parameter("clock",t);water_mat.set_shader_parameter("weather",w)
 	water_mat.set_shader_parameter("vessel",Vector2(boat.x,boat.z));water_mat.set_shader_parameter("aft",Vector2(-sin(hd),cos(hd)));water_mat.set_shader_parameter("way",speed)
 	if absf(last_sky_weather-w)>.025:
@@ -219,6 +217,7 @@ func update_world(t:float,w:float,boat:Vector3,hd:float,speed:float,eye:Vector3,
 	water_mat.set_shader_parameter("daylight",light)
 	water_mat.set_shader_parameter("sun_height",solar)
 	water_mat.set_shader_parameter("sun_dir",sun.global_transform.basis.z)
+	sky_mat.set_shader_parameter("sun_dir",sun.global_transform.basis.z)
 	water_mat.set_shader_parameter("airflow",Vector2(-upwind.x,-upwind.z))
 	cloud_layer.update_layer(w,light,-upwind,wind_speed_mps)
 	var breeze=get_node_or_null("/root/SimpleGrass")

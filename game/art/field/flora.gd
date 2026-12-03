@@ -104,6 +104,7 @@ static func town(port, trees: Array):
 	var cells = {}
 	for row in trees:
 		var pt = Vector2(row[0], row[1])
+		if port.id>1 and not port.town_edge.clear_of_frontages(pt,1.3*float(row[3])):continue
 		var v = posmod(roundi(row[0] * 37.0 + row[1] * 53.0), 10)
 		var profile = PORTS[port.id]
 		var species = profile[7 if v < 4 else (2 if v < 8 else 0)]
@@ -123,7 +124,7 @@ static func yards(port):
 	for row in rows:
 		var p = Vector2(row[0], row[1])
 		var y: float = port.ground(p)
-		if y < 0.48: continue
+		if y < 0.48 or not port.town_edge.clear_of_frontages(p,(4.4 if row[2]=="red-mangrove" else .50)*float(row[3])): continue
 		var key = Vector2i((p / 24.0).floor())
 		if not patches.has(key): patches[key] = {}
 		var species: String = row[2]

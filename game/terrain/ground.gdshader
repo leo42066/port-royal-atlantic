@@ -9,6 +9,10 @@ uniform sampler2D royal_litter : source_color,filter_linear_mipmap_anisotropic,r
 uniform sampler2D royal_turf : source_color,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D royal_cover : filter_linear,repeat_disable;
 uniform vec2 royal_axis;
+uniform bool town_has_streets=false;
+uniform vec4 street_bounds;
+uniform vec4 street_frame;
+uniform sampler2D town_streets : filter_linear_mipmap, repeat_disable;
 uniform sampler2D region_palette : filter_linear,repeat_disable;
 #include "res://art/passage/ground.gdshaderinc"
 #include "res://shaders/rain_surface.gdshaderinc"
@@ -75,6 +79,18 @@ void fragment(){
 		ALBEDO=mix(ALBEDO,moist,layers.a*layers.r*.78);
 		ALBEDO=mix(ALBEDO,compacted,layers.a*layers.g*.88);
 		ALBEDO=mix(ALBEDO,grit*vec3(.61,.51,.40),layers.a*layers.b*.70);
+	}
+	if(town_has_streets){
+		vec2 offset=q-street_frame.xy;
+		vec2 local=vec2(dot(offset,street_frame.zw),dot(offset,vec2(-street_frame.w,street_frame.z)));
+		vec2 uv=(local-street_bounds.xy)/street_bounds.zw;
+		if(all(greaterThanEqual(uv,vec2(0.))) && all(lessThanEqual(uv,vec2(1.)))){
+			vec2 lane=texture(town_streets,uv).rg;
+			vec3 earth=mix(grit*vec3(.81,.66,.49),litter*vec3(.66,.54,.41),.31+.23*field);
+			vec3 setts=texture(passage_setts,local*.42).rgb*vec3(.91,.84,.72);
+			ALBEDO=mix(ALBEDO,earth,smoothstep(.04,.95,lane.g)*.97);
+			ALBEDO=mix(ALBEDO,setts,smoothstep(.05,.92,lane.r));
+		}
 	}
 	ROUGHNESS=mix(.87,.53,tidal);SPECULAR=.28;
 	vec2 relief=(texture(gravel_normal,q*.38).rg*2.-1.)*.17*gravel_line;

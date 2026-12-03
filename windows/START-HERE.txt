@@ -1,4 +1,4 @@
-Port Royal Atlantic 0.4.31 | Windows x64
+Port Royal Atlantic 0.4.32 | Windows x64
 
 Extract the entire ZIP and launch PortRoyalAtlantic.exe in the same folder as PortRoyalAtlantic.pck. Choose Continue to resume your career.
 If you need the OpenGL renderer, use PortRoyal-Compatibility.cmd.
@@ -42,3 +42,6 @@ Surface ripples and foam drift with the wind at a steady pace. Existing voyages 
 Music volume is in Settings > Audio.
 
 Settings > Audio shows the full voyage playlist. Choose a song or press Skip.
+
+0.4.32 voyage controls
+On the pilot chart, Shift-click to add a mark, drag to reposition it and right-click it to remove it. Total and remaining distance follow your plotted course. During a hooked fish fight, [ eases the hand grip and ] tightens it. Fishing controls can be rebound in Settings.
