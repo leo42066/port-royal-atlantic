@@ -19,6 +19,11 @@ const PROFILE := 4
 const Profile = preload("res://art/field/plant_profile.gd")
 const Edge = preload("res://art/field/town_edge.gd")
 
+static var radii:Dictionary={}
+static func footprint(species:String,scale_factor:float)->float:
+	if radii.is_empty():radii=JSON.parse_string(FileAccess.get_file_as_string("res://data/plant_radii.json"))
+	return float(radii[species])*scale_factor+.12
+
 static var models: Dictionary = {}
 static func mesh(species: String, tier: int) -> Mesh:
 	if tier == PROFILE: return Profile.mesh(species)
@@ -104,10 +109,11 @@ static func town(port, trees: Array):
 	var cells = {}
 	for row in trees:
 		var pt = Vector2(row[0], row[1])
-		if port.id>1 and not port.town_edge.clear_of_frontages(pt,1.3*float(row[3])):continue
 		var v = posmod(roundi(row[0] * 37.0 + row[1] * 53.0), 10)
 		var profile = PORTS[port.id]
 		var species = profile[7 if v < 4 else (2 if v < 8 else 0)]
+		if not port.town_edge.clear_of_frontages(pt,footprint(species,row[3])):continue
+		if row.size()>5 and row[5] and not port.town_edge.scenery(pt):port.occupy(pt,Vector2(.51,.51),0.)
 		var key = Vector2i((pt / 36.0).floor())
 		if not cells.has(key): cells[key] = {}
 		if not cells[key].has(species): cells[key][species] = []
@@ -124,7 +130,7 @@ static func yards(port):
 	for row in rows:
 		var p = Vector2(row[0], row[1])
 		var y: float = port.ground(p)
-		if y < 0.48 or not port.town_edge.clear_of_frontages(p,(4.4 if row[2]=="red-mangrove" else .50)*float(row[3])): continue
+		if y < 0.48 or not port.town_edge.clear_of_frontages(p,footprint(row[2],row[3])): continue
 		var key = Vector2i((p / 24.0).floor())
 		if not patches.has(key): patches[key] = {}
 		var species: String = row[2]

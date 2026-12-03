@@ -24,7 +24,7 @@ var approaches:Array=[]
 var building_bins:Dictionary={}
 
 func index_lane(a:Vector2,b:Vector2,r:float):
-	var box:=Rect2(a,Vector2.ZERO).expand(b).grow(r+9.)
+	var box:=Rect2(a,Vector2.ZERO).expand(b).grow(r+16.)
 	var lo:=Vector2i((box.position/24.).floor())
 	var hi:=Vector2i((box.end/24.).floor())
 	for y in range(lo.y,hi.y+1):
@@ -59,7 +59,7 @@ func clear_approach(a:Vector2,b:Vector2,owner:Array)->bool:
 func streets(plan:Dictionary):
 	for row in plan.buildings:
 		var center:=Vector2(row[10],row[11])
-		var reach:=Vector2.ONE*(Vector2(row[8],row[9]).length()*.5+9.)
+		var reach:=Vector2.ONE*(Vector2(row[8],row[9]).length()*.5+16.)
 		var lo:=Vector2i(((center-reach)/24.).floor());var hi:=Vector2i(((center+reach)/24.).floor())
 		for y in range(lo.y,hi.y+1):
 			for x in range(lo.x,hi.x+1):
@@ -94,6 +94,11 @@ func streets(plan:Dictionary):
 						distance=gap
 		if distance>.65 and distance<13. and clear_approach(origin,best,row):approaches.append([origin,best])
 	for segment in approaches:index_lane(segment[0],segment[1],.74)
+	var quay_x:float=-float(plan.L)-7.07
+	index_lane(Vector2(quay_x,-53.),Vector2(quay_x,53.),4.65)
+	index_lane(Vector2(quay_x,0),Vector2(-3.1,0),2.3)
+	index_lane(Vector2(-4.,-12.2),Vector2(-4.,12.2),1.8)
+	for pier in plan.piers:index_lane(Vector2(pier[0],pier[2]),Vector2(pier[1],pier[2]),float(pier[3])*.5)
 
 func build(plan: Dictionary):
 	streets(plan)

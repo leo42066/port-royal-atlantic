@@ -57,7 +57,7 @@ func positions(key: Vector2i) -> Dictionary:
 			if dry: scale_factor *= 0.62
 			var shrub_only = (slope > 0.53 or(shore and density < -0.05) or(dry and j % 2 == 0))
 			if shrub_only: species = profile[4]; scale_factor *= 0.74
-			var radius:float=(4.4 if species=="red-mangrove" else 1.3)*scale_factor
+			var radius:float=Flora.footprint(species,scale_factor*1.11)
 			if not edge.clear_of_frontages(atlas.local_at(port,p),radius):continue
 			add_to(groups, species, p, h -0.045, origin, rng, scale_factor)
 	return groups

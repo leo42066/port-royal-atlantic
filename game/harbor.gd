@@ -207,13 +207,14 @@ func build(port:Dictionary,idx:int,canopy:Mesh):
 				street_furnishings[furniture_key][1].append(Transform3D(Basis(Vector3.UP,-angle),position3(loc,ground(loc)+.07)))
 		else:
 			var obj=MeshInstance3D.new();obj.mesh=mesh_for(nm);obj.transform=tr;add_child(obj)
-			if id!=0 and nm=="shop":preload("res://art/provision_crockery.gd").furnish(self,tr)
+			if nm=="shop":preload("res://art/provision_crockery.gd").furnish(self,tr)
 			mount_service_sign(nm,tr,structure.mats["signpaint"])
 			floor_levels[nm]=float(v[7])+.18
 			if id==0:
 				obj.visibility_range_begin=32.
 				var detail=load("res://art/royal/"+nm+".glb").instantiate()
 				var part=detail if detail is MeshInstance3D else detail.find_children("*","MeshInstance3D",true,false)[0]
+				if nm=="shop":part.mesh=preload("res://art/provision_crockery.gd").shop_shell(part.mesh,true)
 				var skin=ShaderMaterial.new();skin.shader=preload("res://shaders/royal_interior.gdshader")
 				skin.set_shader_parameter("palette",part.mesh.surface_get_material(0).albedo_texture)
 				skin.set_shader_parameter("wood",preload("res://art/surfaces/brown_planks_03_diff_1k.jpg"))
@@ -302,10 +303,11 @@ func build(port:Dictionary,idx:int,canopy:Mesh):
 	structure.flush(self)
 	var garden_trees=[] if id in [0,1] else quayside_gardens(L)
 	if id==1:
+		var flora=preload("res://art/field/flora.gd")
 		var trees=JSON.parse_string(FileAccess.get_file_as_string("res://data/passage_plants.json")).trunks
 		for t in trees:
 			var tree := Vector2(t[0],t[1])
-			if not town_edge.scenery(tree): occupy(tree,Vector2.ONE*t[2],0.)
+			if not town_edge.scenery(tree) and town_edge.clear_of_frontages(tree,flora.footprint(flora.CHANNEL[int(t[3])],t[4]*preload("res://art/passage/landscape.gd").STATURE[int(t[3])])):occupy(tree,Vector2.ONE*t[2],0.)
 	if id==0:
 		planting=preload("res://art/royal/planting.gd").new();add_child(planting);planting.initialize(self)
 	if id!=1:
@@ -520,9 +522,9 @@ func quayside_gardens(length:float)->Array:
 		for prior in roots:
 			if pos.distance_squared_to(prior)<95.:clear=false;break
 		if clear:
-			trees.append([pos.x,pos.y,ground(pos)-.05,rng.randf_range(.86,1.22),rng.randf()*TAU])
+			trees.append([pos.x,pos.y,ground(pos)-.05,rng.randf_range(.86,1.22),rng.randf()*TAU,true])
 			roots.append(pos)
-			if not town_edge.scenery(pos):occupy(pos,Vector2(.51,.51),0)
+
 		if roots.size()==17:break
 	return trees
 

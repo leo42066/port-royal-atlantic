@@ -9,7 +9,7 @@ func _initialize():
 		return
 	var plans:Array=JSON.parse_string(FileAccess.get_file_as_string("res://data/cities.json"))
 	var frames:Dictionary={}
-	for id in range(2,plans.size()):
+	for id in plans.size():
 		var plan:Dictionary=plans[id]
 		var edge=TownEdge.for_port(id,plan)
 		var paths:Array=[]

@@ -1,6 +1,7 @@
 extends Node3D
 
 const Flora = preload("res://art/field/flora.gd")
+const STATURE=[0.68,0.9,1.08,0.29,0.5,0.88,0.77,1.17,0.9,1.03]
 const SPAN := 32.0
 const ORIGIN := Vector2(-4470, -4410)
 const FIELD := Rect2(ORIGIN, Vector2(3072, 3072))
@@ -78,11 +79,12 @@ func make_stand(tile: Vector2i, rows: Array, tier: int) -> Node3D:
 	var edge = Flora.Edge.for_port(1,atlas.ports[1].city)
 	for row in rows:
 		var pt := Vector2(row[0], row[1]); var kind := int(row[2]); var size := float(row[3])
+		if not edge.clear_of_frontages(atlas.local_at(1,pt),Flora.footprint(Flora.CHANNEL[kind],size*float(STATURE[kind]))):continue
 		var height: float = atlas.height_at(pt) - (0.05 if kind < 5 else 0.085)
 		var loc := Vector3(pt.x -corner.x, height, pt.y -corner.y)
 		var group := scenery if tier != 0 or edge.scenery(atlas.local_at(1,pt)) else groups
 		if not group.has(kind): group[kind] = []
-		var stature: float = [0.68, 0.9, 1.08, 0.29, 0.5, 0.88, 0.77, 1.17, 0.9, 1.03][kind]
+		var stature: float = STATURE[kind]
 		group[kind].append(Transform3D(Basis(Vector3.UP, row[4]).scaled_local(Vector3.ONE * size * stature), loc))
 	for kind in groups:
 		Flora.tree_cluster(stand,Flora.CHANNEL[kind],groups[kind],0.)
@@ -146,6 +148,7 @@ func grass_patch(k: Vector2i) -> Node3D:
 			var at_y: float = atlas.height_at(pt)
 			if at_y < 0.5: continue
 			var size := rng.randf_range(0.2, 0.58) * lerpf(0.55, 1.0, coverage)
+			if not edge.clear_of_frontages(lp,Flora.footprint("sea-oats",size*1.32)):continue
 			var plants: Array = backdrop if edge.scenery(lp) else groups
 			plants[posmod(j,3)].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled_local(Vector3(1.32, 1.08, 1.32) * size), Vector3(pt.x -corner.x, at_y + 0.01, pt.y -corner.y)))
 	if groups[0].is_empty() and backdrop[0].is_empty(): return null
