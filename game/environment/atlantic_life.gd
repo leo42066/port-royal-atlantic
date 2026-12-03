@@ -310,7 +310,9 @@ func update(world,t:float,delta:float,eye:Vector3,heading:float,sailing:bool,ins
 		for v in voices:
 			if v.playing:v.stop()
 	for harbor in world.harbors.values():
-		if harbor.bell_tower:harbor.bell_tower.tick(t,running and harbor.position.distance_to(eye)<1470.,0. if muted else bell_gain, &"Atlantic Church bells outside",solar)
+		if harbor.bell_tower:
+			var offset:float=50976.+5.*3600.+float(world.surface_weather.chart.anchors[harbor.id][4])*240.
+			harbor.bell_tower.tick(t,running and harbor.position.distance_to(eye)<1470.,0. if muted else bell_gain, &"Atlantic Church bells outside",solar,offset)
 	if t<last_t or t-last_t>4.:last_step=Vector3.INF;step_distance=0.
 	last_t=t
 	if not running:return

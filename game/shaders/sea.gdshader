@@ -53,8 +53,6 @@ uniform sampler2D foam_map : filter_linear_mipmap, repeat_enable;
 uniform sampler2DArray caustics : filter_linear_mipmap, repeat_enable;
 uniform sampler2D scene_color : hint_screen_texture, filter_linear_mipmap, repeat_disable;
 uniform sampler2D scene_depth : hint_depth_texture, filter_nearest, repeat_disable;
-uniform sampler2D fair_light : filter_linear, repeat_enable;
-uniform sampler2D storm_light : filter_linear, repeat_enable;
 uniform vec2 surface_drift_metres = vec2(0.0);
 uniform vec2 airflow=vec2(1.,0.);
 uniform vec3 sun_dir=vec3(.4,.7,.5);
@@ -65,9 +63,6 @@ uniform bool reflect_harbor=true;
 vec3 view_position(vec2 uv,float d,mat4 ip) {
 	return (ip[3].xyz + ip[0].xyz*(uv.x*2.-1.) + ip[1].xyz*(uv.y*2.-1.) + ip[2].xyz*mix(CLIP_SPACE_FAR,1.,d)) /
 		(ip[3].w + ip[2].w*mix(CLIP_SPACE_FAR,1.,d));
-}
-vec2 sphere_uv(vec3 ray) {
-	return vec2(atan(ray.x,-ray.z)/(2.*PI)+.5,acos(clamp(ray.y,-1.,1.))/PI);
 }
 vec3 harbor_reflection(vec3 vp,vec3 ray,vec3 sky,mat4 proj,mat4 ip) {
 	float travel=.12;
@@ -139,10 +134,11 @@ void fragment(){
 	vec3 n=normalize(vec3(-dx*depth_factor+chop.x+impacts.x,1.,-dz*depth_factor+chop.y+impacts.y));
 	vec3 v=normalize(CAMERA_POSITION_WORLD-pos);
 	vec3 reflected=reflect(-v,n);reflected.y=abs(reflected.y);
-	vec2 sky_uv=sphere_uv(reflected);
-	vec3 sky=mix(texture(fair_light,sky_uv).rgb,texture(storm_light,sky_uv).rgb,weather);
-	float horizon=smoothstep(.025,.24,reflected.y);
-	sky=mix(mix(vec3(.42,.56,.63),vec3(.19,.25,.28),weather),min(sky,vec3(1.5)),.28+.72*horizon)*mix(.055,.80,daylight);
+	float horizon=smoothstep(.025,.48,reflected.y);
+	vec3 sky=mix(vec3(.45,.59,.70),vec3(.13,.32,.58),horizon);
+	sky=mix(sky,vec3(.25,.29,.32),weather)*mix(.025,.86,daylight);
+	float sunset=(1.-smoothstep(.015,.18,abs(sun_height)))*daylight;
+	sky+=vec3(.59,.21,.07)*sunset*pow(max(dot(reflected,sun_dir),0.),5.)*(1.-horizon);
 	vec3 view_normal=normalize(mat3(VIEW_MATRIX)*n);
 	if(reflect_harbor && distance_to_eye<120.){
 		sky=harbor_reflection(VERTEX+view_normal*.055,reflect(normalize(VERTEX),view_normal),sky,PROJECTION_MATRIX,INV_PROJECTION_MATRIX);

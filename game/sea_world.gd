@@ -10,24 +10,19 @@ var lightning:=preload("res://storm_lightning.gd").new()
 var wind_sea=preload("res://wind_sea.gd").new()
 var wind_bearing:=deg_to_rad(80.)
 var wind_speed_mps:=6.3
-var bank_direction:=Vector2.RIGHT
 var bank_strength:=0.
-var smoothed_bank:=Vector2.RIGHT
-var smoothed_strength:=0.
 var shelter_at:=Vector2.ZERO
 var grass:=preload("res://art/field/herbs.gd").new()
-var cloud_layer:=preload("res://weather/cloud_layer.gd").new()
+var atmosphere:=AtmosphereForge.new()
 var scrub_mesh:Mesh
 var outcrop_mesh:Mesh
 var foliage:Mesh
 var water:MeshInstance3D
 var water_mat:ShaderMaterial
-var sky_mat:ShaderMaterial
 var canopy_leaves:=preload("res://addons/cosmo_tree_gen/materials/leaves_01.tres")
-var last_sky_weather:float=-1.0
 var sun:DirectionalLight3D
 var environment:Environment
-var surface_weather=preload("res://weather/surface_weather.gd").new()
+var surface_weather
 var rain:=preload("res://weather/rain_field.gd").new()
 var sound:=preload("res://weather/coastal_audio.gd").new()
 var ambience:Array[AudioStreamPlayer]=[]
@@ -48,11 +43,6 @@ func ready_world():
 	environment.background_mode=Environment.BG_SKY
 	environment.sky=Sky.new()
 	environment.sky.radiance_size=Sky.RADIANCE_SIZE_256
-	sky_mat=ShaderMaterial.new()
-	sky_mat.shader=preload("res://shaders/sky.gdshader")
-	sky_mat.set_shader_parameter("fair",preload("res://assets/clear.hdr"))
-	sky_mat.set_shader_parameter("storm",preload("res://assets/storm.hdr"))
-	environment.sky.sky_material=sky_mat
 	environment.ambient_light_source=Environment.AMBIENT_SOURCE_SKY
 	environment.ambient_light_sky_contribution=.55
 	environment.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
@@ -87,8 +77,6 @@ func ready_world():
 	water_mat.set_shader_parameter("flow_map",preload("res://art/ocean/Water_UV.png"))
 	water_mat.set_shader_parameter("foam_map",preload("res://art/ocean/Foam.png"))
 	water_mat.set_shader_parameter("caustics",preload("res://art/ocean/Caustic.png"))
-	water_mat.set_shader_parameter("fair_light",preload("res://assets/clear.hdr"))
-	water_mat.set_shader_parameter("storm_light",preload("res://assets/storm.hdr"))
 	water.material_override=water_mat
 	water.extra_cull_margin=8
 	add_child(water)
@@ -101,14 +89,46 @@ func ready_world():
 	add_child(lightning)
 	add_child(grass)
 	add_child(passage);add_child(stands);stands.rocks=outcrop_mesh
-	add_child(cloud_layer)
-	cloud_layer.attach(world,sun,lightning.light)
-	sky_mat.set_shader_parameter("volume_sky",cloud_layer.effect!=null)
+	atmosphere.host_space=world
+	atmosphere.host_sun=sun
+	atmosphere.audio_enabled=false
+	atmosphere.voyage=surface_weather.world
+	add_child(atmosphere)
+	atmosphere.set_process(false)
+	environment=atmosphere.env
 	sound.attach(self)
 	add_child(life);life.setup(atlas,sound.weather_bus)
 	ambience=sound.voices
 	lightning.weather_bus=sound.weather_bus
 	add_child(rain)
+
+func reset_presentation():
+	lightning.reset()
+	atmosphere.flash_event.clear()
+	atmosphere.flash_id=""
+	atmosphere.grid_clock=-100000.
+	atmosphere.lightning.bolt.hide()
+
+func observe(eye:Vector3,live:bool,sheltered:bool,muted:bool,dt:float):
+	var chart_eye:=Vector2(eye.x,eye.z)
+	var physical:Vector2=surface_weather.chart.chart_metres(chart_eye)
+	atmosphere.set_observer(physical,eye)
+	surface_weather.update_ground(chart_eye)
+	var local:Dictionary=surface_weather.sampled(chart_eye)
+	var frozen:bool=local.precipitation_type in ["Sleet","Snow"]
+	atmosphere.precipitation.visible=frozen and not sheltered
+	rain.visible=not frozen and not sheltered
+	if live and surface_weather.world.seconds-surface_weather.ear.cursor>=.25:
+		var events:Dictionary=surface_weather.ear.poll(surface_weather.world,physical,eye.y)
+		for strike in events.strikes:
+			if surface_weather.world.seconds-strike.time<.85:atmosphere.present_strike(strike)
+		if not muted:
+			for sound_event in events.thunder:
+				lightning.play_thunder(atmosphere.host_geometry(sound_event.source),sound_event.distance_m,sound_event.seed)
+	var recent:Dictionary=surface_weather.ear.last_flash
+	if not recent.is_empty() and recent.id!=atmosphere.flash_id and surface_weather.world.seconds-float(recent.time)<.85:
+		atmosphere.present_strike(recent)
+	atmosphere._update_frame(dt)
 
 func water_grid()->ArrayMesh:
 	var vertices:=PackedVector3Array()
@@ -168,13 +188,9 @@ func update_world(t:float,w:float,boat:Vector3,hd:float,speed:float,eye:Vector3,
 	water_mat.set_shader_parameter("wind_swell",wind_sea.swell)
 	water_mat.set_shader_parameter("clock",t);water_mat.set_shader_parameter("weather",w)
 	water_mat.set_shader_parameter("vessel",Vector2(boat.x,boat.z));water_mat.set_shader_parameter("aft",Vector2(-sin(hd),cos(hd)));water_mat.set_shader_parameter("way",speed)
-	if absf(last_sky_weather-w)>.025:
-		sky_mat.set_shader_parameter("weather",w);last_sky_weather=w
-	sun.light_energy=lerpf(1.72,.38,w);environment.ambient_light_energy=lerpf(.67,.48,w);sun.light_color=Color("#ffebc7").lerp(Color("#abb8c6"),w);environment.ambient_light_color=Color("#d1dce3").lerp(Color("#99aec3"),w)
-	environment.fog_density=lerpf(.000065,.0014,w);environment.fog_light_color=Color("#a9c2c9").lerp(Color("#747f83"),w)
 	var upwind:=Vector3(sin(wind_bearing),0.,-cos(wind_bearing))
 	var local_fall:float=surface_weather.sample(Vector2(eye.x,eye.z)).x
-	var solar:=sin((fposmod(t,86400.)/86400.+.34)*TAU)
+	var solar:float=atmosphere.celestial.sun.y
 	var nearest_wick:Node3D
 	var near_lamp_dist:=1600.
 	RenderingServer.global_shader_parameter_set("harbor_dusk",1.-smoothstep(-.095,.085,solar))
@@ -199,27 +215,15 @@ func update_world(t:float,w:float,boat:Vector3,hd:float,speed:float,eye:Vector3,
 	life.update(self,t,delta,eye,hd,sailing,inside,local_fall,solar,quiet)
 	var p=Vector2(boat.x,boat.z)
 	water_mat.set_shader_parameter("berth",shelter_at)
-	smoothed_bank=Vector2.RIGHT.rotated(lerp_angle(smoothed_bank.angle(),bank_direction.angle(),clampf(get_process_delta_time()*.28,0,1)))
-	smoothed_strength=move_toward(smoothed_strength,bank_strength,get_process_delta_time()*.23)
-	var direction=smoothed_bank
-	sky_mat.set_shader_parameter("front_dir",direction);sky_mat.set_shader_parameter("bank_strength",smoothed_strength)
-	var flash:=lightning.intensity
-	var aim:=lightning.source-eye
-	sky_mat.set_shader_parameter("flash_direction",aim.normalized() if aim.length_squared()>.01 else Vector3.UP)
-	water_mat.set_shader_parameter("flash_source",lightning.source)
+	var flash:=atmosphere.lightning.radiance
+	water_mat.set_shader_parameter("flash_source",atmosphere.lightning.strike_point)
 	water_mat.set_shader_parameter("flash_power",flash)
 	var light:=lerpf(.042,1.,smoothstep(-.14,.22,solar))
-	sun.rotation_degrees=Vector3(-solar*57.,-43.+fposmod(t,86400.)/240.,0)
-	sun.light_energy*=smoothstep(-.025,.14,solar)
-	sun.light_color=sun.light_color.lerp(Color("#f5af77"),(1.-smoothstep(.0,.28,solar))*(1.-w*.75))
-	environment.fog_light_color=environment.fog_light_color.lerp(Color("#192b40"),1.-light)
 	rain.sample_at(eye,t,local_fall,-upwind*wind_speed_mps,light)
 	water_mat.set_shader_parameter("daylight",light)
 	water_mat.set_shader_parameter("sun_height",solar)
 	water_mat.set_shader_parameter("sun_dir",sun.global_transform.basis.z)
-	sky_mat.set_shader_parameter("sun_dir",sun.global_transform.basis.z)
 	water_mat.set_shader_parameter("airflow",Vector2(-upwind.x,-upwind.z))
-	cloud_layer.update_layer(w,light,-upwind,wind_speed_mps)
 	var breeze=get_node_or_null("/root/SimpleGrass")
 	if breeze:
 		breeze.wind_direction=-upwind;breeze.wind_strength=clampf(wind_speed_mps*.026,.015,.65)
@@ -227,8 +231,6 @@ func update_world(t:float,w:float,boat:Vector3,hd:float,speed:float,eye:Vector3,
 	canopy_leaves.set_shader_parameter("wind_direction",-upwind)
 	canopy_leaves.set_shader_parameter("wind_strength",clampf(wind_speed_mps*.012,.015,.29))
 	canopy_leaves.set_shader_parameter("wind_speed",clampf(wind_speed_mps*.20,.32,3.65))
-	environment.ambient_light_energy=environment.ambient_light_energy*maxf(.29,light)+flash*.23
-	sky_mat.set_shader_parameter("daylight",light);sky_mat.set_shader_parameter("lightning",flash)
 	sound.mix_audio(get_process_delta_time() if delta<0. else delta,sailing,inland,inside,speed,wind_speed_mps,local_fall,quiet)
 
 func _exit_tree():

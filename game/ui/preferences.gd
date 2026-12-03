@@ -109,8 +109,9 @@ func show_section(name_text:String):
 		"Graphics":
 			choice("Preset",["Low","Balanced","High","Custom"],value("Preset","Balanced"))
 			choice("Render scale",["72%","80%","90%","100%"],str(value("Render scale",90))+"%")
-			choice("Cloud detail",["Low","Medium","High"],value("Cloud detail","Medium"))
+			choice("Cloud detail",["Low","Medium","High","Native 4K"],value("Cloud detail","Medium"))
 			if RenderingServer.get_current_rendering_method()!="forward_plus":note("Volumetric cloud detail applies in the Forward+ renderer.")
+			elif value("Cloud detail","Medium")=="Native 4K":note("Uses full-resolution clouds. For native 4K, use a 3840 × 2160 window and 100% render scale.")
 			choice("Shadow detail",["Off","Medium","High"],value("Shadow detail","Medium"))
 			check_box("Harbor reflections",value("Harbor reflections",true))
 			check_box("Camera roll",game.roll)
@@ -234,11 +235,7 @@ func apply_graphics():
 	game.roll=value("Camera roll",true);game.low=value("Preset","Balanced")=="Low";game.fps=value("Show frame rate",false)
 	game.get_viewport().scaling_3d_scale=clampf(float(value("Render scale",90))/100.,.5,1.)
 	var level:String=value("Cloud detail","Medium")
-	var cloud=game.ocean.cloud_layer.effect
-	if cloud:
-		cloud.resolution_scale=2 if level=="Low" else 1
-		cloud.max_step_count={"Low":48.,"Medium":68.,"High":90.}.get(level,68.)
-		cloud.max_lighting_steps={"Low":4.,"Medium":6.,"High":8.}.get(level,6.)
+	game.ocean.atmosphere.quality={"Low":0,"Medium":1,"High":2,"Native 4K":5}.get(level,1)
 	var shadow:String=value("Shadow detail","Medium")
 	game.ocean.sun.shadow_enabled=shadow!="Off"
 	game.ocean.sun.directional_shadow_max_distance=210. if shadow=="High" else 105.

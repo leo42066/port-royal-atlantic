@@ -1,13 +1,13 @@
 // RG and BA hold the previous and current Atmosphere Forge liquid rain/wetness fields.
-global uniform sampler2D voyage_rain_grid : filter_linear, repeat_enable;
+global uniform sampler2D voyage_rain_grid : filter_linear, repeat_disable;
 global uniform vec4 voyage_surface_time;
 global uniform sampler2D voyage_roof_map : filter_linear, repeat_disable;
 global uniform vec4 voyage_port_frame;
 global uniform vec4 voyage_roof_extent;
 
 vec2 voyage_conditions(vec2 world_xz) {
-	vec4 fields = texture(voyage_rain_grid, world_xz * voyage_surface_time.x + vec2(0.5/24.0));
-	vec2 sample_at_surface = mix(fields.rg, fields.ba, voyage_surface_time.y) * voyage_surface_time.w;
+	vec2 uv=((world_xz-voyage_surface_time.xy)/max(voyage_surface_time.w,1.)+.5)/5.;
+	vec2 sample_at_surface=texture(voyage_rain_grid,uv).rg;
 	return vec2(sample_at_surface.x * smoothstep(.025,.048,sample_at_surface.x),sample_at_surface.y);
 }
 

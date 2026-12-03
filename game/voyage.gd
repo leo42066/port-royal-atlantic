@@ -51,7 +51,7 @@ var ship_lamps:Node3D
 var wind_speed := 6.3
 var gust_front := 0.0
 var seed_weather=1691
-var weather=preload("res://marine_weather.gd").new()
+var weather=preload("res://weather/hosted_voyage.gd").new()
 var tied=true
 var ashore=false
 var helm=true
@@ -84,7 +84,7 @@ var journal_page=""
 const SAVE_FIELDS=["below","below_at","p","foot","deck","heading","yaw","pitch","speed","turn","sail","trim","heel","storm","clock","seed_weather","tied","ashore","helm","anchored","last_port","dest","cursor"]
 func _ready():
 	ocean.sound=preload("res://weather/sea_rain_mix.gd").new()
-	ocean.surface_weather=preload("res://weather/voyage_fronts.gd").new()
+	ocean.surface_weather=weather
 	atlas.setup();econ.initialize(atlas);ocean.atlas=atlas;add_child(ocean);ocean.ready_world();ocean.stream_at(Vector2.ZERO)
 	add_child(traffic);traffic.weather=weather;traffic.setup(atlas,econ)
 	add_child(stow);stow.setup(self)
@@ -403,7 +403,7 @@ func valid_save()->bool:
 func write_save()->bool:
 	if not active or inspecting:return false
 	stow.snapshot()
-	var c=ConfigFile.new();c.set_value("meta","version",3);c.set_value("meta","wind_model",2)
+	var c=ConfigFile.new();c.set_value("meta","version",3);c.set_value("meta","wind_model",3)
 	for k in SAVE_FIELDS:c.set_value("ship",k,get(k))
 	c.set_value("ship","hatch_open",passage.hatch_open)
 	c.set_value("ship","walk_passage",passage.route)
@@ -421,7 +421,8 @@ func write_save()->bool:
 	c.set_value("navigation","viewed",ui.chart.has_view)
 	c.set_value("world","wind_sea",ocean.wind_sea.snapshot())
 	c.set_value("world","water_drift",water_drift.snapshot())
-	c.set_value("world","forge_surface",ocean.surface_weather.snapshot())
+	weather.advance(0.,clock)
+	c.set_value("world","forge_surface",weather.snapshot())
 	c.set_value("world","trade",econ.state());c.set_value("world","traffic",traffic.ships)
 	var path=ProjectSettings.globalize_path(SAVE)
 	if c.save(path+".tmp")!=OK:return false
@@ -442,12 +443,17 @@ func read_save()->bool:
 		var migrated=c.get_value("meta","version",0)==2
 		if migrated:migrate_world()
 		traffic.wind_cache.clear();traffic.complete_fleet()
-		weather.configure(seed_weather)
 		ocean.wind_sea.restore(c.get_value("world","wind_sea",{}))
 		water_drift.restore(c.get_value("world","water_drift",PackedFloat64Array()))
-		ocean.surface_weather.restore(c.get_value("world","forge_surface",{}),seed_weather,clock,storm)
+		var saved_weather:Dictionary=c.get_value("world","forge_surface",{})
+		if not saved_weather.has("world") and not inspecting:
+			var backup:="user://atlantic-before-forge-1.3.cfg"
+			if not FileAccess.file_exists(backup):
+				if DirAccess.copy_absolute(ProjectSettings.globalize_path(path),ProjectSettings.globalize_path(backup))!=OK:
+					push_warning("Could not create the pre-weather migration save backup.")
+		weather.restore(saved_weather,seed_weather,clock,storm)
 		deck_wetness=clampf(c.get_value("ship","deck_wetness",ocean.surface_weather.sample(p).y),0.,1.)
-		ocean.lightning.reset()
+		ocean.reset_presentation()
 		update_weather(0.)
 		if econ.check_old_layout and not inspecting and not FileAccess.file_exists("user://atlantic-before-0.4.23.cfg"):
 			DirAccess.copy_absolute(ProjectSettings.globalize_path(path),ProjectSettings.globalize_path("user://atlantic-before-0.4.23.cfg"))
@@ -768,12 +774,12 @@ func walk(dt:float):
 		deck.y=clampf(deck.y,-length*.39,length*.40)
 		var lim=beam*.39*maxf(.25,sin((deck.y/length+.5)*PI))
 		deck.x=clampf(deck.x,-lim,lim)
-func start_weather(arrival_climate:=-1):
+func start_weather(_arrival_climate:=-1):
 	ocean.wind_sea.restore({})
 	seed_weather=randi()
 	weather.configure(seed_weather)
-	ocean.lightning.reset()
-	ocean.surface_weather.reset(seed_weather,arrival_climate)
+	ocean.reset_presentation()
+	traffic.wind_cache.clear()
 	update_weather(0.)
 
 func update_weather(dt:float):
@@ -791,11 +797,12 @@ func update_weather(dt:float):
 	water_drift.advance(dt,from)
 	wind_speed=sample.speed_mps
 	ocean.wind_sea.advance(dt,sample.flow)
-	gust_front=sample.outflow
+	gust_front=0.
 	var observed:Vector2=atlas.at(last_port,foot) if ashore else p
 	storm=ocean.surface_weather.sample(observed).x
-	ocean.bank_strength=sample.bank
-	ocean.bank_direction=sample.bank_direction
+	var local:Dictionary=weather.sampled(observed)
+	gust_front=local.instability
+	ocean.bank_strength=local.cell.get("strength",0.)
 	ocean.wind_bearing=from
 	ocean.wind_speed_mps=wind_speed
 	var forward=Vector2(sin(heading),-cos(heading))
@@ -962,16 +969,12 @@ func _process(dt:float):
 		if traffic_t>.09:traffic.update(traffic_t if active else 0.,view,t,ocean,storm);traffic_t=0.
 	ocean.surface_weather.select_port(closest)
 	ocean.rain.visible=not (active and (below or in_aft_cabin()))
-	ocean.lightning.advance(weather,atlas,t,eye.position,muted,page!="" or not active)
 	var port=ocean.harbors.get(last_port) if ashore else null
 	var sheltered:bool=active and (below or in_aft_cabin() or (ashore and ((port and port.room_at(foot)!="") or page=="desk" and journal_page in ["clerk","shop","yard"])))
 	var inland:=maxf(0.,-foot.x-float(atlas.ports[last_port].city.L)-3.) if ashore else 0.
 	ocean.life.running=active and page in ["","grill"]
+	ocean.observe(eye.position,active and page in ["","grill"],sheltered,muted,dt)
 	ocean.update_world(t,storm,vessel.position,heading,speed,eye.position,muted,not ashore,inland,sheltered,dt)
-	# Cloudy, dry weather can dim the sky independently of the water and rain shaders.
-	var sky_amount:=maxf(storm,ocean.surface_weather.cloud_cover())
-	ocean.sky_mat.set_shader_parameter("weather",sky_amount)
-	if ocean.cloud_layer.effect:ocean.cloud_layer.effect.clouds_coverage=lerpf(.32,.92,sky_amount)
 	ocean.life.deck_steps(below_at if below else deck,eye.position,not ashore and not helm)
 	ship_lamps.illumination(-1. if active and econ.gear.lit else 1.,t)
 	stow.update_hand()
@@ -985,15 +988,18 @@ func _process(dt:float):
 		dirty_loads=false;town_last=closest
 	ui.tick(dt);update_t-=dt
 	if active and update_t<=0:update_t=.13;hud()
+func longitude_seconds()->float:
+	return ForgeVoyageMap.geographic(weather.chart.chart_metres(p)).y*240.
+
 func hud():
 	var location=atlas.ports[closest].name if p.distance_to(atlas.ports[closest].p)<240 else "At sea"
 	var weather_name="PREVAILING BREEZE" if weather.northern_weight(p)>.25 else "TRADE WINDS"
 	if ocean.surface_weather.cloud_cover()>.20:weather_name="CLOUDY"
-	if storm>.025:weather_name=ocean.surface_weather.rain_label(atlas.at(last_port,foot) if ashore else p)
+	if weather.observation.get("precipitation_mm_h",0.)>.02:weather_name=ocean.surface_weather.rain_label(atlas.at(last_port,foot) if ashore else p)
 	elif gust_front>.30:weather_name="SQUALL WINDS"
 	elif ocean.bank_strength>.35:weather_name="SQUALL ON THE HORIZON"
 	# January 1, 1691 was Monday, matching the existing voyage bells' epoch.
-	var date:=Time.get_date_dict_from_unix_time(-8804332800+floori(clock+50976.))
+	var date:=Time.get_date_dict_from_unix_time(floori((weather.world.utc(clock)-2440587.5)*86400.+longitude_seconds()))
 	var months:=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
 	ui.status.text="%s   •   %s   •   %d %s %d"%[str(location).to_upper(),weather_name,date.day,months[date.month-1],date.year]
 	var tgt=atlas.ports[dest].p if route_points.size()<2 else route_points[mini(cursor,route_points.size()-1)]

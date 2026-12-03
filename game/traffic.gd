@@ -120,6 +120,6 @@ func update(dt:float,p:Vector2,clock:float,world,w:float):
 		var boat=visuals[i]
 		boat.position=Vector3(point.x,world.wave(point,clock,w),point.y)
 		boat.rotation=Vector3(.018*sin(clock+i),-atan2(forward.x,-forward.y),.034*sin(clock*.71+i))
-		boat.get_node("SternLight").illumination(sin((fposmod(clock,86400.)/86400.+.34)*TAU),clock)
+		boat.get_node("SternLight").illumination(weather.sky(point,clock).sun.y,clock)
 		var incoming:Vector2=-air+forward*(0. if s.wait>0 else speed)
 		boat.animate(dt,.55,angle_difference(atan2(forward.x,-forward.y),atan2(incoming.x,-incoming.y)),.19 if s.wait>0 else .88,clock)

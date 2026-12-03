@@ -1,10 +1,12 @@
 # Port Royal Atlantic
 
+Version `0.4.35` integrates Atmosphere Forge 1.3.0 into the game’s voyage clock, sail forces, sky, sea and wet surfaces. F12 saves a weather record alongside each in-voyage screenshot.
+
 Version `0.4.34` corrects the rear window texture inside provisions shops. Version `0.4.33` restores lateral movement across the gangplank, clears the planted edges of the port streets and replaces the display pottery in every provisions shop. Version `0.4.32` adds hand-plotted routes and remaining distance, wind-driven sea states, draft-aware NPC shipping, grouped fish and adjustable fishing-line grip. It corrects waterfront buildings and rain previews. Version `0.4.31` adds a walkable gangplank at working berths and walkable steps under the open cargo hatch. Version `0.4.30` makes the sea and bow wash easier to hear underway and brings up the water alongside the quay. The Audio settings preview follows the same levels. The tag `v0.4.29` identifies the Passage Fort sailing and ship timber playtest. The tag `v0.4.28` identifies the Windows x64 playtest baseline. Its 21 installation files can be checked against `release/windows-0.4.28.sha256`.
 
 ## Build and play on Windows
 
-Install Python 3.11 or newer. From the repository root run:
+Install Python 3.11 or newer and Godot 4.7.2 stable. Put the Godot editor on PATH as `godot`, or pass `--godot PATH`. The build restores the pinned weather ZIP from the v0.4.35 release. For an offline build, pass `--forge-from PATH` and use the populated soundtrack cache. From the repository root run:
 
 ```powershell
 py -3 tools/build.py
