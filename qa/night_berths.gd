@@ -26,6 +26,7 @@ func run():
 		highest=maxf(highest,g.vessel.rotation.z);lowest=minf(lowest,g.vessel.rotation.z)
 	check(max_error<.015 and highest-lowest>.001,"Rigid bracket moves relative to fixed deck camera")
 	print("Ketch relative wick error in metres ",max_error," over roll range ",highest-lowest," radians")
+	check(holder.get("intensity_scale")==4.0 and is_equal_approx(wick.light_energy,2.64),"Player lantern uses the selected 4x output on load")
 	var last_energy:float=0.
 	for factor in [1.,2.,3.,4.]:
 		holder.set("intensity_scale",factor)
@@ -36,6 +37,7 @@ func run():
 	for i in g.atlas.ports.size():
 		var h=load("res://harbor.gd").new();root.add_child(h)
 		h.id=i;h.plan=g.atlas.ports[i].city;h.add_child(h.loads);h.add_child(h.lamps);h.place_lamps()
+		check(is_equal_approx(h.lamps.intensity_scale,4.0),"Dock lamps use the selected 4x output")
 		check(h.lamps.berths.size()==1+h.plan.piers.size(),"Missing pair at "+g.atlas.ports[i].name)
 		for j in h.lamps.berths.size():
 			var p:Dictionary=h.lamps.berths[j]

@@ -1,5 +1,7 @@
 # Port Royal Atlantic
 
+Version `0.4.37` lights both sides of each working berth and the walk along its pier. Shore and player-ship lanterns use the approved 4× light output. The open cargo steps on the ketch and sloop now connect the deck to the hold.
+
 Version `0.4.36` adds mountable candle lanterns at Provisions along with distant stern lights on merchant traffic and a phase-aware lunar reflection on the sea. Walk aboard with empty hands, choose a lantern in Inventory and aim at ship timber. Left click hangs it, right click cancels, and F takes it down again.
 
 Version `0.4.35` integrates Atmosphere Forge 1.3.0 into the game’s voyage clock, sail forces, sky, sea and wet surfaces. F12 saves a weather record alongside each in-voyage screenshot.
