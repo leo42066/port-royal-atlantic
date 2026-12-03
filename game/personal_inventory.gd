@@ -2,6 +2,7 @@ extends PanelContainer
 signal provision_requested(is_food:bool)
 signal fishing_requested
 signal fish_action(id:String, action:String)
+signal mount_lantern(index:int)
 signal closed
 const Symbols=preload("res://ui/symbols.gd")
 var aboard:=false
@@ -57,7 +58,7 @@ func setup(owner_ui):
 
 func art_for(id:String,entry:Dictionary) -> Texture2D:
 	var item:Dictionary=entry.item
-	var key:=id
+	var key:="lantern" if id.begins_with("lantern/") else id
 	if not item.is_empty():
 		key=String(item.species).to_snake_case().replace(" ","_")
 		if book.pantry.fish(item) and not book.pantry.Catalog.SPECIES.has(item.species):
@@ -90,6 +91,8 @@ func refresh(economy, message:String=""):
 		add_entry("ration","Food rations",book.food,1,"hunger");add_entry("water","Fresh water",book.water,1,"thirst")
 		if book.gear.pole:add_entry("pole","Fishing pole",1,3,"gear")
 		add_entry("bait","Fishing bait",book.gear.bait,3,"bait");add_entry("candle","Spare candles",book.gear.candles,3,"candle")
+		for i in book.gear.lamps.size():
+			if book.gear.lamps[i].hull==-1:add_entry("lantern/%d"%i,"Ship lantern · %d%%"%ceili(book.gear.lamps[i].wax),1,3,"lantern")
 	var pantry=book.pantry
 	var container:Dictionary=pantry.locker if stored else pantry.bag
 	for id in container:
@@ -133,6 +136,7 @@ func actions() -> Dictionary:
 		if aboard:available["store"]="Store aboard"
 		available["trash"]="Confirm discard" if discard_armed==selection else "Discard one"
 		return available
+	if selection.begins_with("lantern/") and aboard:return {"mount":"Hang aboard"}
 	if selection=="pole":return {"pole":("Put away" if book.gear.pole_out else "Equip pole")+"  ["+equip_key+"]"}
 	if selection=="ration" and book.food>0:return {"ration":"Eat   [1]"}
 	if selection=="water" and book.water>0:return {"water":"Drink   [2]"}
@@ -164,8 +168,9 @@ func draw_detail():
 		if item.grams>0:ui.label(paper,"Next fish    %d g   ·   %.1f cm"%[item.grams,item.cm],15,dark)
 	else:
 		ui.label(paper,"Quantity    %d"%info.count,18,dark)
-		var notes={"ration":"One meal","water":"One drink per serving","pole":"Auto-baits when you cast.","bait":"One piece per valid cast.","candle":"For the stern lantern."}
-		ui.label(paper,notes.get(selection,""),14,dark)
+		var notes={"ration":"One meal","water":"One drink per serving","pole":"Auto-baits when you cast.","bait":"One piece per valid cast.","candle":"For ship lanterns."}
+		var note:String="Hang on ship timber while walking aboard." if selection.begins_with("lantern/") else notes.get(selection,"")
+		ui.label(paper,note,14,dark)
 	var bar:=HFlowContainer.new();paper.add_child(bar)
 	var choices:=actions()
 	for key in choices:
@@ -179,6 +184,7 @@ func perform(action:String):
 	match action:
 		"ration","water":provision_requested.emit(action=="ration")
 		"pole":fishing_requested.emit()
+		"mount":mount_lantern.emit(int(selection.get_slice("/",1)))
 		_:fish_action.emit(str(entries[selection].item.id),action)
 
 func open(economy):

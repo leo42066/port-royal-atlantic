@@ -56,6 +56,7 @@ uniform sampler2D scene_depth : hint_depth_texture, filter_nearest, repeat_disab
 uniform vec2 surface_drift_metres = vec2(0.0);
 uniform vec2 airflow=vec2(1.,0.);
 uniform vec3 sun_dir=vec3(.4,.7,.5);
+uniform vec4 moon_light=vec4(0.,-1.,0.,0.); // world direction and transmitted lunar energy
 uniform float daylight=1.;
 uniform float sun_height=1.;
 uniform bool reflect_harbor=true;
@@ -167,6 +168,17 @@ void fragment(){
 	vec3 h=normalize(v+sun_dir);
 	float glint=pow(max(0.,dot(n,h)),mix(420.,125.,weather))*smoothstep(-.025,.12,sun_height);
 	water+=vec3(1.,.81,.56)*glint*2.6*(1.-weather*.88);
+	// Each moving wave facet reflects the Moon only when its normal bisects the
+	// viewer and the lunar direction. The broader lobe models unresolved ripples.
+	if(moon_light.w>0.000001 && dot(n,moon_light.xyz)>0.){
+		vec3 lunar_half=normalize(v+moon_light.xyz);
+		float alignment=max(dot(n,lunar_half),0.);
+		float roughness=clamp(weather+.23*dot(wind_chop,vec4(1.)),0.,1.);
+		float core=pow(alignment,mix(720.,250.,roughness));
+		float skirt=pow(alignment,mix(92.,48.,roughness));
+		float silver=(core*31.+skirt*2.5)*moon_light.w;
+		water+=vec3(.72,.83,1.)*silver;
+	}
 	// The harbor water uses its own illumination. Evaluate the nearest berth wick and its pier shadow.
 	vec3 to_lamp = wick_world - pos;
 	float d2_lamp = dot(to_lamp,to_lamp);

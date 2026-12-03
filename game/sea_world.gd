@@ -223,6 +223,12 @@ func update_world(t:float,w:float,boat:Vector3,hd:float,speed:float,eye:Vector3,
 	water_mat.set_shader_parameter("daylight",light)
 	water_mat.set_shader_parameter("sun_height",solar)
 	water_mat.set_shader_parameter("sun_dir",sun.global_transform.basis.z)
+	# Use the same timed celestial sample and lunar light that illuminate the vessel.
+	var moon_direction:Vector3=atmosphere.celestial.moon
+	var cloud:float=atmosphere.local_weather.cloud_cover
+	var transmission:float=(1.-smoothstep(.32,.99,cloud))*(1.-clampf(local_fall,0.,1.))
+	var moon_energy:float=atmosphere.moon.light_energy*transmission*smoothstep(0.,.035,moon_direction.y)
+	water_mat.set_shader_parameter("moon_light",Vector4(moon_direction.x,moon_direction.y,moon_direction.z,moon_energy))
 	water_mat.set_shader_parameter("airflow",Vector2(-upwind.x,-upwind.z))
 	var breeze=get_node_or_null("/root/SimpleGrass")
 	if breeze:

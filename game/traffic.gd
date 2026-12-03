@@ -7,6 +7,7 @@ const LANES = [[0, 1], [1, 2], [0, 3], [2, 5], [3, 4], [4, 6], [5, 7], [4, 8], [
 # Additional sailings share real port pairs, with staggered departure phases.
 const ATLANTIC = [[5,12],[12,5],[5,12],[12,5],[5,12],[12,5],[5,11],[11,5],[6,12],[12,6],[11,15],[12,5],[5,12],[12,5],[5,12]]
 var weather
+var distant_material:=ShaderMaterial.new()
 var tracks := {}
 var wind_cache := {}
 const Lanterns=preload("res://weather/lanterns.gd")
@@ -15,6 +16,7 @@ func setup(atlas, e):
 	a = atlas
 	econ = e
 	wind_cache.clear()
+	distant_material.shader=preload("res://environment/distant-wick.gdshader")
 	if tracks.is_empty():
 		var baked:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/traffic_lanes.json"))
 		for key in baked:
@@ -116,10 +118,22 @@ func update(dt:float,p:Vector2,clock:float,world,w:float):
 			var lamp:=Lanterns.new()
 			lamp.name="SternLight"
 			model.add_child(lamp)
-			lamp.deck_fixture(Vector3(0,model.deck_height()+.56,model.LENGTH[s.type]*.38))
+			var wick:=Vector3(0,model.deck_height()+.56,model.LENGTH[s.type]*.38)
+			lamp.candle_fixture(wick)
+			var glint:=MeshInstance3D.new()
+			glint.name="DistantWick"
+			glint.mesh=QuadMesh.new()
+			glint.material_override=distant_material
+			glint.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			glint.extra_cull_margin=3.
+			glint.position=wick
+			lamp.add_child(glint)
 		var boat=visuals[i]
 		boat.position=Vector3(point.x,world.wave(point,clock,w),point.y)
 		boat.rotation=Vector3(.018*sin(clock+i),-atan2(forward.x,-forward.y),.034*sin(clock*.71+i))
-		boat.get_node("SternLight").illumination(weather.sky(point,clock).sun.y,clock)
+		var stern=boat.get_node("SternLight")
+		var sun_height:float=weather.sky(point,clock).sun.y
+		stern.illumination(sun_height,clock)
+		stern.get_node("DistantWick").visible=sun_height<-.055
 		var incoming:Vector2=-air+forward*(0. if s.wait>0 else speed)
 		boat.animate(dt,.55,angle_difference(atan2(forward.x,-forward.y),atan2(incoming.x,-incoming.y)),.19 if s.wait>0 else .88,clock)

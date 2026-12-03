@@ -5,7 +5,8 @@ var pantry=preload("res://galley/pantry.gd").new()
 const WHARF_BOARD_LIFE = 2700.0
 var offers_by_port := {}
 var packages: Dictionary = {}
-const INITIAL_GEAR = {"pole":false, "bait":0, "candles":0, "wax":100.0, "lit":false, "pole_out":false}
+const LANTERN_PRICE = 6
+const INITIAL_GEAR = {"lamps":[], "ketch_lantern_received":false, "pole":false, "bait":0, "candles":0, "wax":100.0, "lit":false, "pole_out":false}
 var gear:Dictionary = INITIAL_GEAR.duplicate(true)
 var drift := {}
 var next_drift := 0.0
@@ -238,12 +239,23 @@ func open_drift_cask(box: Dictionary) -> String:
 	retire_if_complete(lot)
 	return "Opened the barrel · %d %s."%[reward.amount,{"food":"rations","water":"drinks","bait":"bait","silver":"silver"}[reward.item]]
 
+func new_lantern()->Dictionary:
+	return {"hull":-1,"wax":100.0,"lit":false}
+
+func pack_lanterns():
+	for lamp in gear.lamps:
+		lamp.hull=-1
+		lamp.lit=false
+
 func trade_gear(item: String) -> String:
-	var prices = {"pole":12,"bait":2,"candles":1}
+	var prices = {"pole":12,"bait":2,"candles":1,"lantern":LANTERN_PRICE}
 	if not prices.has(item) or money<prices[item]: return "Insufficient silver."
 	if item=="pole" and gear.pole: return "You already own a pole."
 	money-=prices[item]
 	match item:
+		"lantern":
+			gear.lamps.append(new_lantern())
+			return "Ship lantern purchased. Open Inventory aboard to hang it."
 		"pole":
 			gear.pole=true
 			return "Pole purchased. Equip it in Inventory and face open water."

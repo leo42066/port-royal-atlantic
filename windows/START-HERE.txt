@@ -1,4 +1,4 @@
-Port Royal Atlantic 0.4.35 | Windows x64
+Port Royal Atlantic 0.4.36 | Windows x64
 Atmosphere Forge 1.3.0 drives the sea wind and dated sky. F12 saves a PNG and weather JSON during a voyage. Your existing career can continue.
 
 Extract the entire ZIP and launch PortRoyalAtlantic.exe in the same folder as PortRoyalAtlantic.pck. Choose Continue to resume your career.

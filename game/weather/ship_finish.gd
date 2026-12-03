@@ -28,11 +28,9 @@ static func rig(vessel) -> Node3D:
 			material.set_shader_parameter("normal_strength", source.normal_scale if source.normal_enabled else 0.0)
 			material.set_shader_parameter("after_cabin", label == "weather_decks")
 			part.set_surface_override_material(i, material)
-	if lamps.lights.is_empty():
+	if lamps.lights.is_empty() and not vessel.ketch:
 		var at:= Vector3(0.13, 0.825, 3.31)
-		if vessel.ketch:
-			at = Vector3(0.59, vessel.ketch.deck_y(6.0, 0.59), 6.0)
-		elif vessel.merchant or vessel.ocean_rig:
+		if vessel.merchant or vessel.ocean_rig:
 			at = Vector3(-1.0, 0.0, 10.56)
 			if vessel.ocean_rig: at = vessel.ocean_rig.fitting(at) * vessel.ocean_rig.scale
 			at.y = vessel.cargo_rig.deck_y(at.z, at.x)

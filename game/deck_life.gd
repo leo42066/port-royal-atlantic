@@ -66,6 +66,10 @@ func clear_cask():
 
 func step(dt: float):
 	var book=game.econ
+	for lamp in book.gear.lamps:
+		if lamp.lit and lamp.hull==book.hull:
+			lamp.wax=maxf(0.,lamp.wax-100.*dt/CANDLE_SECONDS)
+			if lamp.wax<=0.:lamp.lit=false
 	if book.gear.lit:
 		book.gear.wax=maxf(0.,float(book.gear.wax)-100.*dt/CANDLE_SECONDS)
 		if book.gear.wax<=0.: book.gear.lit=false

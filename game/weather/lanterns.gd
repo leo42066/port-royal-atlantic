@@ -74,6 +74,20 @@ func wick(at:Vector3,radius:float):
 func deck_fixture(center:Vector3):
 	fixture(center-BURNER,0.,"portable")
 
+func candle_fixture(center:Vector3):
+	deck_fixture(center)
+	var burner:=find_child("burner",true,false) as MeshInstance3D
+	if burner:burner.hide()
+	var candle:=MeshInstance3D.new()
+	var wax:=CylinderMesh.new()
+	wax.top_radius=.024;wax.bottom_radius=.025;wax.height=.092
+	wax.radial_segments=14;wax.rings=0
+	var beeswax:=StandardMaterial3D.new()
+	beeswax.albedo_color=Color("#d8ba80");beeswax.roughness=.84
+	candle.mesh=wax;candle.material_override=beeswax
+	candle.position=center+Vector3.DOWN*.068
+	add_child(candle)
+
 func illumination(solar:float,t:float):
 	var twilight:=1.-smoothstep(-.095,.085,solar)
 	if last_glow<0. or (last_glow>.008)!=(twilight>.008):

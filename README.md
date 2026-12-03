@@ -1,5 +1,7 @@
 # Port Royal Atlantic
 
+Version `0.4.36` adds mountable candle lanterns at Provisions along with distant stern lights on merchant traffic and a phase-aware lunar reflection on the sea. Walk aboard with empty hands, choose a lantern in Inventory and aim at ship timber. Left click hangs it, right click cancels, and F takes it down again.
+
 Version `0.4.35` integrates Atmosphere Forge 1.3.0 into the game’s voyage clock, sail forces, sky, sea and wet surfaces. F12 saves a weather record alongside each in-voyage screenshot.
 
 Version `0.4.34` corrects the rear window texture inside provisions shops. Version `0.4.33` restores lateral movement across the gangplank, clears the planted edges of the port streets and replaces the display pottery in every provisions shop. Version `0.4.32` adds hand-plotted routes and remaining distance, wind-driven sea states, draft-aware NPC shipping, grouped fish and adjustable fishing-line grip. It corrects waterfront buildings and rain previews. Version `0.4.31` adds a walkable gangplank at working berths and walkable steps under the open cargo hatch. Version `0.4.30` makes the sea and bow wash easier to hear underway and brings up the water alongside the quay. The Audio settings preview follows the same levels. The tag `v0.4.29` identifies the Passage Fort sailing and ship timber playtest. The tag `v0.4.28` identifies the Windows x64 playtest baseline. Its 21 installation files can be checked against `release/windows-0.4.28.sha256`.

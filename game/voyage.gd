@@ -47,6 +47,7 @@ var heel=0.
 var storm=.025
 var clock=0.
 var deck_wetness:=0.
+var mount_lamps=preload("res://weather/ship_lantern_mounts.gd").new()
 var ship_lamps:Node3D
 var wind_speed := 6.3
 var gust_front := 0.0
@@ -103,6 +104,12 @@ func _ready():
 	journal_shade.color=Color("#071b1882");journal_shade.mouse_filter=Control.MOUSE_FILTER_STOP;journal_shade.hide()
 	inventory.setup(ui)
 	inventory.closed.connect(close_inventory)
+	inventory.mount_lantern.connect(func(index):
+		if mount_lamps.begin(index):
+			resume()
+			ui.message("Aim at ship timber · Left click to hang · Right click to cancel.")
+		else:inventory.refresh(econ,"Walk freely aboard with empty hands and your pole stowed.")
+	)
 	inventory.fishing_requested.connect(func():
 		var why: String = angling.blocker()
 		if why != "" and not angling.equipped:
@@ -170,6 +177,7 @@ func build_ship():
 	econ.pantry.select_hull(econ.hull)
 	if galley.game:galley.fit_ship()
 	stow.sync()
+	mount_lamps.fit(self)
 func helm_position()->Vector2:
 	if vessel.ocean_rig:return vessel.ocean_rig.deck_point(Vector2(-.71,8.16),false)
 	return Vector2(-.71 if vessel.merchant else 0.,stern())
@@ -542,7 +550,7 @@ func desk_cmd(cmd:String,val:Variant):
 				desk.caption.text="Set your freight ashore before changing ships.";return
 			var old=econ.hull;msg=econ.service(last_port) if cmd=="service" else econ.exchange(val)
 			if old!=econ.hull:
-				econ.pantry.exchange_ship();build_ship();snap_berth()
+				econ.pack_lanterns();econ.pantry.exchange_ship();build_ship();snap_berth()
 		"choose":econ.chosen=val;msg="Selected package for handling."
 	if msg!="":stow.sync();write_save();dirty_loads=true
 	if tied:econ.remember(last_port,clock)
@@ -560,6 +568,8 @@ func chart():
 	ch.queue_redraw()
 func _input(e:InputEvent):
 	if not is_instance_valid(ui.status):return
+	if mount_lamps.game and mount_lamps.input(e):
+		get_viewport().set_input_as_handled();return
 	if angling.input(e):
 		get_viewport().set_input_as_handled();return
 	if e is InputEventKey and e.pressed and not e.echo:
@@ -926,7 +936,7 @@ func stop_at_obstruction(message:String):
 
 func _process(dt:float):
 	if not is_instance_valid(ui.status):return
-	var sighting:bool=active and page=="" and not angling.equipped and not angling.suppress_zoom and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+	var sighting:bool=active and page=="" and mount_lamps.selected<0 and not angling.equipped and not angling.suppress_zoom and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 	eye.fov=lerpf(eye.fov,42. if sighting else 73.,1.-exp(-dt*12.))
 	var view=p if active else Vector2.ZERO;closest=atlas.nearest(view);ocean.shelter_at=atlas.ports[closest].p;ocean.stream_at(atlas.at(last_port,foot) if active and ashore else view)
 	if not active:water_drift.advance(dt,ocean.wind_bearing)
@@ -976,6 +986,7 @@ func _process(dt:float):
 	ocean.observe(eye.position,active and page in ["","grill"],sheltered,muted,dt)
 	ocean.update_world(t,storm,vessel.position,heading,speed,eye.position,muted,not ashore,inland,sheltered,dt)
 	ocean.life.deck_steps(below_at if below else deck,eye.position,not ashore and not helm)
+	mount_lamps.update(t)
 	ship_lamps.illumination(-1. if active and econ.gear.lit else 1.,t)
 	stow.update_hand()
 	sea_work.draw(t)
@@ -1044,6 +1055,8 @@ func hud():
 	if passage.route!=passage.FREE:
 		ui.prompt.text="Walk across the gangplank" if passage.route==passage.GANGWAY else "Cargo steps · WASD walk"
 		return
+	var lantern_prompt:String=mount_lamps.prompt()
+	if lantern_prompt!="":context=lantern_prompt
 	if context!="":ui.prompt.text=context
 	elif econ.carry_id!="":
 		var box:Dictionary=econ.packages[econ.carry_id]

@@ -46,6 +46,8 @@ func display(type:String,port:int,e,a):
 		list.move_child(b,3)
 		b=control(list,"Spare candle    ·    1 silver","gear","candles",e.money>=1)
 		list.move_child(b,4)
+		b=control(list,"Ship lantern with candle    ·    %d silver"%e.LANTERN_PRICE,"gear","lantern",e.money>=e.LANTERN_PRICE)
+		list.move_child(b,5)
 		for kind in e.pantry.MARKETS:
 			control(list,"Raw %s   ·   %d silver"%[kind.to_lower(),e.pantry.MARKETS[kind]],"raw_food",kind,e.money>=e.pantry.MARKETS[kind])
 		var stacks:Dictionary={}
