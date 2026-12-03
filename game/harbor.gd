@@ -323,14 +323,42 @@ func build(port:Dictionary,idx:int,canopy:Mesh):
 	add_child(lamps)
 	place_lamps()
 
+func pier_post(base: Vector3, angle: float, style: String) -> OmniLight3D:
+	var lamp: OmniLight3D = lamps.fixture(base,angle,"post",style)
+	lamp.omni_range = 8.0
+	occupy(Vector2(base.x,base.z),Vector2(.19,.20),0.)
+	return lamp
+
+func berth_lamps(end_x: float, z: float, width: float, style: String):
+	var pair := []
+	var corners := []
+	for side: float in [-1.0,1.0]:
+		var edge := z+side*width*.5
+		var post := Vector3(end_x-.78,1.4425,edge-side*.38)
+		pair.append(pier_post(post,side*PI*.5,style))
+		corners.append(Vector3(end_x,1.4425,edge))
+	lamps.berths.append({"lights":pair,"corners":corners})
+
+func light_approach(start_x: float, end_x: float, z: float, width: float, style: String):
+	# Space fixtures along the shoulders so the middle stays free for freight.
+	var length := end_x-start_x
+	var count := maxi(0,ceili(length/7.5)-1)
+	for i in count:
+		var x := lerpf(start_x,end_x,float(i+1)/(count+1))
+		var side := -1.0 if i%2==0 else 1.0
+		pier_post(Vector3(x,1.4425,z+side*(width*.5-.3)),side*PI*.5,style)
+
 func place_lamps():
+	lamps.use_working_light()
 	var style:=""
 	if id in [3,4,8,9,10]:style="spanish"
 	if id in [5,16]:style="french"
 	if id in [7,14]:style="dutch"
-	var post:=Vector3(-3.45,1.4425,-10.6)
-	lamps.wharf_wick=lamps.fixture(post,0.,"post",style,true)
-	occupy(Vector2(post.x,post.z),Vector2(.19,.20),0.)
+	berth_lamps(-2.25,0.,24.4,style)
+	light_approach(-float(plan.L)-8.,-3.1,0.,4.6,style)
+	for dock in plan.piers:
+		berth_lamps(dock[1],dock[2],dock[3],style)
+		light_approach(dock[0],dock[1],dock[2],dock[3],style)
 	for v in plan.buildings:
 		var key:String=v[0]
 		if key not in ["office","receiving","shop","yard"]:continue

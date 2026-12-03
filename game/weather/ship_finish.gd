@@ -35,6 +35,9 @@ static func rig(vessel) -> Node3D:
 			if vessel.ocean_rig: at = vessel.ocean_rig.fitting(at) * vessel.ocean_rig.scale
 			at.y = vessel.cargo_rig.deck_y(at.z, at.x)
 		lamps.deck_fixture(at + Vector3.UP * 0.218)
+	lamps.use_working_light()
+	lamps.steady=true
+	for lamp in lamps.lights:lamp.omni_range=8.
 	return lamps
 
 static func existing_lenses(lamps, part: MeshInstance3D, surface: int):

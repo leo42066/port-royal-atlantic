@@ -48,10 +48,10 @@ func walk_aisle(point:Vector2,delta:Vector2)->Vector2:
 	for movement in [Vector2(delta.x,0),Vector2(0,delta.y)]:
 		var q=result+movement
 		q.y=clampf(q.y,-4.00,5.33)
-		q.x=clampf(q.x,-.42,.42)
-		# Leave room for the doorway, the open leaf and the port-side companion ladder.
+		var half_width := .74 if q.y<2.9 else .42
+		q.x=clampf(q.x,-half_width,half_width)
+		# Leave room for the aft doorway and its open leaf.
 		if absf(q.y-3.15)<.24:q.x=clampf(q.x,-.28,.28)
 		if q.y>3.37:q.x=clampf(q.x,-.27,.28)
-		if q.y>.22 and q.y<1.06:q.x=maxf(q.x,.10)
 		result=q
 	return result

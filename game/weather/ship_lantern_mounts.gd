@@ -124,9 +124,12 @@ func install(item:Dictionary)->Node3D:
 	var fixture:=Lantern.new()
 	var parent:Node3D=game.interior if item.inside else game.vessel
 	parent.add_child(fixture)
-	fixture.position=parent.to_local(game.vessel.to_global(item.anchor))
+	fixture.position=game.interior.transform.affine_inverse()*item.anchor if item.inside else item.anchor
+	fixture.use_working_light()
+	fixture.steady=true
 	var wick:=offset(item)
 	fixture.candle_fixture(wick)
+	fixture.lights[0].omni_range=8.
 	var hook:=wick+Vector3.UP*.42
 	var shoulder:Vector3
 	if item.normal.y>.68:shoulder=Vector3.UP*hook.y

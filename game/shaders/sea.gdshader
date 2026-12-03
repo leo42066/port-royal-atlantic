@@ -5,11 +5,11 @@ uniform vec2 berth;
 #include "res://terrain/elevation.gdshaderinc"
 uniform float clock;
 uniform float weather;
-uniform vec3 wick_world;
+uniform vec4 berth_wicks[2];
+uniform bool berth_lit = false;
 uniform vec2 pier_outward;
 uniform vec2 pier_end;
-uniform vec2 pier_outer_corner;
-uniform float wick_energy = 0.0;
+uniform vec2 pier_corners[2];
 uniform vec3 flash_source;
 uniform float flash_power;
 uniform vec2 vessel;
@@ -179,26 +179,32 @@ void fragment(){
 		float silver=(core*31.+skirt*2.5)*moon_light.w;
 		water+=vec3(.72,.83,1.)*silver;
 	}
-	// The harbor water uses its own illumination. Evaluate the nearest berth wick and its pier shadow.
-	vec3 to_lamp = wick_world - pos;
-	float d2_lamp = dot(to_lamp,to_lamp);
-	if (wick_energy > 0.0 && d2_lamp < 49.0) {
-		vec3 lamp_ray = normalize(to_lamp);
-		float t_deck = clamp((1.4425 - pos.y) / max(to_lamp.y,0.01), 0.0, 1.0);
-		vec2 crossing = mix(pos.xz, wick_world.xz,t_deck) - pier_outer_corner;
-		float clear = smoothstep(-0.04,0.06,max(dot(crossing,pier_outward),dot(crossing,pier_end)));
-		float nv = max(dot(n,v),0.001);
-		float nl = max(dot(n,lamp_ray),0.0);
-		vec3 half_lamp = normalize(v + lamp_ray);
-		float nh = max(dot(n,half_lamp),0.0);
-		float vh = max(dot(v,half_lamp),0.0);
-		float a2 = 0.017;
-		float den = nh * nh * (a2 - 1.0) + 1.0;
-		float distribution = a2 / (PI * den * den);
-		float fresnel_lamp = 0.021 + 0.979 * pow(1.0 - vh,5.0);
-		float visibility = 0.5/max(0.04, nl*sqrt(a2+(1.0-a2)*nv*nv)+nv*sqrt(a2+(1.0-a2)*nl*nl));
-		float falloff = (1.0-smoothstep(25.0,49.0,d2_lamp)) / max(d2_lamp,0.16);
-		water += vec3(1.0,0.46,0.18) * (wick_energy * 5.0 * clear * falloff * distribution * fresnel_lamp * visibility * nl);
+	// Each end of the nearest berth casts its own glint beyond the edge of the boards.
+	if (berth_lit) {
+		for (int i = 0; i < 2; i++) {
+			vec3 wick_world=berth_wicks[i].xyz;
+			float wick_energy=berth_wicks[i].w;
+			vec3 to_lamp = wick_world - pos;
+			float d2_lamp = dot(to_lamp,to_lamp);
+			if (wick_energy > 0.0 && d2_lamp < 49.0) {
+				vec3 lamp_ray = normalize(to_lamp);
+				float t_deck = clamp((1.4425 - pos.y) / max(to_lamp.y,0.01), 0.0, 1.0);
+				vec2 crossing = mix(pos.xz, wick_world.xz,t_deck) - pier_corners[i];
+				float clear = smoothstep(-0.04,0.06,max(dot(crossing,pier_outward),dot(crossing,i==0?pier_end:-pier_end)));
+				float nv = max(dot(n,v),0.001);
+				float nl = max(dot(n,lamp_ray),0.0);
+				vec3 half_lamp = normalize(v + lamp_ray);
+				float nh = max(dot(n,half_lamp),0.0);
+				float vh = max(dot(v,half_lamp),0.0);
+				float a2 = 0.017;
+				float den = nh * nh * (a2 - 1.0) + 1.0;
+				float distribution = a2 / (PI * den * den);
+				float fresnel_lamp = 0.021 + 0.979 * pow(1.0 - vh,5.0);
+				float visibility = 0.5/max(0.04, nl*sqrt(a2+(1.0-a2)*nv*nv)+nv*sqrt(a2+(1.0-a2)*nl*nl));
+				float falloff = (1.0-smoothstep(25.0,49.0,d2_lamp)) / max(d2_lamp,0.16);
+				water += vec3(1.0,0.46,0.18) * (wick_energy * 5.0 * clear * falloff * distribution * fresnel_lamp * visibility * nl);
+			}
+		}
 	}
 	vec2 offset=p-vessel;
 	float trail=dot(offset,aft), beam=abs(dot(offset,vec2(-aft.y,aft.x)));

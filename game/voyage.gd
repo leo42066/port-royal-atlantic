@@ -974,6 +974,10 @@ func _process(dt:float):
 	else:
 		eye.position=vessel.to_global(Vector3(deck.x,deck_y()+1.57,deck.y))
 		eye.rotation_order=EULER_ORDER_YXZ;eye.rotation=Vector3(pitch+pitch_wave*(.65 if roll else .12),-heading-yaw,(roll_wave+heel+stow.list_angle)*(.73 if roll else .1))
+	# The camera and a bracket bolted to the ship must share its full rotation.
+	# Keep horizon stabilization when the player selects reduced camera roll.
+	if active and roll and not ashore and passage.route!=passage.GANGWAY:
+		eye.global_basis=vessel.global_basis*Basis(Vector3.UP,-yaw)*Basis(Vector3.RIGHT,pitch)
 	if page in ["","grill"] or not active:
 		traffic_t+=dt
 		if traffic_t>.09:traffic.update(traffic_t if active else 0.,view,t,ocean,storm);traffic_t=0.

@@ -63,25 +63,28 @@ func fit():
 	var aft_lip := 1.05 if game.vessel.sloop else 1.29 if game.vessel.ketch else 1.83
 	if game.vessel.ocean_rig:
 		aft_lip *= float(door_rig.scale.z)
-	upper = hatch_center + Vector2(.15,aft_lip)
-	lower = hatch_center + Vector2(.15,-aft_lip * .60)
-	var top: Vector3 = upper_floor()
-	var bottom: Vector3 = lower_floor()
-	var count := maxi(5,ceili((top.y-bottom.y)/.24))
-	var tread_depth := absf(top.z-bottom.z)/count
-	for i in count:
-		var step := plank(stairs)
-		step.scale = Vector3(.58,.065,tread_depth+.025)
-		step.position = bottom.lerp(top,(float(i)+.5)/count)-Vector3.UP*.0325
-	for side in [-1.,1.]:
-		var stringer := plank(stairs)
-		var offset := Vector3(side*.255,-.10,0)
-		span(stringer,bottom+offset,top+offset,.055,.13)
-	stairs.hide()
 	var half_span:float = absf(hinges[0].position.x)
 	if game.vessel.ocean_rig:
 		half_span *= float(door_rig.scale.x)
 	opening_half = Vector2(half_span,aft_lip-.12)
+	if game.vessel.sloop or game.vessel.ketch:
+		preload("res://open_companionway.gd").fit(game.vessel)
+	upper = hatch_center + Vector2(0.,aft_lip)
+	lower = hatch_center + Vector2(0.,-aft_lip * .60)
+	var top: Vector3 = upper_floor()
+	var bottom: Vector3 = lower_floor()
+	var count := maxi(5,ceili((top.y-bottom.y)/.24))
+	var width := 2.*minf(opening_half.x-.07,.79)
+	var tread_depth := absf(top.z-bottom.z)/count
+	for i in count:
+		var step := plank(stairs)
+		step.scale = Vector3(width,.065,tread_depth+.025)
+		step.position = bottom.lerp(top,(float(i)+.5)/count)-Vector3.UP*.0325
+	for side in [-1.,1.]:
+		var stringer := plank(stairs)
+		var offset := Vector3(side*(width*.5-.04),-.10,0)
+		span(stringer,bottom+offset,top+offset,.055,.13)
+	stairs.hide()
 
 func upper_floor() -> Vector3:
 	return Vector3(upper.x,game.stow.deck_top(upper.y,upper.x),upper.y)
@@ -171,16 +174,19 @@ func toggle_hatch():
 func start(kind: int,t: float,offset: float):
 	route = kind
 	progress = t
-	var width := .24 if kind==STAIRS else HALF_WALK
+	var width := stair_lane() if kind==STAIRS else HALF_WALK
 	lane = clampf(offset,-width,width)
 	if game.angling.equipped:
 		game.angling.put_away(false)
 
 # Enter from the approach side only. Walking across an endpoint or stepping
 # away from it doesn't put someone onto the plank.
+func stair_lane() -> float:
+	return minf(opening_half.x-.16,.68)
+
 func crosses(old: Vector2,delta: Vector2,mouth: Vector2,along: Vector2,reach: float) -> bool:
 	var distance := (old-mouth).dot(along)
-	return delta.dot(along)>.00001 and distance >= -reach and distance <= .23 and distance+delta.dot(along)>=-.025 and absf((old+delta-mouth).dot(along.orthogonal())) <= .40
+	return delta.dot(along)>.00001 and distance >= -reach and distance <= .23 and distance+delta.dot(along)>=-.025 and absf((old+delta-mouth).dot(along.orthogonal())) <= stair_lane()+.035
 
 func try_enter(delta: Vector2) -> bool:
 	if route!=FREE or game.in_aft_cabin():
@@ -256,6 +262,8 @@ func step(direction: Vector2,dt: float):
 		var offset:=lane+direction.y*(cos(game.heading-bearing()) if game.ashore else 1.)*speed*dt
 		if absf(offset)>HALF_WALK and step_off_side(offset):return
 		lane=clampf(offset,-HALF_WALK,HALF_WALK)
+	else:
+		lane=clampf(lane+direction.x*speed*dt,-stair_lane(),stair_lane())
 	var travel := direction.dot(axis)*speed*dt/maxf(.5,length)
 	if is_zero_approx(travel):
 		return
@@ -303,4 +311,5 @@ func restore(c: ConfigFile):
 	if route not in [STAIRS,GANGWAY] or (route==STAIRS and (not hatch_open or game.ashore)) or (route==GANGWAY and (not game.tied or game.below)) or game.helm:
 		route=FREE
 	progress = clampf(float(c.get_value("ship","walk_progress",0.)),0.,1.)
-	lane = clampf(float(c.get_value("ship","walk_lane",0.)),-HALF_WALK,HALF_WALK)
+	var width := stair_lane() if route==STAIRS else HALF_WALK
+	lane = clampf(float(c.get_value("ship","walk_lane",0.)),-width,width)

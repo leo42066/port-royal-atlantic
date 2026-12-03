@@ -11,9 +11,15 @@ var panes:=ShaderMaterial.new()
 var lights:Array[OmniLight3D]=[]
 var fires:Array[MeshInstance3D]=[]
 var last_glow:=-1.
-var wharf_wick:OmniLight3D
+# Berth entries carry both wicks and the two outer pier corners in local coordinates.
+var berths: Array[Dictionary] = []
+var intensity_scale := 1.0
+var steady := false
 var outer:=ShaderMaterial.new()
 var inner:=ShaderMaterial.new()
+
+func use_working_light():
+	intensity_scale=ProjectSettings.get_setting("voyage/lighting/working_lantern_multiplier",1.0)
 
 func _init():
 	panes.shader=preload("res://environment/lantern-glass.gdshader")
@@ -97,4 +103,5 @@ func illumination(solar:float,t:float):
 		for mat in [outer,inner]:mat.set_shader_parameter("flutter",t)
 	for i in lights.size():
 		var lamp:=lights[i];lamp.visible=twilight>.008
-		lamp.light_energy=twilight*(.66+.014*sin(t*2.8+i*2.)+.009*sin(t*5.17+i))
+		var flame_energy := .66 if steady else .66+.014*sin(t*2.8+i*2.)+.009*sin(t*5.17+i)
+		lamp.light_energy=twilight*flame_energy*intensity_scale

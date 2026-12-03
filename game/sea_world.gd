@@ -129,6 +129,12 @@ func observe(eye:Vector3,live:bool,sheltered:bool,muted:bool,dt:float):
 	if not recent.is_empty() and recent.id!=atmosphere.flash_id and surface_weather.world.seconds-float(recent.time)<.85:
 		atmosphere.present_strike(recent)
 	atmosphere._update_frame(dt)
+	# Keep the silhouette of nearby timber readable on a moonless watch.
+	# Forge supplies a fresh sky irradiance each frame, including lunar and cloud changes.
+	var dark := 1.-smoothstep(-.24,-.05,float(atmosphere.celestial.sun.y))
+	environment.ambient_light_sky_contribution=1.-.64*dark
+	environment.ambient_light_color=Color("#667a91")
+	environment.ambient_light_energy=lerpf(environment.ambient_light_energy,maxf(.39,environment.ambient_light_energy),dark)
 
 func water_grid()->ArrayMesh:
 	var vertices:=PackedVector3Array()
@@ -191,27 +197,34 @@ func update_world(t:float,w:float,boat:Vector3,hd:float,speed:float,eye:Vector3,
 	var upwind:=Vector3(sin(wind_bearing),0.,-cos(wind_bearing))
 	var local_fall:float=surface_weather.sample(Vector2(eye.x,eye.z)).x
 	var solar:float=atmosphere.celestial.sun.y
-	var nearest_wick:Node3D
-	var near_lamp_dist:=1600.
+	var nearest_harbor: Node3D
+	var nearest_berth := {}
+	var nearest_distance := 1600.
 	RenderingServer.global_shader_parameter_set("harbor_dusk",1.-smoothstep(-.095,.085,solar))
 	for h in harbors.values():
 		h.lamps.illumination(solar,t)
-		var wick:OmniLight3D=h.lamps.wharf_wick
-		var ds:=wick.global_position.distance_squared_to(eye)
-		if ds<near_lamp_dist:
-			near_lamp_dist=ds;nearest_wick=h
+		for berth in h.lamps.berths:
+			for wick: OmniLight3D in berth.lights:
+				var ds := wick.global_position.distance_squared_to(eye)
+				if ds < nearest_distance:
+					nearest_distance=ds
+					nearest_berth=berth
+					nearest_harbor=h
 		if h.position.distance_to(eye)<(700. if h.id==0 else 210.):h.animate(t,eye)
-	if nearest_wick:
-		var h=nearest_wick
-		var flame:OmniLight3D=h.lamps.wharf_wick
-		var corner:Vector3=h.to_global(Vector3(-2.25,1.4425,-12.2))
-		water_mat.set_shader_parameter("wick_world",flame.global_position)
-		water_mat.set_shader_parameter("pier_outer_corner",Vector2(corner.x,corner.z))
-		water_mat.set_shader_parameter("pier_outward",Vector2(h.global_basis.x.x,h.global_basis.x.z))
-		water_mat.set_shader_parameter("pier_end",-Vector2(h.global_basis.z.x,h.global_basis.z.z))
-		water_mat.set_shader_parameter("wick_energy",flame.light_energy)
-	else:
-		water_mat.set_shader_parameter("wick_energy",0.)
+	if nearest_harbor:
+		var wicks := PackedVector4Array()
+		var corners := PackedVector2Array()
+		for i in 2:
+			var lamp: OmniLight3D = nearest_berth.lights[i]
+			var pos := lamp.global_position
+			wicks.append(Vector4(pos.x,pos.y,pos.z,lamp.light_energy))
+			var corner := nearest_harbor.to_global(nearest_berth.corners[i])
+			corners.append(Vector2(corner.x,corner.z))
+		water_mat.set_shader_parameter("berth_wicks",wicks)
+		water_mat.set_shader_parameter("pier_corners",corners)
+		water_mat.set_shader_parameter("pier_outward",Vector2(nearest_harbor.global_basis.x.x,nearest_harbor.global_basis.x.z))
+		water_mat.set_shader_parameter("pier_end",-Vector2(nearest_harbor.global_basis.z.x,nearest_harbor.global_basis.z.z))
+	water_mat.set_shader_parameter("berth_lit",nearest_harbor!=null and solar<.085)
 	life.update(self,t,delta,eye,hd,sailing,inside,local_fall,solar,quiet)
 	var p=Vector2(boat.x,boat.z)
 	water_mat.set_shader_parameter("berth",shelter_at)
