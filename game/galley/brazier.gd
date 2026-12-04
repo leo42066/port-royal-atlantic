@@ -117,7 +117,7 @@ func draw(pantry,wind:Vector3,muted:bool,running:bool,night:bool,t:float):
 	for i in centers.size():
 		var slot:Dictionary=pantry.grates[i]
 		var item:Dictionary=slot.input.front() if not slot.input.is_empty() else slot.output.back() if not slot.output.is_empty() else {}
-		var active:bool=pantry.can_cook(slot);cooking=cooking or active
+		var active:bool=pantry.fuel_seconds>0. and pantry.can_cook(slot);cooking=cooking or active
 		var frac:float=1. if item.get("cooked",false) else float(slot.elapsed)/pantry.duration(item) if not item.is_empty() else 0.
 		render_food(i,item,frac,pantry)
 		flames[i].visible=active

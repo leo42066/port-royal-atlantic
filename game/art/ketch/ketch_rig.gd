@@ -1,11 +1,12 @@
 extends Node3D
 
+const Beam=preload("res://art/ketch/beam.gd")
 const HULL=preload("res://art/ketch/ketch_structure.glb")
 const SAILS=preload("res://art/ketch/ketch_canvas.glb")
 const CLOTH=preload("res://art/ketch/ketch_canvas.gdshader")
 const SPARS=["CourseYard","TopsailYard","LateenYard"]
 const SAIL_NAMES=["MainCourse","MainTopsail","LateenMizzen"]
-const PIVOTS=[Vector3(0,9.53,-2.30),Vector3(0,13.34,-2.46),Vector3(0,5.03,3.13)]
+const PIVOTS=[Vector3(0,9.53,-2.30),Vector3(0,13.34,-2.46),Vector3(-.39,5.03,3.13)]
 # Keep the course head on its yard and lift its foot above the helm sightline.
 const COURSE_DEPTH_RATIO := 0.52
 const OFFSETS=[Vector3(0,0,-.34),Vector3(0,0,-.25),Vector3.ZERO]
@@ -16,7 +17,6 @@ var fabric:Array[ShaderMaterial]=[]
 var leads:Array[MeshInstance3D]=[]
 var covers:Array[Node3D]=[]
 var rudder:Node3D
-var compass:Node3D
 var anchor:Node3D
 var ground_point:=Vector3.ZERO
 var paid_out:=false
@@ -28,6 +28,7 @@ func build():
 	var hull=HULL.instantiate()
 	var sails=SAILS.instantiate()
 	add_child(hull);add_child(sails)
+	Beam.fit(hull,["CarvelHull","InboardRails","CaulkedDeck","MastsAndTops","ShroudsRatlinesAndStays","WindlassAndBitts","Cathead"])
 	for i in 3:
 		var yard=Node3D.new()
 		add_child(yard);yard.position=PIVOTS[i];yards.append(yard)
@@ -48,10 +49,7 @@ func build():
 			panel.set_surface_override_material(j,material);fabric.append(material)
 	anchor=hull.find_child("BowerAnchor",true,false)
 	rudder=hull.find_child("RudderAndTiller",true,false)
-	var card:Node3D=hull.find_child("CompassCard",true,false)
-	compass=Node3D.new();add_child(compass)
-	compass.position=Vector3(.71,deck_y(5.02,.71)+.827,5.02)
-	card.reparent(compass,false);card.position=-compass.position
+	preload("res://open_companionway.gd").remove_compass(hull)
 	for side in [-1.,1.]:
 		var hinge=Node3D.new();add_child(hinge)
 		hinge.position=Vector3(side*.695,1.772,.02)
@@ -65,7 +63,7 @@ func build():
 	rope.radial_segments=8;rope.rings=0;rope.material=hemp
 	for i in 21:
 		var strand=MeshInstance3D.new();strand.mesh=rope;add_child(strand);leads.append(strand)
-	span(20,Vector3(-2.14,2.34,-5.12),anchor.position)
+	span(20,Vector3(Beam.outward(-2.14),2.34,-5.12),anchor.position)
 	animate(1.,.42,1.,.48,0.,0.)
 
 func span(i:int,a:Vector3,b:Vector3):
@@ -104,18 +102,18 @@ func animate(dt:float,trim:float,wind:float,hoist:float,time:float,helm:float):
 			var tip=yard*(OFFSETS[i]+Vector3(sign_x*width*.955,-.069,0))
 			var top=Vector3(0,10.76,-2.30) if i==0 else Vector3(0,14.08,-2.46)
 			span(i*6+j,tip,top)
-			span(i*6+2+j,tip,Vector3(sign_x*(1.73 if i==0 else 1.92),2.17,3.02 if i==0 else 1.95))
+			span(i*6+2+j,tip,Vector3(Beam.outward(sign_x*(1.73 if i==0 else 1.92)),2.17,3.02 if i==0 else 1.95))
 			var clew_y=lerpf(-.18,-sail_height,drop)
 			if i==0:clew_y*=COURSE_DEPTH_RATIO
 			var clew=yard*(OFFSETS[i]+Vector3(sign_x*lerpf(4.51 if i==0 else 2.97,end_width,drop),clew_y,.34*drop-.066))
-			var lead=Vector3(sign_x*2.02,2.04,.35) if i==0 else yards[0].transform*(OFFSETS[0]+Vector3(sign_x*4.45,-.067,0))
+			var lead=Vector3(Beam.outward(sign_x*2.02),2.04,.35) if i==0 else yards[0].transform*(OFFSETS[0]+Vector3(sign_x*4.45,-.067,0))
 			span(i*6+4+j,clew,lead)
 	var aft_yard=yards[2].transform
 	# The raised lateen yard is slung below the masthead, inboard of its peak.
 	var sling=aft_yard*Vector3(-.099,2.34,.58)
 	var mizzenhead=Vector3(0,8.08,3.13)
 	span(12,sling,mizzenhead)
-	span(13,mizzenhead,Vector3(1.71,1.89,4.46))
+	span(13,mizzenhead,Vector3(Beam.outward(1.71),1.89,4.46))
 	var aft_clew=aft_yard*Vector3(-.046,lerpf(.02,.56,lerpf(.055,1.,hoist)),lerpf(-1.25,3.46,lerpf(.055,1.,hoist)))
 	span(14,aft_clew,Vector3(.55,2.22,6.45))
 	span(15,aft_clew+Vector3(0,.01,.015),Vector3(-.55,2.22,6.45))
@@ -123,36 +121,35 @@ func animate(dt:float,trim:float,wind:float,hoist:float,time:float,helm:float):
 		var side_x=-1. if j==0 else 1.
 		var top=yards[j].transform*OFFSETS[j]
 		span(16+2*j,top,Vector3(side_x*.1,10.82 if j==0 else 14.14,top.z+.18))
-		span(17+2*j,Vector3(side_x*.1,10.82 if j==0 else 14.14,top.z+.19),Vector3(side_x*1.88,1.92,-3.38))
+		span(17+2*j,Vector3(side_x*.1,10.82 if j==0 else 14.14,top.z+.19),Vector3(Beam.outward(side_x*1.88),1.92,-3.38))
 	helm_angle=lerp_angle(helm_angle,clampf(helm,-1.,1.)*.46,1.-exp(-dt*4.2))
 	rudder.quaternion=Quaternion(Vector3(0,1.,.15).normalized(),helm_angle)
-	compass.rotation.y=-get_parent().rotation.y
 	hatch_angle=move_toward(hatch_angle,hatch_target,dt*2.4)
 	covers[0].rotation.z=hatch_angle;covers[1].rotation.z=-hatch_angle
 
 func ground_tackle(dt:float,anchored:bool,atlas):
-	var stowed=Vector3(-2.14,2.19,-5.12)
+	var stowed=Vector3(Beam.outward(-2.14),2.19,-5.12)
 	if anchored and not paid_out:
 		ground_point=to_global(stowed)
 		ground_point.y=minf(ground_point.y,atlas.height_at(Vector2(ground_point.x,ground_point.z))+1.35)
 	paid_out=anchored
 	anchor.position=anchor.position.move_toward(to_local(ground_point) if anchored else stowed,dt*1.9)
-	span(20,Vector3(-2.14,2.34,-5.12),anchor.position)
+	span(20,Vector3(Beam.outward(-2.14),2.34,-5.12),anchor.position)
 
 static func deck_y(z:float,x:float)->float:
-	return 1.53+.365*pow(maxf(-z/7.46,0),2.55)+.265*pow(maxf(z/7.46,0),2.3)-.017*x*x
+	return 1.53+.365*pow(maxf(-z/7.46,0),2.55)+.265*pow(maxf(z/7.46,0),2.3)-.017*pow(Beam.original(x),2.)
 
 func within_rail(p:Vector2)->Vector2:
 	p.y=clampf(p.y,-6.53,6.52)
 	for i in range(1,STATIONS.size()):
 		if p.y<=STATIONS[i]:
-			var w=lerpf(WIDTHS[i-1],WIDTHS[i],inverse_lerp(STATIONS[i-1],STATIONS[i],p.y))-.27
+			var w=Beam.outward(lerpf(WIDTHS[i-1],WIDTHS[i],inverse_lerp(STATIONS[i-1],STATIONS[i],p.y)))-.27
 			p.x=clampf(p.x,-w,w);break
 	return p
 
 func obstructed(p:Vector2)->bool:
 	return (p.distance_to(Vector2(0,-2.30))<.35 or p.distance_to(Vector2(0,3.13))<.30
-		or Rect2(-1.21,-5.02,2.42,.61).has_point(p) or Rect2(.25,4.65,.92,.73).has_point(p)
+		or Rect2(-1.21,-5.02,2.42,.61).has_point(p)
 		or Rect2(-.83,-1.13,1.66,2.29).has_point(p))
 
 func restore_footing(saved:Vector2)->Vector2:

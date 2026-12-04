@@ -53,7 +53,7 @@ func band(t:float) -> String:
 
 func begin(r:Dictionary):
 	r.phase="fight"
-	r.grip=1
+	r.stroke=0.
 	r.pattern="rest"
 	r.cue="Settling"
 	r.stamina=1.0
@@ -68,7 +68,6 @@ func begin(r:Dictionary):
 
 func advance(r:Dictionary,dt:float,pull:bool,roughness:float) -> String:
 	var profile:Array=FIGHTS.get(r.get("species",""),[12.,1.4,2.8,.24])
-	var grip:int=r.get("grip",1)
 	r.remainder+=dt
 	rng.state=r.random_state
 	while r.remainder+0.00000001>=STEP:
@@ -93,8 +92,10 @@ func advance(r:Dictionary,dt:float,pull:bool,roughness:float) -> String:
 				r.pulse=rng.randf_range(.72,1.15);r.goal_force=2.
 			r.random_state=rng.state
 		r.force=lerpf(r.force,r.goal_force,1.-exp(-STEP*3.))
-		var resistance:float=r.force*([.46,1.,1.20][grip] if r.force>0. else 1.)
-		var rate:float=(pull_rate*(.70+.30*grip) if pull else -ease_rate*(1.30-.30*grip))+resistance+sin(r.age*2.5)*clampf(roughness,0.,1.)*2.7
+		var outward:bool=r.get("pattern","")=="run" and r.get("run_out",false)
+		var resistance:float=r.force*(1. if pull or r.force<0. else .50)
+		var rate:float=(pull_rate if pull else -ease_rate)+resistance+sin(r.age*2.5)*clampf(roughness,0.,1.)*2.7
+		r.stroke=minf(.45,float(r.get("stroke",0.))+STEP) if pull else 0.
 		r.stamina=maxf(.15,float(r.get("stamina",1.))-STEP*(.022 if r.get("pattern")=="run" else .003))
 
 		if not pull and r.age<reaction: rate*=.26
@@ -105,12 +106,14 @@ func advance(r:Dictionary,dt:float,pull:bool,roughness:float) -> String:
 			if r.slack>=slack_grace: return "escape"
 		else:
 			r.slack=maxf(0.,r.slack-STEP*1.7)
+		var gained:=0.
 		if pull:
-			var efficiency:=1.0 if r.tension>=low and r.tension<high else .23 if r.tension<critical else .025
-			r.progress=minf(100.,r.progress+STEP*retrieval_rate*efficiency*(.58+.42*grip)/r.power)
-		elif r.get("pattern")=="run" and r.get("run_out",false) and grip==0:
-			r.progress=maxf(0.,r.progress-STEP*1.8)
+			var efficiency:=1. if r.tension>=low and r.tension<high else .23 if r.tension<critical else .025
+			gained=retrieval_rate*efficiency*smoothstep(.12,.42,r.stroke)/r.power
+		if outward:
+			gained=gained*.22-maxf(0.,r.force)*.15
 		elif r.tension<low:
-			r.progress=maxf(0.,r.progress-STEP*1.3)
+			gained-=1.3
+		r.progress=clampf(r.progress+STEP*gained,0.,100.)
 		if r.progress>=100.: return "land"
 	return ""

@@ -53,7 +53,9 @@ func need(id:int,g:String)->int:
 		if l.dest==id and l.good==g and not l.private and not l.service:pending+=int(l.qty)-int(l.done)
 	return maxi(0,target(id,g)-int(stocks[id].get(g,0))-pending)
 func price(id:int,g:String,buy:bool)->int:
-	var base=float(atlas.goods[g][1]);var q=float(stocks[id].get(g,0));var t=maxi(1,target(id,g))
+	return price_for_stock(id,g,buy,stocks[id].get(g,0))
+func price_for_stock(id:int,g:String,buy:bool,stock:int)->int:
+	var base=float(atlas.goods[g][1]);var q=float(stock);var t=maxi(1,target(id,g))
 	var fraction=(q if buy else q+1.)/t
 	var factor=1.55 if fraction<=.5 else 1.23 if fraction<=1. else 1. if fraction<=1.25 else .78
 	return maxi(1,ceili(base*factor*1.04) if buy else floori(base*factor*.96))

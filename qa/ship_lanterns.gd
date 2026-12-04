@@ -23,8 +23,8 @@ func run():
 	check(g.econ.gear.lamps.size()==1 and g.econ.gear.lamps[0].wax==67. and g.econ.gear.lamps[0].lit,"Legacy ketch save preserves the lit partial candle on its new bracket")
 	var before:int=g.econ.money
 	g.open_desk("shop")
-	for b in g.desk.list.get_children():
-		if b is Button and b.text.begins_with("Ship lantern"):b.pressed.emit();break
+	g.desk.quantities.lantern.value=1
+	g.desk.check.pressed.emit()
 	check(g.econ.money==before-6 and g.econ.gear.lamps.size()==2,"Provisions sells one filled lantern for 6 silver")
 	g.resume()
 	g.econ.money=5;g.econ.trade_gear("lantern")
@@ -45,8 +45,12 @@ func run():
 	look(g,Vector3(0,2.15,5.7),Vector3(1.7,2.15,5.7))
 	mounts.update(0.)
 	check(mounts.proposal.is_empty(),"Occupied aft bracket cannot receive a second lamp")
-	look(g,Vector3(0,3.,5.7),Vector3(-1.3,2.08,5.7))
-	mounts.update(0.)
+	for z in [5.7,5.6,5.8,5.45,5.3]:
+		for height in [2.08,2.14,2.23,2.30,1.96]:
+			look(g,Vector3(-.25,2.62,z),Vector3(-g.stow.half_width(z),height,z))
+			mounts.update(0.)
+			if not mounts.proposal.is_empty() and mounts.proposal.anchor.x<-.9:break
+		if not mounts.proposal.is_empty() and mounts.proposal.anchor.x<-.9:break
 	check(not mounts.proposal.is_empty() and mounts.preview.visible,"Live preview reaches opposite rail on real ketch geometry")
 	click(g,MOUSE_BUTTON_LEFT)
 	check(mounts.mounted.has(1) and g.econ.gear.lamps[1].hull==2 and mounts.selected==-1,"Click hangs second lantern on the chosen rail")

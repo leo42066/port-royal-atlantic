@@ -14,6 +14,7 @@ func select_hull(kind: int):
 	starboard_side = 0.0
 	for point in OUTLINES.data[kind]:
 		var v:= Vector2(point[0], point[1])
+		if kind==2:v.x=preload("res://art/ketch/beam.gd").outward(v.x)
 		hull.append(v)
 		reach = maxf(reach, v.length())
 		port_side = maxf(port_side, - v.x)

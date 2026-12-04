@@ -1,5 +1,7 @@
 # Port Royal Atlantic
 
+Version `0.4.39` widens the trading ketch, restores the original fishing controls, and adds free storage chests, spillable drinking-water barrels, charcoal and a quantity-based provisions counter. The [Voyage #2 review](windows/Review/Voyage-2-0.4.39.md) lists controls, measured results and remaining playtest questions.
+
 Version `0.4.38` raises the trading ketch’s mizzen and the foot of its forward course for a clearer view from the tiller. Existing careers pick up the rig change on Continue.
 
 Version `0.4.37` lights both sides of each working berth and the walk along its pier. Shore and player-ship lanterns use the approved 4× light output. The open cargo steps on the ketch and sloop now connect the deck to the hold.

@@ -50,3 +50,17 @@ static func keep_face(label:String,surface:int,center:Vector3,low:float)->bool:
 			if surface==0 and absf(center.z-.08)<.77:return false
 			return not (surface in [1,2] and absf(center.x)<.39 and center.z>.075 and center.z<.62)
 	return true
+
+static func remove_compass(hull:Node3D):
+	var card:=hull.find_child("CompassCard",true,false)
+	if card:card.free()
+	var binnacle:=hull.find_child("Binnacle and compass",true,false)
+	if binnacle:binnacle.free()
+	var helm:=hull.find_child("HelmFurniture",true,false) as MeshInstance3D
+	if not helm:return
+	# The two remaining surfaces are the oak bench and its supports.
+	var bench:=ArrayMesh.new()
+	for i in [0,4]:
+		bench.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,helm.mesh.surface_get_arrays(i))
+		bench.surface_set_material(bench.get_surface_count()-1,helm.get_active_material(i))
+	helm.mesh=bench

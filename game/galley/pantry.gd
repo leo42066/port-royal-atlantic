@@ -14,6 +14,9 @@ var capacity:=1
 var input_limit:=16
 var output_limit:=8
 var revision:=0
+# One full brazier burns for ten active minutes, regardless of the number of grates.
+const BURN_SECONDS := 600.
+var fuel_seconds:=BURN_SECONDS
 
 func _init():
 	rules.load("res://galley/cooking.cfg")
@@ -25,13 +28,14 @@ func select_hull(hull:int):
 	capacity=SLOTS[clampi(hull,0,6)]
 
 func data() -> Dictionary:
-	return {"bag":bag,"locker":locker,"grates":grates,"next":next_id}
+	return {"bag":bag,"locker":locker,"grates":grates,"next":next_id,"fuel_seconds":fuel_seconds}
 
 func restore(data_in:Dictionary,legacy:Dictionary):
 	bag=data_in.get("bag",{}).duplicate(true)
 	locker=data_in.get("locker",{}).duplicate(true)
 	if data_in.has("grates"):grates=data_in.grates.duplicate(true)
 	next_id=data_in.get("next",1)
+	fuel_seconds=clampf(data_in.get("fuel_seconds",BURN_SECONDS),0.,BURN_SECONDS)
 	for species in legacy:
 		for i in int(legacy[species]):add(species)
 	revision+=1
@@ -49,7 +53,8 @@ func price(item:Dictionary) -> int:
 	return Catalog.price(item.species)+(PREMIUM if item.cooked else 0) if fish(item) else 0
 
 func fullness(item:Dictionary) -> int:
-	var raw:int=Catalog.price(item.species)*10 if fish(item) else RAW_FULLNESS[item.species]
+	if fish(item):return Catalog.price(item.species)*(15 if item.cooked else 5)
+	var raw:int=RAW_FULLNESS[item.species]
 	return roundi(raw*1.5) if item.cooked else raw
 
 func title(item:Dictionary) -> String:
@@ -92,16 +97,26 @@ func collect(kind:int,output:bool,count:int) -> int:
 func can_cook(slot:Dictionary) -> bool:
 	return not slot.input.is_empty() and slot.output.size()<output_limit and (slot.output.is_empty() or slot.output[0].species==slot.input[0].species)
 
+func refuel() -> bool:
+	if fuel_seconds>BURN_SECONDS*.75+.00001:return false
+	fuel_seconds=minf(BURN_SECONDS,fuel_seconds+BURN_SECONDS*.25)
+	revision+=1
+	return true
+
 func advance(dt:float):
+	var available:=minf(maxf(0.,dt),fuel_seconds)
+	var burn:=0.
+	if available<=0.:return
 	for i in capacity:
 		var slot:Dictionary=grates[i]
-		var remaining:=dt
+		var remaining:=available
 		while remaining>0. and can_cook(slot):
 			var item:Dictionary=slot.input.front()
 			var seconds:=duration(item)
 			var needed:=maxf(0.,seconds-slot.elapsed)
 			if remaining+.00000001<needed:
 				slot.elapsed+=remaining
+				remaining=0.
 				break
 			remaining-=needed
 			slot.elapsed=0.
@@ -109,6 +124,9 @@ func advance(dt:float):
 			item.cooked=true
 			slot.output.append(item)
 			revision+=1
+
+		burn=maxf(burn,available-remaining)
+	fuel_seconds=maxf(0.,fuel_seconds-burn)
 
 func exchange_ship():
 	# All food and its identity travel with the owner when the old hull is sold.

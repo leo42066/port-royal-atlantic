@@ -56,14 +56,16 @@ func run():
 		var rng:=RandomNumberGenerator.new();rng.seed=seed_value
 		var fish={"species":"Mahi-mahi","power":preload("res://fishing/catalog.gd").SPECIES["Mahi-mahi"][5],"random_state":rng.state}
 		game.angling.sim.begin(fish)
-		for i in 7200:
+		var pulling:=false
+		for i in 9000:
 			var away:bool=fish.pattern in ["warning","run"] and fish.get("run_out",false)
-			fish.grip=0 if away else 2
-			var result:String=game.angling.sim.advance(fish,1./60.,fish.tension<(41. if away else 64.),.4)
+			if fish.tension>(57. if away else 71.):pulling=false
+			if fish.tension<(34. if away else 42.):pulling=true
+			var result:String=game.angling.sim.advance(fish,1./60.,pulling,.4)
 			if result!="":
 				if result=="land":count+=1
 				break
-	check(count>=24,"Responsive grip and pull land large fish in %d/32 seeded fights"%count)
+	check(count>=24,"Deliberate pulls and releases land large fish in %d/32 seeded fights"%count)
 	var shop=game.ocean.harbors[5]
 	var french:=false;var role:=false
 	for label in shop.signs:

@@ -118,8 +118,11 @@ func update(dt:float,p:Vector2,clock:float,world,w:float):
 			var lamp:=Lanterns.new()
 			lamp.name="SternLight"
 			model.add_child(lamp)
-			var wick:=Vector3(0,model.deck_height()+.56,model.LENGTH[s.type]*.38)
+			var rise:float=[.96,1.,1.7,3.45,3.8,5.6,4.7][s.type]
+			var wick:=Vector3(0,model.deck_height()+rise,model.LENGTH[s.type]*.43)
 			lamp.candle_fixture(wick)
+			var bow:=Vector3(0,model.deck_height()+.94,-model.LENGTH[s.type]*.36)
+			lamp.candle_fixture(bow)
 			var glint:=MeshInstance3D.new()
 			glint.name="DistantWick"
 			glint.mesh=QuadMesh.new()
@@ -128,6 +131,10 @@ func update(dt:float,p:Vector2,clock:float,world,w:float):
 			glint.extra_cull_margin=3.
 			glint.position=wick
 			lamp.add_child(glint)
+			var bow_glint:=glint.duplicate() as MeshInstance3D
+			bow_glint.name="BowWick"
+			bow_glint.position=bow
+			lamp.add_child(bow_glint)
 		var boat=visuals[i]
 		boat.position=Vector3(point.x,world.wave(point,clock,w),point.y)
 		boat.rotation=Vector3(.018*sin(clock+i),-atan2(forward.x,-forward.y),.034*sin(clock*.71+i))
@@ -135,5 +142,6 @@ func update(dt:float,p:Vector2,clock:float,world,w:float):
 		var sun_height:float=weather.sky(point,clock).sun.y
 		stern.illumination(sun_height,clock)
 		stern.get_node("DistantWick").visible=sun_height<-.055
+		stern.get_node("BowWick").visible=sun_height<-.055
 		var incoming:Vector2=-air+forward*(0. if s.wait>0 else speed)
 		boat.animate(dt,.55,angle_difference(atan2(forward.x,-forward.y),atan2(incoming.x,-incoming.y)),.19 if s.wait>0 else .88,clock)

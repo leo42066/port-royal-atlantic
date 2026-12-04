@@ -3,7 +3,7 @@ extends RefCounted
 const Lantern = preload("res://weather/lanterns.gd")
 const REACH = 2.8
 # Measured on the inboard face of the ketch's starboard aft rail.
-const KETCH_RAIL = Vector3(1.318, 2.15, 5.7)
+const KETCH_RAIL = Vector3(1.5052, 2.15, 5.7)
 const TIMBERS = ["shell","strake","hull","keel","stem","counter","mast","rail","gunwale","bulwark","deck","frame","bulkhead","ceiling","floor","sole","cabin","joinery","thwart","breasthook","coaming","bitt","hatch carling","freight rack","freightrack","stern gallery"]
 var game
 var mounted := {}
@@ -29,7 +29,13 @@ func fit(voyage):
 		lamp.merge({"hull":2,"anchor":KETCH_RAIL,"normal":Vector3.LEFT,"facing":Vector3.LEFT,"inside":false,"wax":gear.wax,"lit":gear.lit},true)
 		gear.lamps.append(lamp)
 		gear.ketch_lantern_received=true
+		gear["wide_ketch_mounts"]=true
 		gear.lit=false
+	if game.vessel.ketch and not gear.get("wide_ketch_mounts",false):
+		for old in gear.lamps:
+			if old.hull==2 and old.has("anchor"):
+				old.anchor.x=game.vessel.ketch.Beam.outward(old.anchor.x)
+		gear["wide_ketch_mounts"]=true
 	for i in gear.lamps.size():
 		var item:Dictionary=gear.lamps[i]
 		if item.hull==game.econ.hull:

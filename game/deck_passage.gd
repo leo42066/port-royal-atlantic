@@ -80,6 +80,8 @@ func fit():
 		var step := plank(stairs)
 		step.scale = Vector3(width,.065,tread_depth+.025)
 		step.position = bottom.lerp(top,(float(i)+.5)/count)-Vector3.UP*.0325
+		if game.vessel.ketch:
+			game.stow.surface_block(game.stow.HOLD_OFFSET+step.position-game.interior.position,step.scale)
 	for side in [-1.,1.]:
 		var stringer := plank(stairs)
 		var offset := Vector3(side*(width*.5-.04),-.10,0)

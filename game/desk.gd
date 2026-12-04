@@ -51,9 +51,6 @@ func display(type:String,port:int,e,a):
 			for g in e.stocks[port]:
 				if e.need(port,g)>0:line("%s    ·    %d wanted    ·    %d silver for the next package"%[str(g).capitalize(),e.need(port,g),e.price(port,g,false)])
 		else:merchandise(port,e,a)
-	elif type=="shop":
-		control(list,"Drinking water    ·    2 drinks    ·    1 silver","water",0)
-		control(list,"Ship’s biscuit    ·    1 ration    ·    2 silver","food",0);merchandise(port,e,a)
 	elif type=="yard":
 		if e.commission.is_empty():line("Trade-in value    %d silver"%floori(float(e.Fleet.PRICES[e.hull])*.6))
 		if port in [0,1,2,6,11,12,13,14,15] and e.tier()==3:control(list,"Return naval escort and recover your ship" if e.hull==6 else "Accept naval escort assignment    ·    64 slots","service",0)

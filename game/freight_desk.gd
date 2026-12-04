@@ -1,8 +1,15 @@
 extends "res://desk.gd"
 const Marks=preload("res://package_marks.gd")
+const Market=preload("res://provisions.gd")
+var selling:=false
+var quantities:={}
+var footer:HBoxContainer
+var bill:Label
+var check:Button
 var confirm_offer:=-1
 
 func display(type:String,port:int,e,a):
+	if is_instance_valid(footer):layout.remove_child(footer);footer.queue_free();footer=null;bill=null;check=null
 	super.display(type,port,e,a)
 	var office:bool=type=="clerk" and clerk_tab=="Freight"
 	portrait.visible=not office and type!="manifest"
@@ -10,7 +17,7 @@ func display(type:String,port:int,e,a):
 	frame.offset_right=-frame.offset_left
 	frame.offset_top=-324 if office else -271
 	frame.offset_bottom=-frame.offset_top
-	balance.text="%d silver · %d packages aboard" % [e.money,e.aboard()]
+	balance.text="%s silver · %d packages aboard" % [Market.silver(roundi(e.money*2.)),e.aboard()]
 	if office:
 		clear(list)
 		for index in e.board.size():
@@ -40,25 +47,52 @@ func display(type:String,port:int,e,a):
 				b.tooltip_text="%d crates, %d barrels · %d lb each · %d silver per package"%[marks.crates,marks.barrels,o.lb,o.rate+o.bonus]
 		if e.board.is_empty(): line("All freight on this board has been booked.")
 	elif type=="shop":
-		var b:Button=control(list,"Fishing pole    ·    12 silver","gear","pole",not e.gear.pole and e.money>=12)
-		list.move_child(b,2)
-		b=control(list,"Bait    ·    4 pieces    ·    2 silver","gear","bait",e.money>=2)
-		list.move_child(b,3)
-		b=control(list,"Spare candle    ·    1 silver","gear","candles",e.money>=1)
-		list.move_child(b,4)
-		b=control(list,"Ship lantern with candle    ·    %d silver"%e.LANTERN_PRICE,"gear","lantern",e.money>=e.LANTERN_PRICE)
-		list.move_child(b,5)
-		for kind in e.pantry.MARKETS:
-			control(list,"Raw %s   ·   %d silver"%[kind.to_lower(),e.pantry.MARKETS[kind]],"raw_food",kind,e.money>=e.pantry.MARKETS[kind])
-		var stacks:Dictionary={}
-		for item in e.pantry.bag.values():
-			if not e.pantry.fish(item):continue
-			var title:String=e.pantry.title(item)
-			if not stacks.has(title):stacks[title]=[item,0]
-			stacks[title][1]+=1
-		for title in stacks:
-			var item:Dictionary=stacks[title][0]
-			control(list,"Sell %s   ·   %d available   ·   %d silver each"%[title,stacks[title][1],e.pantry.price(item)],"sell_fish",item.id)
+		clear(list)
+		control(tabs,"Buy","market_tab",false,selling)
+		control(tabs,"Sell","market_tab",true,not selling)
+		portrait.hide()
+		var supply_rows:Dictionary=Market.rows(e,selling,port)
+		quantities.clear()
+		for key in supply_rows:
+			var row:Dictionary=supply_rows[key]
+			var bar:=HBoxContainer.new()
+			list.add_child(bar)
+			var icon:=TextureRect.new()
+			var name_key:String={"food":"ration","candles":"candle"}.get(key,key)
+			var fallback:String={"water":"thirst","food":"hunger","candles":"candle","bait":"bait","lantern":"lantern","chest":"chest","charcoal":"charcoal","cask":"cask"}.get(key,"fish" if selling else "gear")
+			var item:Dictionary=e.pantry.bag[row.ids[0]] if selling else {"species":key,"cooked":false} if e.pantry.MARKETS.has(key) else {}
+			var inventory=get_parent().inventory
+			inventory.book=e
+			icon.texture=inventory.art_for(name_key,{"item":item,"icon":fallback})
+			icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+			icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			icon.custom_minimum_size=Vector2(32,32)
+			bar.add_child(icon)
+			var label:Label=ui.label(bar,row.title,15)
+			label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			ui.label(bar,Market.silver(row.half)+" silver each",14)
+			if selling or row.has("good"):ui.label(bar,"%d %s"%[row.limit,"held" if selling else "in stock"],14)
+			var count:=SpinBox.new()
+			count.min_value=0
+			count.max_value=row.limit
+			count.update_on_text_changed=true
+			count.custom_minimum_size.x=108
+			bar.add_child(count)
+			var subtotal:Label=ui.label(bar,"0 silver",14,ui.GOLD)
+			subtotal.custom_minimum_size.x=89
+			quantities[key]=count
+			count.value_changed.connect(func(value):
+				subtotal.text=Market.silver(Market.line_price(e,port,row,roundi(value)))+" silver"
+				refresh_bill(e,port,supply_rows))
+		if selling and supply_rows.is_empty():line("No fish in your bag.")
+		footer=HBoxContainer.new()
+		layout.add_child(footer)
+		layout.move_child(footer,layout.get_child_count()-2)
+		bill=ui.label(footer,"",15,ui.GOLD)
+		bill.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		check=control(footer,"Confirm","checkout",0)
+		control(footer,"Clear","market_clear",0)
+		refresh_bill(e,port,supply_rows)
 	elif type=="manifest":
 		clear(list)
 		if e.lots.is_empty():line("No freight booked.")
@@ -85,3 +119,20 @@ func merchandise(port,e,a):
 		if e.stocks[port][good]<=0:continue
 		var cost:int=e.price(port,good,true)
 		control(list,"%s · %d in stock · %d silver / %s"%[str(good).capitalize(),e.stocks[port][good],cost,str(a.goods[good][0]).to_lower()],"buy",good,e.money>=cost)
+
+
+func basket()->Dictionary:
+	var result:={}
+	for key in quantities:
+		if quantities[key].value>0:result[key]=roundi(quantities[key].value)
+	return result
+
+func refresh_bill(e,port:int,stock:Dictionary):
+	if not is_instance_valid(bill):return
+	var total:=0
+	var selected:=basket()
+	for key in selected:total+=Market.line_price(e,port,stock[key],selected[key])
+	var funds:=roundi(e.money*2.)
+	var after:=funds+(total if selling else -total)
+	bill.text="Total %s silver   ·   Balance after %s"%[Market.silver(total),Market.silver(after) if after>=0 else "insufficient funds"]
+	check.disabled=selected.is_empty() or after<0

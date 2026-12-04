@@ -71,10 +71,6 @@ func input(e:InputEvent) -> bool:
 	if e.is_action_pressed(keys.EQUIP):
 		toggle();return true
 	if not equipped:return false
-	if game.econ.rod.get("phase","")=="fight" and (e.is_action_pressed(keys.EASE) or e.is_action_pressed(keys.FIRM)):
-		var r:Dictionary=game.econ.rod
-		r.grip=clampi(int(r.get("grip",1))+(1 if e.is_action_pressed(keys.FIRM) else -1),0,2)
-		return true
 	if e.is_action_pressed(keys.CANCEL):
 		suppress_zoom=e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_RIGHT
 		put_away();game.ui.message("Line brought in. Pole put away.");return true
@@ -232,7 +228,7 @@ func draw(t:float):
 		var n:float=r.tension
 		strain_bar.value=n;distance_bar.value=r.progress
 		strain_label.text="Line tension   %d%%   ·   %s"%[floori(n),sim.band(n)]
-		distance_label.text="%d%% in   ·   %s grip   ·   %s"%[floori(r.progress),["Loose","Normal","Firm"][int(r.get("grip",1))],str(r.get("cue",""))]
+		distance_label.text="Retrieval   %d%%"%floori(r.progress)
 		strain_style.bg_color=Color("#91b39f") if n>=sim.low and n<sim.high else Color("#d69372") if n>=sim.critical else Color("#d2bc85")
 
 func hint() -> String:
@@ -240,7 +236,7 @@ func hint() -> String:
 	var cancel:String=keys.label(keys.CANCEL)
 	match game.econ.rod.get("phase",""):
 		"waiting":return "Line out   ·   %s cancel"%cancel
-		"fight":return "Hold %s to pull   ·   Release to ease   ·   %s / %s grip"%[keys.label(keys.PULL),keys.label(keys.EASE),keys.label(keys.FIRM)]
+		"fight":return "Hold %s to pull   ·   Release to ease"%keys.label(keys.PULL)
 		"landing":return "Landing fish"
 		"cast":return "Casting"
 	return "%s cast   ·   %s put away"%[keys.label(keys.PULL),cancel]

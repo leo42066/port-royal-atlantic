@@ -8,7 +8,6 @@ const MASTHEAD=Vector3(0,9.79,-1.28)
 var traveller:=Node3D.new()
 var gaff:Node3D
 var tiller:Node3D
-var compass:Node3D
 var blocks:Array[Node3D]=[]
 var cords:Array[MeshInstance3D]=[]
 var fabrics:Array[ShaderMaterial]=[]
@@ -28,7 +27,7 @@ func build():
 	boom.reparent(traveller,false)
 	gaff.reparent(traveller,false)
 	tiller=hull.find_child("SteeringGear",true,false)
-	compass=hull.find_child("CompassCard",true,false)
+	preload("res://open_companionway.gd").remove_compass(hull)
 	for direction in [-1.,1.]:
 		var leaf:MeshInstance3D=hull.find_child("PortHatchLeaf" if direction<0. else "StarboardHatchLeaf",true,false)
 		var hinge:=Node3D.new()
@@ -117,12 +116,10 @@ func animate(dt:float,trim:float,wind:float,hoist:float,seconds:float,helm:float
 	hatch_angle=move_toward(hatch_angle,hatch_target,dt*2.22)
 	hatch_hinges[0].rotation.z=hatch_angle
 	hatch_hinges[1].rotation.z=-hatch_angle
-	compass.rotation.y=-get_parent().rotation.y
 
 const STATION_Z=[-5.18,-4.9,-4.2,-3.2,-2.1,-.8,.5,1.8,3.1,4.3,5.12]
 const HALF_BEAM=[.025,.19,.64,1.095,1.41,1.602,1.65,1.617,1.50,1.32,1.10]
 const WINDLASS=Rect2(-.89,-3.30,1.78,.59)
-const BINNACLE=Rect2(.26,3.30,.66,.66)
 func deck_step(start:Vector2,delta:Vector2,freight:Node3D)->Vector2:
 	var point=start
 	for axis in [Vector2(delta.x,0),Vector2(0,delta.y)]:
@@ -133,7 +130,7 @@ func deck_step(start:Vector2,delta:Vector2,freight:Node3D)->Vector2:
 				var w=lerpf(HALF_BEAM[i-1],HALF_BEAM[i],inverse_lerp(STATION_Z[i-1],STATION_Z[i],q.y))-.21
 				q.x=clampf(q.x,-w,w)
 				break
-		if q.distance_to(Vector2(0,-1.28))<.31 or WINDLASS.has_point(q) or BINNACLE.has_point(q):continue
+		if q.distance_to(Vector2(0,-1.28))<.31 or WINDLASS.has_point(q):continue
 		var blocked=false
 		for package in freight.get_children():
 			var d=q-Vector2(package.position.x,package.position.z)

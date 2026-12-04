@@ -2,9 +2,7 @@ extends RefCounted
 const EQUIP=&"angling_equip"
 const PULL=&"angling_pull"
 const CANCEL=&"angling_cancel"
-const EASE=&"angling_ease_grip"
-const FIRM=&"angling_firm_grip"
-const TITLES={EQUIP:"Equip / put away",PULL:"Cast / pull",CANCEL:"Cancel fishing",EASE:"Ease line grip",FIRM:"Firm line grip"}
+const TITLES={EQUIP:"Equip / put away",PULL:"Cast / pull",CANCEL:"Cancel fishing"}
 const PATH="user://fishing-controls.cfg"
 var pending:StringName=&""
 var rows:Dictionary={}
@@ -21,8 +19,8 @@ func setup(owner_game):
 	var cfg:=ConfigFile.new();cfg.load(PATH)
 	for action in TITLES:
 		if not InputMap.has_action(action):InputMap.add_action(action)
-		var mouse:bool=action in [PULL,CANCEL]
-		var code:int={EQUIP:KEY_B,PULL:MOUSE_BUTTON_LEFT,CANCEL:MOUSE_BUTTON_RIGHT,EASE:KEY_BRACKETLEFT,FIRM:KEY_BRACKETRIGHT}[action]
+		var mouse:bool=action!=EQUIP
+		var code:int=KEY_B if action==EQUIP else MOUSE_BUTTON_LEFT if action==PULL else MOUSE_BUTTON_RIGHT
 		mouse=cfg.get_value(action,"mouse",mouse);code=cfg.get_value(action,"code",code)
 		InputMap.action_erase_events(action);InputMap.action_add_event(action,make_event(code,mouse))
 

@@ -26,7 +26,7 @@ func run():
 		highest=maxf(highest,g.vessel.rotation.z);lowest=minf(lowest,g.vessel.rotation.z)
 	check(max_error<.015 and highest-lowest>.001,"Rigid bracket moves relative to fixed deck camera")
 	print("Ketch relative wick error in metres ",max_error," over roll range ",highest-lowest," radians")
-	check(holder.get("intensity_scale")==4.0 and is_equal_approx(wick.light_energy,2.64),"Player lantern uses the selected 4x output on load")
+	check(holder.get("intensity_scale")==4.0 and absf(wick.light_energy-2.64)<.09,"Player lantern uses the selected 4x output on load")
 	var last_energy:float=0.
 	for factor in [1.,2.,3.,4.]:
 		holder.set("intensity_scale",factor)

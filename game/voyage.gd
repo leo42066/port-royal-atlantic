@@ -26,6 +26,7 @@ var vessel
 var passage = preload("res://deck_passage.gd").new()
 var stow=preload("res://stowage.gd").new()
 var angling=preload("res://fishing/angler.gd").new()
+var supply_chest=preload("res://ships_chest.gd").new()
 var galley=preload("res://galley/station.gd").new()
 var sea_work=preload("res://deck_life.gd").new()
 var p:=Vector2.ZERO
@@ -74,6 +75,7 @@ var chart_note:Label
 var chart_info:Label
 var chart_selector:OptionButton
 var closest=0
+var lookout=preload("res://lookout.gd").new()
 var station=""
 var collision_timer=0.
 var push_off_velocity := Vector2.ZERO
@@ -98,12 +100,18 @@ func _ready():
 	add_child(ui);ui.setup();ui.command.connect(menu_cmd)
 	add_child(angling);angling.setup(self)
 	add_child(galley);galley.setup(self)
+	supply_chest.setup(self)
 	add_child(desk);desk.setup(ui);desk.action.connect(desk_cmd)
 	ui.root.add_child(journal_shade)
 	journal_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	journal_shade.color=Color("#071b1882");journal_shade.mouse_filter=Control.MOUSE_FILTER_STOP;journal_shade.hide()
 	inventory.setup(ui)
 	inventory.closed.connect(close_inventory)
+	inventory.carry_supply.connect(func(id):
+		if stow.unpack_supply(id):
+			resume()
+			write_save()
+		else:inventory.refresh(econ,"Free your hands and leave the helm before handling supplies."))
 	inventory.mount_lantern.connect(func(index):
 		if mount_lamps.begin(index):
 			resume()
@@ -172,6 +180,7 @@ func build_ship():
 	ocean.water_mat.set_shader_parameter("hull_widths",widths)
 	ocean.water_mat.set_shader_parameter("hull_length",stow.length)
 	passage.fit()
+	lookout.fit(self)
 	if econ.check_old_layout or econ.transit_count()>0:
 		stow.land_old_freight(tied or ashore or p.distance_to(atlas.ports[last_port].p)<18.)
 	econ.pantry.select_hull(econ.hull)
@@ -308,6 +317,7 @@ func resume():
 	journal_shade.hide()
 	preferences.hide()
 	galley.hide_menu()
+	supply_chest.hide()
 	inventory.hide()
 	page="";charts=false;desk.frame.hide();ui.map_panel.hide();ui.play();Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 func menu_cmd(cmd:String):
@@ -413,6 +423,7 @@ func write_save()->bool:
 	stow.snapshot()
 	var c=ConfigFile.new();c.set_value("meta","version",3);c.set_value("meta","wind_model",3)
 	for k in SAVE_FIELDS:c.set_value("ship",k,get(k))
+	c.set_value("ship","lookout",[lookout.chosen,lookout.progress])
 	c.set_value("ship","hatch_open",passage.hatch_open)
 	c.set_value("ship","walk_passage",passage.route)
 	c.set_value("ship","walk_progress",passage.progress)
@@ -465,7 +476,14 @@ func read_save()->bool:
 		update_weather(0.)
 		if econ.check_old_layout and not inspecting and not FileAccess.file_exists("user://atlantic-before-0.4.23.cfg"):
 			DirAccess.copy_absolute(ProjectSettings.globalize_path(path),ProjectSettings.globalize_path("user://atlantic-before-0.4.23.cfg"))
-		var old=deck;build_ship();deck=old;angling.saved_equipment()
+		var old=deck;build_ship();deck=old
+		station=""
+		var saved_lookout:Array=c.get_value("ship","lookout",[-1,0.])
+		if not ashore and not below and not helm and int(saved_lookout[0])>=0 and int(saved_lookout[0])<lookout.ways.size():
+			lookout.chosen=int(saved_lookout[0])
+			lookout.progress=clampf(saved_lookout[1],0.,1.)
+			station="lookout"
+		angling.saved_equipment()
 		passage.restore(c)
 		if vessel.ocean_rig:vessel.ocean_rig.in_cabin=not (helm or below or ashore) and deck.y>=5.*vessel.ocean_rig.scale.z and c.get_value("ship","aft_cabin",false)
 		if vessel.merchant:vessel.merchant.in_cabin=not (helm or below or ashore) and deck.y>=5. and c.get_value("ship","merchant_cabin",false)
@@ -524,7 +542,7 @@ func migrate_world():
 		ship.s=clampf(ship.s/maxf(1,total),0,1)*atlas.length_between(ship.a,ship.b)
 func open_desk(type:String):
 	if tied:econ.remember(last_port,clock)
-	desk.confirm_offer=-1;econ.now=clock
+	desk.selling=false;desk.confirm_offer=-1;econ.now=clock
 	journal_page=type;page="desk";Input.mouse_mode=Input.MOUSE_MODE_VISIBLE;ui.hud.hide();desk.display(type,last_port,econ,atlas)
 func desk_cmd(cmd:String,val:Variant):
 	var msg=""
@@ -533,6 +551,10 @@ func desk_cmd(cmd:String,val:Variant):
 		"tab":desk.clerk_tab=val
 		"review_offer":desk.confirm_offer=int(val)
 		"cancel_offer":desk.confirm_offer=-1
+		"market_tab":desk.selling=bool(val)
+		"market_clear":pass
+		"checkout":
+			if journal_page=="shop":msg=desk.Market.checkout(econ,last_port,desk.selling,desk.basket())
 		"gear":msg=econ.trade_gear(val)
 		"sell_fish":msg=econ.food_action(val,"sell",false,journal_page=="shop")
 		"raw_food":
@@ -570,6 +592,10 @@ func _input(e:InputEvent):
 	if not is_instance_valid(ui.status):return
 	if mount_lamps.game and mount_lamps.input(e):
 		get_viewport().set_input_as_handled();return
+	if active and page=="" and econ.carry_id!="" and e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+		stow.hand_distance=clampf(stow.hand_distance+(.10 if e.button_index==MOUSE_BUTTON_WHEEL_UP else -.10),.72,2.45)
+		get_viewport().set_input_as_handled()
+		return
 	if angling.input(e):
 		get_viewport().set_input_as_handled();return
 	if e is InputEventKey and e.pressed and not e.echo:
@@ -582,7 +608,7 @@ func _input(e:InputEvent):
 		if k==KEY_ESCAPE:
 			if page == "inventory":close_inventory()
 			elif page=="fish_keys":menu("settings")
-			elif page in ["desk","chart","pause","grill"]:resume()
+			elif page in ["desk","chart","pause","grill","chest"]:resume()
 			elif page=="" and active:menu("pause")
 			else:menu("pause" if active else "start")
 			get_viewport().set_input_as_handled();return
@@ -606,7 +632,15 @@ func _input(e:InputEvent):
 		if sea_work.candle_input(k):
 			get_viewport().set_input_as_handled();return
 		if passage.route!=passage.FREE and k in [KEY_F,KEY_E,KEY_V,KEY_G,KEY_X]:return
+		if station=="lookout" and k in [KEY_F,KEY_E,KEY_V,KEY_G,KEY_X]:return
+		if k==KEY_F and active and lookout.board():return
 		if k==KEY_F and active:
+			var supply:Dictionary=stow.pick_target() if econ.carry_id=="" else {}
+			if supply.has("equipment"):
+				if supply.equipment=="chest":supply_chest.open(supply)
+				elif supply.equipment=="cask":ui.message(stow.Supplies.drink(econ,supply));write_save()
+				else:stow.pack_supply(supply);ui.message("Returned to your bag.");write_save()
+				return
 			var salvage:Dictionary=stow.salvage_target()
 			if not salvage.is_empty():
 				ui.message(econ.open_drift_cask(salvage));stow.sync();dirty_loads=true;write_save();return
@@ -615,6 +649,7 @@ func _input(e:InputEvent):
 		if k==KEY_T and econ.carry_id!="" and econ.packages[econ.carry_id].kind=="Barrel":
 			var item:Dictionary=econ.packages[econ.carry_id]
 			item["tipped"]=not item.get("tipped",false)
+			item["roll"]=PI*.5 if item.tipped else 0.
 			return
 		match k:
 			KEY_M:chart()
@@ -831,7 +866,7 @@ func _physics_process(dt:float):
 	stow.step(dt)
 	sea_work.step(dt)
 	angling.step(dt)
-	if econ.carry_id!="":econ.cargo_turn=wrapf(econ.cargo_turn+dt*(key(KEY_R)-key(KEY_Q))*2.3,-PI,PI)
+	if econ.carry_id!="":stow.turn_held(dt,key(KEY_R)-key(KEY_Q),key(KEY_SHIFT)>0.,key(KEY_CTRL)>0.)
 	save_t+=dt;collision_timer=maxf(0,collision_timer-dt)
 	if save_t>=35:save_t=0;write_save()
 	if page=="" and not helm and station=="":
@@ -841,6 +876,7 @@ func _physics_process(dt:float):
 		walk(dt)
 		if old_route==passage.FREE and passage.route==passage.FREE and not ashore and (stow.blocks_walk(old_below if below else old_deck,below_at if below else deck,below) or (not below and galley.blocks_walk(old_deck,deck))):
 			deck=old_deck;below_at=old_below
+	if page=="" and station=="lookout":lookout.move(dt,key(KEY_W)-key(KEY_S))
 	if helm or station=="halyard":sail=clampf(sail+(key(KEY_W)-key(KEY_S))*dt*(.43 if econ.coastal else .33),0.,1.)
 	if helm or station=="sheet":trim=clampf(trim+(key(KEY_R)-key(KEY_Q))*dt*.43,0.,1.)
 	update_weather(dt)
@@ -959,6 +995,9 @@ func _process(dt:float):
 	eye.cull_mask=3 if active and below and passage.route==passage.FREE else 7 if interior.visible else 5
 	if not active:
 		var c=atlas.at(0,Vector2(31,24));var aim=atlas.at(0,Vector2(-29,-7));eye.position=Vector3(c.x,6.,c.y);eye.look_at(Vector3(aim.x,4.0,aim.y))
+	elif station=="lookout" and lookout.chosen>=0:
+		eye.position=lookout.eye()
+		eye.global_basis=vessel.global_basis*Basis(Vector3.UP,-yaw)*Basis(Vector3.RIGHT,pitch)
 	elif passage.route!=passage.FREE:
 		eye.position=passage.eye_position()
 		var frame:float=atlas.ports[last_port].angle if ashore else heading
@@ -978,6 +1017,7 @@ func _process(dt:float):
 	# Keep horizon stabilization when the player selects reduced camera roll.
 	if active and roll and not ashore and passage.route!=passage.GANGWAY:
 		eye.global_basis=vessel.global_basis*Basis(Vector3.UP,-yaw)*Basis(Vector3.RIGHT,pitch)
+	stow.draw_cargo()
 	if page in ["","grill"] or not active:
 		traffic_t+=dt
 		if traffic_t>.09:traffic.update(traffic_t if active else 0.,view,t,ocean,storm);traffic_t=0.
@@ -1014,9 +1054,9 @@ func hud():
 	elif gust_front>.30:weather_name="SQUALL WINDS"
 	elif ocean.bank_strength>.35:weather_name="SQUALL ON THE HORIZON"
 	# January 1, 1691 was Monday, matching the existing voyage bells' epoch.
-	var date:=Time.get_date_dict_from_unix_time(floori((weather.world.utc(clock)-2440587.5)*86400.+longitude_seconds()))
+	var date:=Time.get_datetime_dict_from_unix_time(floori((weather.world.utc(clock)-2440587.5)*86400.+longitude_seconds()))
 	var months:=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
-	ui.status.text="%s   •   %s   •   %d %s %d"%[str(location).to_upper(),weather_name,date.day,months[date.month-1],date.year]
+	ui.status.text="%s   •   %s   •   %d %s   ·   %02d:%02d"%[str(location).to_upper(),weather_name,date.day,months[date.month-1],date.hour,date.minute]
 	var tgt=atlas.ports[dest].p if route_points.size()<2 else route_points[mini(cursor,route_points.size()-1)]
 	var diff:Vector2=tgt-p
 	ui.objective.text=("Alongside  ·  "+str(atlas.ports[last_port].name)) if tied else ("%s   ·   steer %03d° to chart waypoint"%[atlas.ports[dest].name,posmod(roundi(rad_to_deg(atan2(diff.x,-diff.y))),360)] if not anchored else "At anchor")
@@ -1056,6 +1096,10 @@ func hud():
 	var context:String=sea_work.prompt()
 	if galley.target():context="Charcoal grill · F cook"
 	if not stow.salvage_target().is_empty(): context="Recovered cask · F open · G handle"
+	if station=="lookout":
+		ui.prompt.text="Mast lookout · Look around · S climb down" if lookout.progress>=1. else "Ratlines · W climb up · S climb down"
+		return
+	if lookout.nearby()>=0:context="Ratlines · F take hold · W climb"
 	if passage.route!=passage.FREE:
 		ui.prompt.text="Walk across the gangplank" if passage.route==passage.GANGWAY else "Cargo steps · WASD walk"
 		return
@@ -1064,7 +1108,7 @@ func hud():
 	if context!="":ui.prompt.text=context
 	elif econ.carry_id!="":
 		var box:Dictionary=econ.packages[econ.carry_id]
-		ui.prompt.text="%s · %d lb · G set down · Q/R rotate%s"%[box.kind,box.lb," · T turn on side" if box.kind=="Barrel" else ""]
+		ui.prompt.text="%s · %d lb · G release · Wheel reach · Q/R turn · Shift pitch · Ctrl roll%s"%[box.kind,box.lb," · T turn on side" if box.kind=="Barrel" else ""]
 		if ashore and tied and foot.distance_to(passage.pier_end)<2.:ui.prompt.text+=" · Walk aboard"
 		elif ashore and foot.distance_to(atlas.service_at(last_port,"receiving"))<5.:ui.prompt.text="Receiving A · G hand over package"
 		elif passage.near_hatch():ui.prompt.text+=" · V close hatch" if passage.hatch_open else " · V open hatch"
@@ -1072,6 +1116,9 @@ func hud():
 		var nearby:Dictionary=stow.pick_target()
 		if not nearby.is_empty():
 			var lot=econ.job(nearby.lot)
+			if nearby.has("equipment"):
+				ui.prompt.text=stow.Supplies.supply_name(nearby)+(" · F open" if nearby.equipment=="chest" else " · F drink" if nearby.equipment=="cask" else " · F return to bag")+" · G carry"
+				return
 			ui.prompt.text="%s · %s · %d lb · G pick up"%[lot.good.capitalize(),nearby.kind,nearby.lb]
 		elif passage.near_hatch():ui.prompt.text=("Cargo hatch open · Walk the steps · V or click door to close" if passage.hatch_open else "Cargo hatch · V or click door to open")
 		elif tied and not below and not ashore:ui.prompt.text="Walk the gangplank to go ashore  ·  E at the tiller to steer"

@@ -6,6 +6,7 @@ var frame:=PanelContainer.new()
 var supplies:=OptionButton.new()
 var cards:=GridContainer.new()
 var slots:Array=[]
+var fuel_button:=Button.new()
 var note:Label
 var seen_revision:=-1
 var selected:=""
@@ -24,6 +25,12 @@ func setup(owner_game):
 	var row:=HBoxContainer.new();col.add_child(row)
 	game.ui.label(row,"From your bag",15,game.ui.SOFT);supplies.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(supplies)
 	supplies.item_selected.connect(func(index):selected=str(supplies.get_item_metadata(index));update_menu())
+	col.add_child(fuel_button)
+	fuel_button.pressed.connect(func():
+		if game.page=="grill" and game.econ.gear.charcoal>0 and game.econ.pantry.refuel():
+			game.econ.gear.charcoal-=1
+			game.write_save()
+			update_menu())
 	col.add_child(cards);cards.add_theme_constant_override("h_separation",12)
 	note=game.ui.label(col,"",14,game.ui.GOLD)
 	var close:Button=game.ui.button(col,"Return to deck   [Esc]","");close.pressed.connect(game.resume)
@@ -95,6 +102,8 @@ func transfer(i:int,action:String):
 func update_menu():
 	if not frame.visible:return
 	var p=game.econ.pantry
+	fuel_button.text="Charcoal %d%%   ·   Add a measure (+25%%)   ·   %d in bag"%[ceili(100.*p.fuel_seconds/p.BURN_SECONDS),game.econ.gear.charcoal]
+	fuel_button.disabled=game.econ.gear.charcoal<=0 or p.fuel_seconds>p.BURN_SECONDS*.75+.00001
 	if seen_revision!=p.revision:
 		seen_revision=p.revision
 		var counts:Dictionary={}
@@ -117,7 +126,7 @@ func update_menu():
 		var blocked:bool=waiting and not p.can_cook(slot)
 		var item:Dictionary=slot.input.front() if waiting else {}
 		var seconds:float=p.duration(item) if waiting else 0.
-		widgets.title.text="Grate %d   ·   "%(i+1)+("Collect output to resume" if blocked else "%ds remaining"%ceili(seconds-slot.elapsed) if waiting else "Ready")
+		widgets.title.text="Grate %d   ·   "%(i+1)+("Collect output to resume" if blocked else "Add charcoal to resume" if waiting and p.fuel_seconds<=0. else "%ds remaining"%ceili(seconds-slot.elapsed) if waiting else "Ready")
 		widgets.input.text="Raw   ·   %s × %d"%[item.species,slot.input.size()] if waiting else "Raw   ·   Empty"
 		widgets.output.text="Cooked   ·   %s × %d/%d"%[slot.output[0].species,slot.output.size(),p.output_limit] if not slot.output.is_empty() else "Cooked   ·   Empty"
 		widgets.bar.value=100.*slot.elapsed/seconds if waiting else 0.

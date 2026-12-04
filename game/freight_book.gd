@@ -6,7 +6,7 @@ const WHARF_BOARD_LIFE = 2700.0
 var offers_by_port := {}
 var packages: Dictionary = {}
 const LANTERN_PRICE = 6
-const INITIAL_GEAR = {"lamps":[], "ketch_lantern_received":false, "pole":false, "bait":0, "candles":0, "wax":100.0, "lit":false, "pole_out":false}
+const INITIAL_GEAR = {"charcoal":0,"lamps":[], "ketch_lantern_received":false, "pole":false, "bait":0, "candles":0, "wax":100.0, "lit":false, "pole_out":false}
 var gear:Dictionary = INITIAL_GEAR.duplicate(true)
 var drift := {}
 var next_drift := 0.0
@@ -170,8 +170,8 @@ func move_piece(box: Dictionary, location: String):
 	box.where=location
 	if location=="hand":
 		carry_id=box.uid
-		chosen=box.lot
-	recount(job(box.lot))
+		if not box.has("equipment"):chosen=box.lot
+	if not box.has("equipment"):recount(job(box.lot))
 
 func retire_if_complete(lot: Dictionary):
 	if lot.done+lot.get("lost",0)<lot.qty: return
@@ -180,6 +180,9 @@ func retire_if_complete(lot: Dictionary):
 	lots.erase(lot)
 
 func lose_piece(box: Dictionary):
+	if box.has("equipment"):
+		packages.erase(box.uid)
+		return
 	var lot: Dictionary = job(box.lot)
 	move_piece(box,"lost")
 	retire_if_complete(lot)
@@ -244,6 +247,7 @@ func new_lantern()->Dictionary:
 
 func pack_lanterns():
 	for lamp in gear.lamps:
+		if lamp.has("chest"):continue
 		lamp.hull=-1
 		lamp.lit=false
 

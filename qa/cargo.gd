@@ -66,7 +66,7 @@ func run():
 	g.deck=g.passage.upper+Vector2.DOWN*.12;tap(KEY_V);g._process(.7)
 	check(walk_across(g.passage.STAIRS,false),"open hatch once and carry first package down steps")
 	g.below_at=Vector2(.10,-.38);g.yaw=.19;g.pitch=-.73;g._process(.016)
-	var intended:Vector3=g.interior.to_local(g.eye.to_global(Vector3(.26,-.28,-1.16)))
+	var intended:Vector3=g.interior.to_local(g.eye.to_global(Vector3.FORWARD*g.stow.hand_distance))
 	tap(KEY_G)
 	check(g.econ.carry_id=="" and g.econ.packages[uid].where=="hold" and lot.aboard==1,"carried package released inside hold via hatch")
 	if not g.stow.bodies.has(uid):print("drop failed: ",g.ui.toast.text);quit(1);return
@@ -87,15 +87,15 @@ func run():
 	# clearance to fall and then with actual contact between the two bodies.
 	var dim:Vector3=g.stow.size_of(g.econ.packages[uid2])
 	var former=g.stow.visuals[uid].position
-	var intended2:Vector3=g.interior.to_local(g.eye.to_global(Vector3(.26,-.28,-1.16)))
+	var intended2:Vector3=g.interior.to_local(g.eye.to_global(Vector3.FORWARD*g.stow.hand_distance))
 	g.below_at+=Vector2(former.x-intended2.x,former.z-intended2.z)
 	g._process(.016)
 	g.pitch=-1.24;g._process(.016)
-	var intersecting:Vector3=g.interior.to_local(g.eye.to_global(Vector3(.26,-.28,-1.16)))
+	var intersecting:Vector3=g.interior.to_local(g.eye.to_global(Vector3.FORWARD*g.stow.hand_distance))
 	g.below_at+=Vector2(former.x-intersecting.x,former.z-intersecting.z);g._process(.016);tap(KEY_G)
 	check(g.econ.carry_id==uid2 and lot.aboard==1,"occupied space refuses release without teleporting or auto-stacking")
 	g.pitch=-.23;g._process(.016)
-	var above:Vector3=g.interior.to_local(g.eye.to_global(Vector3(.26,-.28,-1.16)))
+	var above:Vector3=g.interior.to_local(g.eye.to_global(Vector3.FORWARD*g.stow.hand_distance))
 	g.below_at+=Vector2(former.x-above.x,former.z-above.z)
 	g._process(.016);tap(KEY_G)
 	check(g.econ.carry_id=="" and lot.aboard==2,"player can release the second package above the first")

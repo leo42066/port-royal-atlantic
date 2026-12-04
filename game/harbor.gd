@@ -313,10 +313,21 @@ func build(port:Dictionary,idx:int,canopy:Mesh):
 	if id!=1:
 		preload("res://art/field/flora.gd").town(self,plan.trees+garden_trees)
 	if id>1:preload("res://art/field/flora.gd").yards(self)
+	# Work the wharf in pairs on either side of Receiving. Keep the crossing
+	# from the warehouse to the pier free throughout each walker's route.
+	var receiving_z:=float(plan.services.receiving[1])
 	for i in 6:
-		var where=Vector3(-L-6.8+(i%2)*1.23,1.44,-40+i*13.)
+		var sign_z:float=-1. if i<3 else 1.
+		var near_z:=clampf(receiving_z+sign_z*6.,-46.,46.)
+		var far_z:=clampf(near_z+sign_z*(15.+(i%3)*3.),-48.,48.)
+		if absf(far_z-near_z)<5.:
+			near_z=clampf(receiving_z-sign_z*7.,-46.,46.)
+			far_z=clampf(near_z-sign_z*(16.+i),-48.,48.)
+		var where:=Vector3(-L-5.0-float(i%3)*1.35,1.44,(near_z+far_z)*.5)
 		var worker:String=CAST[(i+idx)%4]
 		var walker=actor(worker,"carry" if worker=="porter" else "walk",where,0.,.3+i*1.47+idx*.4)
+		walker.travel_span=absf(far_z-near_z)
+		walker.dwell=5.+(i%3)*3.
 		walker.ground_follow=true
 	bounds=bounds.grow(52)
 	place_town_walkers()

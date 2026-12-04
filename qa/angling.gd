@@ -37,10 +37,9 @@ func run():
 	g=load("res://voyage.tscn").instantiate();root.add_child(g);g.new_game(1,0,0);g.muted=true
 	await physics_frame;await physics_frame
 	g.go_ashore();g.foot=g.atlas.service_at(1,"shop");tap(KEY_F)
-	for b in g.desk.list.get_children():
-		if b is Button and b.text.begins_with("Fishing pole"):b.pressed.emit();break
-	for b in g.desk.list.get_children():
-		if b is Button and b.text.begins_with("Bait"):b.pressed.emit();break
+	g.desk.quantities.pole.value=1
+	g.desk.quantities.bait.value=4
+	g.desk.check.pressed.emit()
 	check(g.econ.gear.pole and g.econ.gear.bait==4,"Provisions sells working pole and bait")
 	tap(KEY_ESCAPE);tap(KEY_B);check(not g.angling.equipped and g.econ.gear.bait==4,"shop interior blocks casting without losing bait")
 	g.foot=g.Harbor.PIER;g._process(.02);tap(KEY_I);g.inventory.choose("pole");g.inventory.perform("pole")
