@@ -5,7 +5,9 @@ const SAILS=preload("res://art/ketch/ketch_canvas.glb")
 const CLOTH=preload("res://art/ketch/ketch_canvas.gdshader")
 const SPARS=["CourseYard","TopsailYard","LateenYard"]
 const SAIL_NAMES=["MainCourse","MainTopsail","LateenMizzen"]
-const PIVOTS=[Vector3(0,9.53,-2.30),Vector3(0,13.34,-2.46),Vector3(0,2.83,3.13)]
+const PIVOTS=[Vector3(0,9.53,-2.30),Vector3(0,13.34,-2.46),Vector3(0,5.03,3.13)]
+# Keep the course head on its yard and lift its foot above the helm sightline.
+const COURSE_DEPTH_RATIO := 0.52
 const OFFSETS=[Vector3(0,0,-.34),Vector3(0,0,-.25),Vector3.ZERO]
 const STATIONS=[-7.46,-6.9,-6.,-4.7,-3.35,-1.6,.2,2.,3.7,5.,6.2,7.,7.46]
 const WIDTHS=[.036,.53,1.12,1.73,2.06,2.25,2.30,2.23,2.03,1.69,1.22,.66,.065]
@@ -33,6 +35,8 @@ func build():
 		spar.reparent(yard,false);spar.position=OFFSETS[i]
 		var panel:MeshInstance3D=sails.find_child(SAIL_NAMES[i],true,false)
 		panel.reparent(yard,false);panel.position=OFFSETS[i];panel.extra_cull_margin=7.
+		if i==0:
+			panel.scale.y=COURSE_DEPTH_RATIO
 		for j in panel.mesh.get_surface_count():
 			var source=panel.mesh.surface_get_material(j)
 			var material=ShaderMaterial.new()
@@ -101,13 +105,16 @@ func animate(dt:float,trim:float,wind:float,hoist:float,time:float,helm:float):
 			var top=Vector3(0,10.76,-2.30) if i==0 else Vector3(0,14.08,-2.46)
 			span(i*6+j,tip,top)
 			span(i*6+2+j,tip,Vector3(sign_x*(1.73 if i==0 else 1.92),2.17,3.02 if i==0 else 1.95))
-			var clew=yard*(OFFSETS[i]+Vector3(sign_x*lerpf(4.51 if i==0 else 2.97,end_width,drop),lerpf(-.18,-sail_height,drop),.34*drop-.066))
+			var clew_y=lerpf(-.18,-sail_height,drop)
+			if i==0:clew_y*=COURSE_DEPTH_RATIO
+			var clew=yard*(OFFSETS[i]+Vector3(sign_x*lerpf(4.51 if i==0 else 2.97,end_width,drop),clew_y,.34*drop-.066))
 			var lead=Vector3(sign_x*2.02,2.04,.35) if i==0 else yards[0].transform*(OFFSETS[0]+Vector3(sign_x*4.45,-.067,0))
 			span(i*6+4+j,clew,lead)
 	var aft_yard=yards[2].transform
-	var peak=aft_yard*Vector3(-.099,5.12,2.85)
+	# The raised lateen yard is slung below the masthead, inboard of its peak.
+	var sling=aft_yard*Vector3(-.099,2.34,.58)
 	var mizzenhead=Vector3(0,8.08,3.13)
-	span(12,peak,mizzenhead)
+	span(12,sling,mizzenhead)
 	span(13,mizzenhead,Vector3(1.71,1.89,4.46))
 	var aft_clew=aft_yard*Vector3(-.046,lerpf(.02,.56,lerpf(.055,1.,hoist)),lerpf(-1.25,3.46,lerpf(.055,1.,hoist)))
 	span(14,aft_clew,Vector3(.55,2.22,6.45))

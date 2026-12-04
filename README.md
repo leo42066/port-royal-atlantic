@@ -1,5 +1,7 @@
 # Port Royal Atlantic
 
+Version `0.4.38` raises the trading ketch’s mizzen and the foot of its forward course for a clearer view from the tiller. Existing careers pick up the rig change on Continue.
+
 Version `0.4.37` lights both sides of each working berth and the walk along its pier. Shore and player-ship lanterns use the approved 4× light output. The open cargo steps on the ketch and sloop now connect the deck to the hold.
 
 Version `0.4.36` adds mountable candle lanterns at Provisions along with distant stern lights on merchant traffic and a phase-aware lunar reflection on the sea. Walk aboard with empty hands, choose a lantern in Inventory and aim at ship timber. Left click hangs it, right click cancels, and F takes it down again.
