@@ -68,6 +68,7 @@ func run():
 	var out:=OS.get_environment("OUT")
 	for side:float in TACKS:
 		rig(side,.27,1.0,4.0)
+		game.hud()
 		if out!="":
 			await frame()
 			var full:=await frame()
