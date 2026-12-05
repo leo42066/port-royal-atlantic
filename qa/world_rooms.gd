@@ -10,6 +10,19 @@ func run():
 	var start:Vector2=g.p
 	if not save or not g.read_save() or start.distance_to(g.p)>1.:print("SAVE FAILED");quit(2);return
 	print("LIVE ",g.p," merchants ",g.traffic.ships.size())
+	var slow=100.
+	var fast=0.
+	for id in range(49,g.atlas.ports.size()):
+		var town:Dictionary=g.atlas.ports[id]
+		for t in [0.,21600.,86400.]:
+			var wind:Vector2=g.weather.conditions(town.p,t).flow
+			if not wind.is_finite():quit(3);return
+			slow=minf(slow,wind.length());fast=maxf(fast,wind.length())
+	var seam:Vector2=g.atlas.world.ORIGIN+Vector2(.1,228000.)
+	var va:Vector2=g.weather.conditions(seam,0.).flow
+	var vb:Vector2=g.weather.conditions(seam+Vector2(719999.8,0),0.).flow
+	print("WEATHER 408 points range m/s ",slow," to ",fast," seam difference ",va.distance_to(vb))
+	if fast<=slow or va.distance_to(vb)>.2:quit(3);return
 	var failures=0
 	var walks=0
 	var variants={}
@@ -36,7 +49,7 @@ func run():
 				for j in n+1:
 					var xy:=points[i-1].lerp(points[i],float(j)/n)
 					if not h.accessible(xy):
-						if failures<18:print("WALKFAIL ",id," ",room.spec.id," leg ",i," ",xy," apron ",apron," collider ",not h.waterfront.clear(h,xy))
+						if failures<20:print("WALKFAIL ",id," ",room.spec.id," leg ",i," ",xy," apron ",apron," collider ",not h.waterfront.clear(h,xy))
 						bad=true;break
 				if bad:break
 			variants[room.spec.id]=1

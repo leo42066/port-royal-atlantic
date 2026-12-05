@@ -5,7 +5,7 @@ const EPOCH_JD := 2440587.5 + (-8804332800. + 50976. + 5.*3600.) / 86400.
 const GRID_SIDE := 5
 const GRID_STEP := 160.
 var world := ForgeVoyageWeather.new()
-var chart := ForgeVoyageMap.new()
+var chart := preload("res://world/weather_map.gd").new()
 var ear := ForgeStormListener.new()
 var probability := 25:
 	set(value):
@@ -22,8 +22,9 @@ var grid_texture: ImageTexture
 
 func initialize(host):
 	atlas = host
+	chart.original=Rect2(host.origins,host.extent)
 	chart.anchors = JSON.parse_string(FileAccess.get_file_as_string("res://voyage/data/chart.json")).ports
-	for id in range(chart.anchors.size(),host.ports.size()):
+	for id in range(chart.anchors.size(),mini(49,host.ports.size())):
 		var port=host.ports[id];chart.anchors.append([port.name,port.p.x,port.p.y,port.lat,port.lon,50.])
 	roof_bounds = JSON.parse_string(FileAccess.get_file_as_string("res://data/roof_bounds.json"))
 	configure(1691)

@@ -2,7 +2,8 @@ extends Node3D
 const Fleet=preload("res://fleet.gd")
 const Harbor=preload("res://harbor.gd")
 const Economy=preload("res://freight_book.gd")
-const SAVE="user://americas-v1.cfg"
+const SAVE="user://world-v1.cfg"
+const AMERICAS_SAVE="user://americas-v1.cfg"
 const ATLANTIC="user://atlantic-v3.cfg"
 const PREVIOUS="user://atlantic-v2.cfg"
 var inspecting=false
@@ -467,7 +468,7 @@ func new_game(start_port:=0,arrival_climate:=-1,start_hull:=0):
 	deck_wetness=ocean.surface_weather.sample(p).y
 	below=false;below_at=Vector2.ZERO;town_last=-1;build_ship();snap_berth();set_dest(1 if start_port==0 else (start_port-1 if start_port>=50 else 0));resume();angling.saved_equipment();econ.make_board(start_port);econ.remember(start_port,clock);write_save();ui.message("E to leave the helm, then walk the gangplank. Follow the quay signs to the shipping office.")
 func valid_save()->bool:
-	for f in [SAVE,SAVE+".bak",ATLANTIC,ATLANTIC+".bak",PREVIOUS,PREVIOUS+".bak"]:
+	for f in [SAVE,SAVE+".bak",AMERICAS_SAVE,AMERICAS_SAVE+".bak",ATLANTIC,ATLANTIC+".bak",PREVIOUS,PREVIOUS+".bak"]:
 		var cfg=ConfigFile.new()
 		if cfg.load(f)==OK and cfg.get_value("meta","version",0) in [2,3]:return true
 	return false
@@ -507,10 +508,10 @@ func write_save()->bool:
 func read_save()->bool:
 	sea_work.hook.reset()
 	ocean.life.reset_visit()
-	for path in [SAVE,SAVE+".bak",ATLANTIC,ATLANTIC+".bak",PREVIOUS,PREVIOUS+".bak"]:
+	for path in [SAVE,SAVE+".bak",AMERICAS_SAVE,AMERICAS_SAVE+".bak",ATLANTIC,ATLANTIC+".bak",PREVIOUS,PREVIOUS+".bak"]:
 		var c=ConfigFile.new()
 		if c.load(path)!=OK or c.get_value("meta","version",0) not in [2,3]:continue
-		if path in [SAVE,SAVE+".bak"] and not c.has_section_key("meta","world_atlas") and not inspecting:
+		if path in [SAVE,SAVE+".bak",AMERICAS_SAVE,AMERICAS_SAVE+".bak"] and not c.has_section_key("meta","world_atlas") and not inspecting:
 			var original:="user://americas-before-forge-1.4.cfg"
 			if not FileAccess.file_exists(original):
 				var outpath:=ProjectSettings.globalize_path(original)

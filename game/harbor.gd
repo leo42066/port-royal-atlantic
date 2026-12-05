@@ -465,7 +465,13 @@ func accessible(p:Vector2)->bool:
 	return true
 # A career from an older build may have been saved beyond the inland edge.
 func recover_inland_foot(p: Vector2) -> Vector2:
-	if not town_edge.inland(p) or on_pier(p) or is_finite(walkway_height(p)): return p
+	if accessible(p):return p
+	if not town_edge.inland(p):
+		for d in range(1,24):
+			for j in 12:
+				var alt=p+Vector2.from_angle(j*TAU/12.)*d*.5
+				if accessible(alt):return alt
+		return PIER
 	var edge_x: float = town_edge.limit_at(p.y)+0.5
 	for step in range(70):
 		for offset in [0.,2.,-2.,5.,-5.]:

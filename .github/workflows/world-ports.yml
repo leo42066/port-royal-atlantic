@@ -6,7 +6,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: world-ports
+  group: world-ports-${{ github.sha }}
   cancel-in-progress: false
 jobs:
   voyage:

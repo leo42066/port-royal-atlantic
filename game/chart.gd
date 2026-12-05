@@ -48,14 +48,14 @@ func _gui_input(e):
 			elif not dragged and atlas!=null:
 				var closest=-1;var dist=18.
 				for i in atlas.ports.size():
-					var d=project(atlas.ports[i].p).distance_to(e.position)
+					var d=project(atlas.world.near_to(atlas.ports[i].p,focus_point)).distance_to(e.position)
 					if d<dist:closest=i;dist=d
 				if closest>=0:selected.emit(closest)
 	if e is InputEventMouseMotion and (e.button_mask&MOUSE_BUTTON_MASK_LEFT):
 		if moving_mark>=0 and moving_mark<marks.size():
 			marks[moving_mark]=focus_point+(e.position-size*.5)/zoom;edited.emit();queue_redraw();return
 		if e.relative.length()>.2:dragged=true
-		focus_point-=e.relative/zoom;queue_redraw()
+		focus_point=atlas.world.wrap(focus_point-e.relative/zoom);queue_redraw()
 func show_region():
 	if atlas==null:return
 	var bounds=Rect2(atlas.ports[0].p,Vector2.ONE)
@@ -65,8 +65,9 @@ func show_region():
 func _draw():
 	draw_rect(Rect2(Vector2.ZERO,size),Color("#274448"))
 	if atlas==null:return
-	draw_texture_rect(global_chart,Rect2(project(atlas.world.ORIGIN),atlas.world.SIZE*zoom),false)
-	draw_texture_rect(expanded,Rect2(project(atlas.origins),atlas.extent*zoom),false)
+	for dx in [-720000.,0.,720000.]:
+		draw_texture_rect(global_chart,Rect2(project(atlas.world.ORIGIN+Vector2(dx,0)),atlas.world.SIZE*zoom),false)
+		draw_texture_rect(expanded,Rect2(project(atlas.origins+Vector2(dx,0)),atlas.extent*zoom),false)
 	if zoom>.055:
 		var visible_area:=Rect2(focus_point-size/(2.*zoom),size/zoom)
 		for tile in shorelines:
@@ -80,7 +81,7 @@ func _draw():
 		var where:=project(marks[j])
 		draw_arc(where,5,0,TAU,16,GOLD,2,true)
 		draw_string(ThemeDB.fallback_font,where+Vector2(7,-5),str(j+1),HORIZONTAL_ALIGNMENT_LEFT,-1,14,PAPER)
-	var spacing=1000. if zoom>.08 else 5000.
+	var spacing=1000. if zoom>.08 else (5000. if zoom>.007 else 40000.)
 	var start=focus_point-size*.5/zoom
 	var grid=Color("#e4dac326")
 	for i in range(ceili(size.x/zoom/spacing)+2):
@@ -105,7 +106,7 @@ func _draw():
 	for i in order:
 		if marked.has(i):continue
 		marked[i]=true
-		var q=project(atlas.ports[i].p);var active=i==destination
+		var q=project(atlas.world.near_to(atlas.ports[i].p,focus_point));var active=i==destination
 		if not Rect2(Vector2.ZERO,size).grow(12).has_point(q):continue
 		if zoom>.012:
 			var pin=q+Vector2(-10,0)
@@ -125,5 +126,5 @@ func _draw():
 				draw_string_outline(font,tx,name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,14,3,Color("#243c3b"))
 				draw_string(font,tx,name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,14,PAPER);placed.append(rect);break
 	var arrow=PackedVector2Array()
-	for v in [Vector2(0,-9),Vector2(5,7),Vector2(0,4),Vector2(-5,7)]:arrow.append(project(vessel)+v.rotated(heading))
+	for v in [Vector2(0,-9),Vector2(5,7),Vector2(0,4),Vector2(-5,7)]:arrow.append(project(atlas.world.near_to(vessel,focus_point))+v.rotated(heading))
 	draw_colored_polygon(arrow,Color.WHITE)
