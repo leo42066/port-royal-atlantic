@@ -1,5 +1,7 @@
 # Port Royal Atlantic
 
+**Picking this project up in a new chat?** Read the [development handoff and recovery guide](HANDOFF.md) for the working branch, the tested game tag, and instructions for rebuilding offline.
+
 Version `0.4.40` addresses the December voyage report, including hold jitter, storm transitions, sea patterns, traffic hulls and masonry under porches. [Read the measurements and open issues](windows/Review/Critical-0.4.40.md). The full Windows build includes Measure-Trip.cmd for checking frame times on the RX 580.
 
 Version `0.4.39` widens the trading ketch, restores the original fishing controls, and adds free storage chests, spillable drinking-water barrels, charcoal and a quantity-based provisions counter. The [Voyage #2 review](windows/Review/Voyage-2-0.4.39.md) lists controls, measured results and remaining playtest questions.
