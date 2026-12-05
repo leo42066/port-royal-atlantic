@@ -14,7 +14,7 @@ func run():
 	g.set_process(false);g.set_physics_process(false)
 	g.new_game(0,0,2)
 	var traffic=g.traffic
-	check(traffic.ships.size()==traffic.LANES.size()+traffic.ATLANTIC.size()+traffic.EXTRA.size(),"All scheduled sailings present")
+	check(traffic.ships.size()==traffic.LANES.size()+traffic.ATLANTIC.size()+traffic.EXTRA.size()+traffic.AMERICAS.size(),"All scheduled sailings present")
 	var snapshot:Array=traffic.ships.duplicate(true)
 	traffic.ships.resize(traffic.LANES.size())
 	traffic.complete_fleet()

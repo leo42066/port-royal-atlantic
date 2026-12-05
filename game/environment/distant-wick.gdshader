@@ -1,16 +1,17 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
+instance uniform float brightness = 1.;
 varying float distance_to_eye;
 
 void vertex(){
 	vec3 center=(MODELVIEW_MATRIX*vec4(0.,0.,0.,1.)).xyz;
 	distance_to_eye=length(center);
 	// Keep a distant flame visible across a few samples, without lighting the surrounding sea.
-	float width=max(.072,(-center.z)*5.0/(VIEWPORT_SIZE.y*PROJECTION_MATRIX[1][1]));
-	POSITION=PROJECTION_MATRIX*vec4(center+vec3(VERTEX.xy*width,0.),1.);
+	float width=max(.072,(-center.z)*18.0/(VIEWPORT_SIZE.y*PROJECTION_MATRIX[1][1]));
+	POSITION=PROJECTION_MATRIX*vec4(center-normalize(center)*.28+vec3(VERTEX.xy*width,0.),1.);
 }
 void fragment(){
 	float r=length(UV-.5)*2.;
 	ALBEDO=mix(vec3(.97,.42,.13),vec3(1.,.85,.55),1.-smoothstep(.05,.55,r));
-	ALPHA=(1.-smoothstep(.12,1.,r))*smoothstep(24.,55.,distance_to_eye)*(1.-smoothstep(875.,1050.,distance_to_eye))*.92;
+	ALPHA=(.8*(1.-smoothstep(.17,.61,r))+.2*(1.-smoothstep(.1,1.,r)))*smoothstep(6.,17.,distance_to_eye)*(1.-smoothstep(1560.,2180.,distance_to_eye))*brightness;
 }

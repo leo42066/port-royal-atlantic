@@ -8,6 +8,8 @@ var packages: Dictionary = {}
 const LANTERN_PRICE = 6
 const INITIAL_GEAR = {"hook":false,"charcoal":0,"lamps":[], "ketch_lantern_received":false, "pole":false, "bait":0, "candles":0, "wax":100.0, "lit":false, "pole_out":false}
 var gear:Dictionary = INITIAL_GEAR.duplicate(true)
+const Salvage=preload("res://drift_casks.gd")
+var flotsam:=RandomNumberGenerator.new()
 var drift := {}
 var next_drift := 0.0
 var sea_time := 0.0
@@ -22,12 +24,13 @@ var cargo_notice := ""
 func initialize(a):
 	super.initialize(a)
 	dice.randomize()
-	next_drift = dice.randf_range(600, 3900)
+	flotsam.randomize()
+	next_drift=Salvage.interval(flotsam)*flotsam.randf_range(.15,1.)
 
 func state() -> Dictionary:
 	var result := super.state()
 	result["health"]=health
-	result["seafaring"] = {"pantry":pantry.data(),"freight_layout":2, "offers":offers_by_port, "packages":packages, "gear":gear, "drift":drift, "drift_v2":true,"next_drift":next_drift, "sea_time":sea_time, "rod":rod, "dice":dice.state, "carry_id":carry_id, "cargo_turn":cargo_turn}
+	result["seafaring"] = {"pantry":pantry.data(),"freight_layout":2, "offers":offers_by_port, "packages":packages, "gear":gear, "drift":drift, "flotsam_state":flotsam.state, "drift_v2":true,"next_drift":next_drift, "sea_time":sea_time, "rod":rod, "dice":dice.state, "carry_id":carry_id, "cargo_turn":cargo_turn}
 	return result
 
 func restore(snapshot: Dictionary):
@@ -41,6 +44,8 @@ func restore(snapshot: Dictionary):
 	gear=INITIAL_GEAR.duplicate(true)
 	gear.merge(extension.get("gear", {}).duplicate(true), true)
 	drift = extension.get("drift", {}).duplicate(true)
+	if extension.has("flotsam_state"):flotsam.state=extension.flotsam_state
+	else:flotsam.seed=int(extension.get("dice",1691))
 	next_drift = extension.get("next_drift", next_drift)
 	sea_time = extension.get("sea_time", 0.0)
 	if not extension.has("drift_v2"):next_drift=sea_time+maxf(0.,next_drift-sea_time)*.4
@@ -241,6 +246,7 @@ func open_drift_cask(box: Dictionary) -> String:
 		"silver": money+=reward.amount
 	move_piece(box,"done")
 	retire_if_complete(lot)
+	if reward.item=="empty":return "Opened the barrel · Empty."
 	return "Opened the barrel · %d %s."%[reward.amount,{"food":"rations","water":"drinks","bait":"bait","silver":"silver"}[reward.item]]
 
 func new_lantern()->Dictionary:

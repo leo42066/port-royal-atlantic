@@ -11,6 +11,7 @@ var ocean=preload("res://sea_world.gd").new()
 var water_drift=preload("res://water_drift.gd").new()
 var econ=Economy.new()
 var dock_contact=preload("res://art/dock_collision.gd").new()
+const SailResponse=preload("res://sail_response.gd")
 var traffic=preload("res://traffic.gd").new()
 var ui=preload("res://interface.gd").new()
 var preferences=preload("res://ui/preferences.gd").new()
@@ -521,7 +522,7 @@ func read_save()->bool:
 		offshore.restore(c.get_value("world","offshore",{}))
 		var migrated=c.get_value("meta","version",0)==2
 		if migrated:migrate_world()
-		traffic.wind_cache.clear();traffic.complete_fleet()
+		traffic.reset_views();traffic.complete_fleet()
 		ocean.wind_sea.restore(c.get_value("world","wind_sea",{}))
 		water_drift.restore(c.get_value("world","water_drift",PackedFloat64Array()))
 		var saved_weather:Dictionary=c.get_value("world","forge_surface",{})
@@ -951,14 +952,10 @@ func _physics_process(dt:float):
 		var a=absf(apparent)
 		# A close-hauled sloop's speed polar is measured against true wind.
 		# Boat speed already shifts the apparent wind used for sheet trim and heel.
-		var drive := smoothstep(.46, 1.1, float(a)) * (1.0 - .17 * smoothstep(2.18, PI, a))
-		if vessel.sloop:
-			var true_angle := absf(angle_difference(heading, from))
-			drive = smoothstep(deg_to_rad(27.0), deg_to_rad(54.0), true_angle) * (1.0 - .17 * smoothstep(2.18, PI, true_angle))
+		var drive:=SailResponse.drive(vessel.sloop!=null,a,absf(angle_difference(heading,from)))
 		var efficiency=maxf(.06,1.-1.55*absf(clampf((a-.48)/2.58,0,1)-trim))
 		var fill:float=stow.mass_fraction;var length:float=Fleet.LENGTH[econ.hull]
-		var wind_power=clampf(pow(wind_speed/6.3,.66),0.,1.36)
-		var target=(4.7+sqrt(length)*.21)*wind_power*drive*sail*efficiency/(1.+.18*fill+.90*pow(maxf(0.,fill-.85),1.55))
+		var target=SailResponse.target(length,wind_speed,drive,sail,efficiency,fill)
 		var inertia=1.;var turn_factor=1.
 		if vessel.ocean_rig:
 			target*=float(vessel.ocean_rig.spec.speed)

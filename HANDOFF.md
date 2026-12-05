@@ -1,5 +1,7 @@
 # Port Royal Atlantic · Start here if the development chat ends
 
+The 0.5.2 harbor life playtest is on branch `voyage/harbor-life` and tag `v0.5.2`. [Download the full Windows game](https://github.com/leo42066/port-royal-atlantic/releases/tag/v0.5.2) or [read the verification report](windows/Review/Harbor-Life-0.5.2.md). Clone this version with `git clone --branch voyage/harbor-life https://github.com/leo42066/port-royal-atlantic.git`. Run `python tools/build.py` with Godot 4.7.2. This release retains the 0.5.1 weather dependency and map.
+
 The 0.5.1 world weather playtest is on branch `voyage/forge-world` and tag `v0.5.1`. [Download the full Windows game](https://github.com/leo42066/port-royal-atlantic/releases/tag/v0.5.1) or read the [weather review](windows/Review/World-Weather-0.5.1.md). The [Americas guide](windows/Review/Americas-0.5.0.md) covers the canal and 49 ports. Select Continue to resume a voyage. The first migration of a 0.5.0 career preserves a backup. For the source use `git clone --branch voyage/forge-world https://github.com/leo42066/port-royal-atlantic.git` and run `python tools/build.py` with Godot 4.7.2 stable. The earlier records below describe previous releases.
 
 

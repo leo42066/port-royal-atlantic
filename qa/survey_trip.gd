@@ -19,6 +19,6 @@ func watch():
 			if not m.mesh:continue
 			if "helm" in name_l or "compass" in name_l or "hatch" in name_l or "binnacle" in name_l or "grill" in name_l or "brazier" in name_l or "furniture" in name_l:
 				print("MESH ",m.name," ",g.vessel.global_transform.affine_inverse()*m.global_transform*m.get_aabb())
-	var whale=load("res://environment/whale.glb").instantiate();root.add_child(whale)
+	var whale=load("res://environment/humpback.tscn").instantiate();root.add_child(whale)
 	for m in whale.find_children("*","MeshInstance3D",true,false):print("WHALE ",m.name," ",m.global_transform*m.get_aabb()," ",m.mesh.get_surface_count())
 	whale.queue_free();g.queue_free();await process_frame;quit()

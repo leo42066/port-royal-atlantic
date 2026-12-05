@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode blend_mix, cull_disabled, depth_draw_never;
+render_mode blend_mix, specular_disabled, cull_disabled, depth_draw_never;
 void fragment() {
 	vec2 q = UV;
 	float edge = min(min(q.x, 1.0 - q.x), min(q.y, 1.0 - q.y));
@@ -9,6 +9,6 @@ void fragment() {
 	float grazing = pow(1.0 - clamp(abs(dot(normalize(NORMAL), normalize(VIEW))), 0.0, 1.0), 3.0);
 	ALBEDO = mix(vec3(0.30, 0.35, 0.34), vec3(0.17, 0.105, 0.048), grime);
 	ROUGHNESS = 0.16 + 0.24 * grime;
-	SPECULAR = 0.55;
+	SPECULAR = 0.0;
 	ALPHA = 0.032 + 0.23 * grazing + 0.18 * grime;
 }

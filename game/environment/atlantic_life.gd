@@ -2,7 +2,7 @@ extends Node3D
 
 const BIRDS={"gull":preload("res://environment/gull.glb"),"pigeon":preload("res://environment/pigeon.glb"),"crow":preload("res://environment/crow.glb")}
 const DOLPHIN=preload("res://environment/dolphin.glb")
-const WHALE=preload("res://environment/whale.glb")
+const WHALE=preload("res://environment/humpback.tscn")
 var whale_motion=preload("res://environment/whale_motion.gd").new()
 const STATION=preload("res://environment/boston-light.glb")
 const LIGHT_SITE=Vector2(11268.,-58752.)
@@ -237,8 +237,8 @@ func clear_marine():
 
 func begin_encounter(atlas,where:Vector2,forward:Vector2,whale:bool)->bool:
 	var side:=forward.orthogonal()*(1. if rng.randf()>.5 else -1.)
-	var anchor:=where+forward*(145. if whale else 73.)+side*(58. if whale else 36.)
-	var direction:Vector2=(forward*.72-side*.67).normalized()
+	var anchor:=where+forward*(64. if whale else 73.)+side*(27. if whale else 36.)
+	var direction:Vector2=(forward*.87+side*.49).normalized() if whale else (forward*.72-side*.67).normalized()
 	# The entire surfacing track must have water under it.
 	for j in range(0,151,10):
 		if atlas.height_at(anchor+direction*j)> (-11. if whale else -6.):return false
@@ -270,7 +270,7 @@ func animate_sea(atlas,dt:float,where:Vector2,heading:float,sailing:bool,harbor_
 		var n:=marine[i];var delay:=float(i)*.69
 		var u:=maxf(encounter_age-delay,0.)
 		var phase:=u*(.38 if whale else 1.36)
-		var p:=origin+course*u*(2.2 if whale else 3.6)+course.orthogonal()*(i*2.1)+course*(delay*1.4)
+		var p:=origin+course*(whale_motion.travel(u) if whale else u*3.6)+course.orthogonal()*(i*2.1)+course*(delay*1.4)
 		var gate:=smoothstep(.0,4.5,u)*(1.-smoothstep(life-5.,life,u))
 		var y:=lerpf(-5.4,(-.95+.43*sin(phase)) if whale else (-.38+.66*sin(phase)),gate)
 		n.position=Vector3(p.x,world.wave(p,t,weather)+y,p.y)
@@ -279,10 +279,10 @@ func animate_sea(atlas,dt:float,where:Vector2,heading:float,sailing:bool,harbor_
 		if tail and not whale:tail.rotation.x=.026*sin(phase+.5)
 		if whale:
 			whale_motion.update(n,u,atan2(-course.x,-course.y),world,t,weather)
-			var breath:=u-(19.1 if u>15. and not whale_motion.breach else 4.8)
+			var breath:=u-(18.5 if u>15. and not whale_motion.breach else 4.8)
 			spout.visible=breath>0. and breath<1.65
 			if spout.visible:
-				spout.global_position=n.to_global(Vector3(0,1.49,-2.42))+Vector3(sin(world.wind_bearing),0,-cos(world.wind_bearing))*(-.21*breath*breath)
+				spout.global_position=n.to_global(Vector3(0,1.28,-3.03))+Vector3(sin(world.wind_bearing),0,-cos(world.wind_bearing))*(-.21*breath*breath)
 				vapor.set_shader_parameter("age",breath/1.65)
 			if encounter_age-dt<4.8 and encounter_age>=4.8:cue("blow0",n.position,.60,190.)
 

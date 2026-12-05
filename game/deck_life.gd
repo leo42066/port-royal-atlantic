@@ -46,12 +46,13 @@ func candle_input(code: Key) -> bool:
 func spawn_drift():
 	var book=game.econ
 	var forward:=Vector2(sin(game.heading),-cos(game.heading))
-	var xy:Vector2=game.p+forward*book.dice.randf_range(68,110)+forward.orthogonal()*book.dice.randf_range(-25,25)
-	if game.atlas.height_at(xy)>-2.5: return
-	var roll:int=book.dice.randi_range(0,99)
-	var item:="food" if roll<32 else "water" if roll<66 else "bait" if roll<95 else "silver"
-	var amount:int=book.dice.randi_range(1,10) if item=="silver" else book.dice.randi_range(2,5) if item in ["water","bait"] else book.dice.randi_range(1,3)
-	book.drift={"at":xy,"item":item,"amount":amount,"age":0.}
+	var rng:RandomNumberGenerator=book.flotsam
+	for attempt in 6:
+		var xy:Vector2=game.p+forward*rng.randf_range(65,145)+forward.orthogonal()*rng.randf_range(-23,23)
+		if game.atlas.height_at(xy)>-1.25:continue
+		book.drift=book.Salvage.reward(rng)
+		book.drift.merge({"at":xy,"age":0.,"subpixel":Vector2.ZERO})
+		return
 
 func recover(hooked:=false) -> String:
 	var book=game.econ
@@ -78,17 +79,21 @@ func step(dt: float):
 		if book.gear.wax<=0.: book.gear.lit=false
 	var port_distance:float=game.p.distance_to(game.atlas.ports[game.closest].p)
 	if not book.drift.is_empty():
-		if game.tied or game.ashore or port_distance<240. or game.p.distance_to(book.drift.at)>SPOTTING_DISTANCE:
+		if game.tied or game.ashore or game.p.distance_to(book.drift.at)>SPOTTING_DISTANCE:
 			book.drift.clear()
 			clear_cask()
 		else:
 			book.drift.age+=dt
-			book.drift.at+=Vector2(-sin(game.from),cos(game.from))*.09*dt
-	if not game.ashore and not game.tied and absf(game.speed)>.65 and port_distance>420. and game.atlas.height_at(game.p)<-3.:
+			if hook.mode!="caught":
+				var move:Vector2=Vector2(-sin(game.from),cos(game.from))*.09*dt+book.drift.get("subpixel",Vector2.ZERO)
+				var next:Vector2=book.drift.at+move
+				book.drift.subpixel=move-(next-book.drift.at)
+				if game.atlas.height_at(next)<-.4:book.drift.at=next
+	if not game.ashore and not game.tied and not game.anchored and absf(game.speed)>.15 and port_distance>150. and not game.panama.active():
 		book.sea_time+=dt
 		if book.sea_time>=book.next_drift and book.drift.is_empty():
 			spawn_drift()
-			book.next_drift=book.sea_time+((480.-1750.*log(maxf(.01,book.dice.randf()))) if not book.drift.is_empty() else 60.)
+			book.next_drift=book.sea_time+(book.Salvage.interval(book.flotsam) if not book.drift.is_empty() else 47.)
 
 	hook.step(dt)
 

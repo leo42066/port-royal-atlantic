@@ -34,7 +34,7 @@ static func rig(vessel) -> Node3D:
 			at = Vector3(-1.0, 0.0, 10.56)
 			if vessel.ocean_rig: at = vessel.ocean_rig.fitting(at) * vessel.ocean_rig.scale
 			at.y = vessel.cargo_rig.deck_y(at.z, at.x)
-		lamps.deck_fixture(at + Vector3.UP * 0.218)
+		lamps.candle_fixture(at + Vector3.UP * 0.218)
 	lamps.use_working_light()
 	lamps.steady=true
 	for lamp in lamps.lights:lamp.omni_range=8.

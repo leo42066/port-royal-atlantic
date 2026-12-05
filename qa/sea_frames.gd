@@ -16,7 +16,7 @@ func capture():
 		g.eye.global_position=center+dir*6.;g.eye.look_at(center)
 		await shot("warehouse")
 	g.p=Vector2(-3800,-31700);g.ashore=false;g.tied=false;g.helm=true;g._process(.02)
-	var n=load("res://environment/whale.glb").instantiate()
+	var n=load("res://environment/humpback.tscn").instantiate()
 	g.ocean.add_child(n)
 	var motion=load("res://environment/whale_motion.gd").new();motion.bind(n,false)
 	n.position=Vector3(g.p.x+120.,0,g.p.y)

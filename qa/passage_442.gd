@@ -17,7 +17,7 @@ func test():
 		if g.route_points.size()>1 and g.route_points[0]==g.p and g.route_points[-1]==g.atlas.ports[id].p:paths+=1
 		for j in range(1,g.route_points.size()):
 			if not g.pilot.wet(g.route_points[j-1],g.route_points[j]):dry+=1
-	check(paths==17 and dry==0,"All destinations from underway · paths %d / dry legs %d"%[paths,dry])
+	check(paths==g.atlas.ports.size() and dry==0,"All destinations from underway · paths %d / dry legs %d"%[paths,dry])
 	g.set_dest(10)
 	var range0:float=g.remaining_nm
 	var leg1:Vector2=g.route_points[1]
@@ -92,7 +92,7 @@ func test():
 	var curve:=Curve2D.new()
 	for v in g.route_points:curve.add_point(v)
 	var duration:=30600.;var speed:=curve.get_baked_length()/duration
-	book=g.econ;book.dice.seed=442;book.next_drift=1200.;book.sea_time=0.;book.drift.clear()
+	book=g.econ;book.flotsam.seed=442;book.next_drift=1200.;book.sea_time=0.;book.drift.clear()
 	book.pantry.fuel_seconds=book.pantry.BURN_SECONDS;book.pantry.ignite()
 	var encounters:=0
 	var worst:=0.

@@ -170,6 +170,9 @@ func build(port:Dictionary,idx:int,canopy:Mesh):
 	block_dock(Vector2(-L-6.78,0.),Vector2(9.86,106.))
 	for dock in plan.piers:build_pier(structure,dock[0],dock[1],dock[2],dock[3])
 	berth_merchant(structure)
+	var new_dock=preload("res://data/merchant_piers.json").data.get(str(idx))
+	if new_dock:
+		build_pier(structure,new_dock[0],new_dock[1],new_dock[2],new_dock[3])
 	if id==0:
 		for dock in plan.piers:
 			# Tie the inner tip into dry ground even on a gently falling beach.
@@ -374,6 +377,10 @@ func place_lamps():
 	if id in [3,4,8,9,10]:style="spanish"
 	if id in [5,16]:style="french"
 	if id in [7,14]:style="dutch"
+	var extra=preload("res://data/merchant_piers.json").data.get(str(id))
+	if extra:
+		berth_lamps(extra[1],extra[2],extra[3],style)
+		light_approach(extra[0],extra[1],extra[2],extra[3],style)
 	berth_lamps(-2.25,0.,24.4,style)
 	light_approach(-float(plan.L)-8.,-3.1,0.,4.6,style)
 	for dock in plan.piers:
@@ -420,6 +427,8 @@ func person_blocks(p:Vector2,previous:Vector2)->bool:
 	return false
 func on_pier(p:Vector2)->bool:
 	if Rect2(-plan.L-10,-2.39,plan.L+7.1,4.78).has_point(p) or Rect2(-5.76,-12.3,3.55,24.6).has_point(p):return true
+	var extra=preload("res://data/merchant_piers.json").data.get(str(id))
+	if extra and Rect2(extra[0],extra[2]-extra[3]*.5,extra[1]-extra[0],extra[3]).has_point(p):return true
 	for d in plan.piers:
 		if Rect2(d[0],d[2]-d[3]/2.,d[1]-d[0],d[3]).has_point(p):return true
 	return false
