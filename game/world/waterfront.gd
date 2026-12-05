@@ -37,6 +37,7 @@ static func arrange(ports):
 			if not overlaps:keep.append(row)
 		city.buildings=keep
 var models:Array=[]
+var bays:PackedVector2Array=[]
 var daylight:=-1.
 var lit:=false
 var query:=PhysicsShapeQueryParameters3D.new()
@@ -54,6 +55,16 @@ func add(harbor,role:String,structure):
 	harbor.add_child(ob)
 	for pair in room.spec.door_pairs:ob.call("set_doors",pair,true,false)
 	models.append(ob)
+	var door=offset(room.spec.service_route[0])
+	var at_sign=Vector3(-float(harbor.plan.L)-9.0,1.43,room.front.y+door.y-2.55)
+	structure.box("wood",at_sign+Vector3.UP*1.05,Vector3(.11,2.15,.11))
+	structure.box("signpaint",at_sign+Vector3.UP*1.89,Vector3(.105,.49,2.0))
+	var label=Label3D.new()
+	label.text={"office":"SHIPPING OFFICE","receiving":"WAREHOUSE","shop":"PROVISIONS","yard":"SHIPYARD"}[role]
+	label.font_size=42;label.pixel_size=.0042;label.outline_size=1
+	label.modulate=Color("#ffebbf");label.rotation.y=PI*.5;label.double_sided=false
+	label.position=at_sign+Vector3(.082,1.90,0.)
+	harbor.add_child(label);label.visibility_range_end=120.
 	harbor.floor_levels[role]=room.floor
 	var shape:Rect2=room.shape
 	var center:=shape.get_center()
@@ -80,4 +91,23 @@ func clear(harbor,p:Vector2)->bool:
 func staged(harbor,slot:int)->Vector3:
 	var room:Dictionary=harbor.plan.waterfront.receiving
 	var p:Vector2=room.front+offset(room.spec.markers.CargoPickup)
-	return Vector3(p.x+.92*(slot%7),float(room.floor)+floori(slot/7.)*.93,p.y)
+	if bays.is_empty():
+		var prev:Vector2=room.front+offset(room.spec.service_route[-2])
+		var goal:Vector2=room.front+offset(room.spec.service_route[-1])
+		var candidates:Array[Vector2]=[]
+		for i in range(-4,6):
+			for j in range(-4,5):
+				candidates.append(p+Vector2(i,j)*1.03)
+		candidates.sort_custom(func(u,v):return u.distance_squared_to(p)<v.distance_squared_to(p))
+		for q:Vector2 in candidates:
+			if not (room.shape as Rect2).grow(-.62).has_point(q) or q.x>room.front.x-1.0:continue
+			var approach:=Geometry2D.get_closest_point_to_segment(q,prev,goal)
+			if q.distance_to(approach)<.78 or q.distance_to(approach)>2.48:continue
+			var valid=true
+			for d:Vector2 in [Vector2(-.31,-.31),Vector2(.31,.31),Vector2(-.31,.31),Vector2(.31,-.31)]:
+				if not clear(harbor,q+d):valid=false;break
+			if valid:bays.append(q)
+			if bays.size()>=10:break
+		if bays.is_empty():bays.append(p)
+	p=bays[slot%bays.size()]
+	return Vector3(p.x,float(room.floor)+floori(float(slot)/bays.size())*.93,p.y)

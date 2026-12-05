@@ -63,3 +63,8 @@ jobs:
           if grep -E 'SCRIPT ERROR|Parse Error|^ERROR:' /tmp/windows-log |grep -v 'leak';then exit 1;fi
           echo 'Windows template startup completed under Wine'
 
+      - name: Publish the tested playtest if requested
+        if: contains(github.event.head_commit.message, '[world release]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/world_release.sh

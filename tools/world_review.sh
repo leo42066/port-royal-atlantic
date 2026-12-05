@@ -1,7 +1,7 @@
 #!/bin/bash
 set -eu
 mkdir -p /tmp/review
-timeout 360 xvfb-run -a -s '-screen 0 960x540x24' godot --rendering-method gl_compatibility --audio-driver Dummy --resolution 960x540 --fixed-fps 60 --main-pack build/windows/PortRoyalAtlantic.pck --script "$PWD/qa/world_review.gd" >/tmp/pictures 2>&1 || { tail -20 /tmp/pictures;exit 1; }
+timeout 360 xvfb-run -a -s '-screen 0 1280x720x24' godot --rendering-method gl_compatibility --audio-driver Dummy --resolution 1280x720 --fixed-fps 60 --main-pack build/windows/PortRoyalAtlantic.pck --script "$PWD/qa/world_review.gd" >/tmp/pictures 2>&1 || { tail -20 /tmp/pictures;exit 1; }
 grep -E '^(ERROR|SCRIPT ERROR|SHADER ERROR)' /tmp/pictures | sort -u | head || true
 if grep -E '^(SCRIPT ERROR|SHADER ERROR|ERROR:)' /tmp/pictures | grep -v 'leak';then exit 1;fi
 test -f /tmp/review/Zanzibar.jpg

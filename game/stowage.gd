@@ -536,7 +536,7 @@ func put_down(box: Dictionary) -> String:
 func handle() -> String:
 	if game.helm: return "Leave the helm to handle freight."
 	var book=game.econ
-	var warehouse:bool=game.ashore and game.foot.distance_to(game.atlas.service_at(game.last_port,"receiving"))<5.
+	var warehouse:bool=game.ashore and game.atlas.at_receiving(game.last_port,game.foot)
 	if book.carry_id!="":
 		var carried:Dictionary=book.packages[book.carry_id]
 		if warehouse and not carried.has("equipment"):

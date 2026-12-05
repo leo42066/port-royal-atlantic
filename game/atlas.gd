@@ -93,3 +93,7 @@ func has_land(key:Vector2i)->bool:
 	return Rect2i(Vector2i.ZERO,tilemask.get_size()).has_point(cell) and tilemask.get_pixelv(cell).r>.4
 func service_at(id:int,key:String)->Vector2:
 	var v=ports[id].city.services[key];return Vector2(v[0],v[1])
+
+func at_receiving(id:int,p:Vector2)->bool:
+	var room:Dictionary=ports[id].city.waterfront.receiving
+	return (room.shape as Rect2).has_point(p) and p.x<=room.front.x+.25

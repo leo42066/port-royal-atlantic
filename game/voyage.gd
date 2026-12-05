@@ -1160,7 +1160,7 @@ func hud():
 	elif ashore:
 		var msg="WASD walk  ·  J manifest  ·  Warehouse beside the quay"
 		if tied and foot.distance_to(passage.pier_end)<3.:msg="Walk the gangplank to board   ·   G pick up / set down"
-		elif foot.distance_to(atlas.service_at(last_port,"receiving"))<5.:
+		elif atlas.at_receiving(last_port,foot):
 			msg="Receiving A   ·   G handle one package   ·   J manifest"
 			var seen_id=ocean.harbors[last_port].observed_package(eye.global_position,-eye.global_basis.z) if ocean.harbors.has(last_port) else -1
 			var selected=econ.job(seen_id if seen_id>=0 else econ.chosen)
@@ -1194,7 +1194,7 @@ func hud():
 		var box:Dictionary=econ.packages[econ.carry_id]
 		ui.prompt.text="%s · %d lb · G release · Wheel reach · Q/R turn · Shift pitch · Ctrl roll%s"%[box.kind,box.lb," · T turn on side" if box.kind=="Barrel" else ""]
 		if ashore and tied and foot.distance_to(passage.pier_end)<2.:ui.prompt.text+=" · Walk aboard"
-		elif ashore and foot.distance_to(atlas.service_at(last_port,"receiving"))<5.:ui.prompt.text="Receiving A · G hand over package"
+		elif ashore and atlas.at_receiving(last_port,foot):ui.prompt.text="Receiving A · G hand over package"
 		elif passage.near_hatch():ui.prompt.text+=" · V close hatch" if passage.hatch_open else " · V open hatch"
 	elif not helm:
 		var nearby:Dictionary=stow.pick_target()

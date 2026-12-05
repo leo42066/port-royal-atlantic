@@ -58,9 +58,7 @@ func _gui_input(e):
 		focus_point=atlas.world.wrap(focus_point-e.relative/zoom);queue_redraw()
 func show_region():
 	if atlas==null:return
-	var bounds=Rect2(atlas.ports[0].p,Vector2.ONE)
-	for port in atlas.ports:bounds=bounds.expand(port.p)
-	focus_point=bounds.get_center();zoom=minf((size.x-125.)/bounds.size.x,(size.y-62.)/bounds.size.y)
+	focus_point=atlas.world.ORIGIN+atlas.world.SIZE*.5;zoom=minf(size.x/atlas.world.WIDTH,size.y/405000.)
 	queue_redraw()
 func _draw():
 	draw_rect(Rect2(Vector2.ZERO,size),Color("#274448"))
@@ -115,6 +113,7 @@ func _draw():
 		draw_circle(q,5 if active else 3.1,GOLD if active else PAPER,true,-1,true)
 		if active:draw_arc(q,9.,0,TAU,25,GOLD,1.5,true)
 		var name_text:String=atlas.ports[i].name
+		if zoom<.0026 and not active and i!=home and not preload("res://world/yards.gd").HOME.has(name_text) and name_text not in ["Cape Town","Suez","Panama City","Sydney","San Francisco","Auckland","Nuuk","Reykjavík","Valparaíso","Buenos Aires","Mumbai","Singapore"]:continue
 		var width=font.get_string_size(name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x
 		for shift in [Vector2(8,-6),Vector2(-width-8,-6),Vector2(8,14),Vector2(-width-8,14),Vector2(12,-23),Vector2(-width-12,-23),Vector2(12,30),Vector2(-width-12,30),Vector2(12,46),Vector2(-width-12,46)]:
 			var tx=q+shift;var rect=Rect2(tx-Vector2(2,14),Vector2(width+4,17))
