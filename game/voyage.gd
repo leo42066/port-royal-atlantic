@@ -470,7 +470,7 @@ func valid_save()->bool:
 func write_save()->bool:
 	if not active or inspecting:return false
 	stow.snapshot()
-	var c=ConfigFile.new();c.set_value("meta","version",3);c.set_value("meta","wind_model",3)
+	var c=ConfigFile.new();c.set_value("meta","version",3);c.set_value("meta","wind_model",3);c.set_value("meta","world_atlas",1)
 	for k in SAVE_FIELDS:c.set_value("ship",k,get(k))
 	c.set_value("world","panama",panama.snapshot())
 	c.set_value("world","offshore",offshore.snapshot())
@@ -506,6 +506,12 @@ func read_save()->bool:
 	for path in [SAVE,SAVE+".bak",ATLANTIC,ATLANTIC+".bak",PREVIOUS,PREVIOUS+".bak"]:
 		var c=ConfigFile.new()
 		if c.load(path)!=OK or c.get_value("meta","version",0) not in [2,3]:continue
+		if path in [SAVE,SAVE+".bak"] and not c.has_section_key("meta","world_atlas") and not inspecting:
+			var original:="user://americas-before-forge-1.4.cfg"
+			if not FileAccess.file_exists(original):
+				var outpath:=ProjectSettings.globalize_path(original)
+				if DirAccess.copy_absolute(ProjectSettings.globalize_path(path),outpath+".tmp")!=OK or FileAccess.get_sha256(path)!=FileAccess.get_sha256(original+".tmp") or DirAccess.rename_absolute(outpath+".tmp",outpath)!=OK:
+					push_warning("Could not preserve pre-1.4 weather backup. The normal rolling save is still in use.")
 		var recording = c.get_value("audio", "voyage_music", {})
 		saved_song = recording if recording is Dictionary else {}
 		for k in SAVE_FIELDS:set(k,c.get_value("ship",k,get(k)))
@@ -1116,7 +1122,7 @@ func longitude_seconds()->float:
 
 func hud():
 	var location=atlas.ports[closest].name if p.distance_to(atlas.ports[closest].p)<240 else "At sea"
-	var weather_name="PREVAILING BREEZE" if weather.northern_weight(p)>.25 else "TRADE WINDS"
+	var weather_name="PREVAILING BREEZE" if weather.temperate_weight(p)>.25 else "TRADE WINDS"
 	if ocean.surface_weather.cloud_cover()>.20:weather_name="CLOUDY"
 	if weather.observation.get("precipitation_mm_h",0.)>.02:weather_name=ocean.surface_weather.rain_label(atlas.at(last_port,foot) if ashore else p)
 	elif gust_front>.30:weather_name="SQUALL WINDS"

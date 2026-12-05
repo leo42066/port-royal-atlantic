@@ -72,10 +72,6 @@ def write_pack(target, cache, weather_files):
     sources = LAYOUT["sources"]
     present = {p.relative_to(GAME).as_posix(): p for p in GAME.rglob("*") if p.is_file() and not any(part.startswith(".") for part in p.relative_to(GAME).parts) and p.suffix != ".uid"}
     present.update(weather_files)
-    overrides = ROOT / "tools/forge_overrides"
-    for patch in overrides.rglob("*"):
-        if patch.is_file():
-            present["addons/atmosphere_forge/" + patch.relative_to(overrides).as_posix()] = patch
     changed = {name for name, p in present.items() if name not in sources or digest(p) != sources[name]}
     missing = sources.keys() - present.keys()
     if "project.godot" in missing:
@@ -128,7 +124,7 @@ def main():
     parser.add_argument("--out", type=Path, default=ROOT / "build/windows")
     parser.add_argument("--cache", type=Path, default=ROOT / ".cache/music")
     parser.add_argument("--music-from", type=Path, help="Read the recordings from an existing 0.4.28 pack.")
-    parser.add_argument("--forge-from", type=Path, help="Use a local copy of the pinned Atmosphere Forge 1.3.0 ZIP.")
+    parser.add_argument("--forge-from", type=Path, help="Use a local copy of the pinned Atmosphere Forge 1.4.0 ZIP.")
     parser.add_argument("--godot", default="godot", help="Godot 4.7.2 stable executable for texture imports.")
     args = parser.parse_args()
     weather_files = forge_pack.prepare(ROOT, args.forge_from, args.godot)

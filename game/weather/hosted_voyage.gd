@@ -98,5 +98,5 @@ func update_ground(point:Vector2):
 func sky(point:Vector2,t:float)->Dictionary:
 	return world.sky_at(chart.chart_metres(point),t)
 
-func northern_weight(point:Vector2)->float:
-	return smoothstep(22.,39.,ForgeVoyageMap.geographic(chart.chart_metres(point)).x)
+func temperate_weight(point:Vector2)->float:
+	return smoothstep(22.,39.,absf(ForgeVoyageMap.geographic(chart.chart_metres(point)).x))
