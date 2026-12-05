@@ -1,4 +1,5 @@
 extends RefCounted
+var world=preload("res://world/pilot.gd").new()
 var ports:Array=[]
 var routes:Dictionary={}
 var goods:Dictionary={}
@@ -25,6 +26,7 @@ func setup():
 	var city_plans=JSON.parse_string(FileAccess.get_file_as_string("res://data/cities.json"))
 	for i in ports.size():ports[i].city=city_plans[i]
 	var additions:Array=JSON.parse_string(FileAccess.get_file_as_string("res://americas/ports.json"))
+	additions.append_array(JSON.parse_string(FileAccess.get_file_as_string("res://globe/calls.json")))
 	for extra in additions:
 		var pattern:=int(extra.template)
 		var town:Dictionary=ports[pattern].duplicate(true)
@@ -47,6 +49,8 @@ func setup():
 	expansion_peaks=JSON.parse_string(FileAccess.get_file_as_string("res://americas/peaks.json"))
 	terrain_source.setup(origins,raster_size,pixel_size)
 	for p in ports:p.p=Vector2(p.p[0],p.p[1])
+	world.setup(ports.size())
+	terrain_source.setup_globe(ports)
 	for key in data.routes:
 		var points:=PackedVector2Array()
 		var distance:=0.
@@ -58,10 +62,12 @@ func setup():
 		distances[key]=distance
 func route(a:int,b:int)->PackedVector2Array:
 	if a==b:return PackedVector2Array([ports[a].p])
+	if maxi(a,b)>=49:return world.route(a,b)
 	var result:PackedVector2Array=routes["%d-%d"%[mini(a,b),maxi(a,b)]].duplicate()
 	if a>b:result.reverse()
 	return result
 func length_between(a:int,b:int)->float:
+	if maxi(a,b)>=49:return world.distance_between(a,b)
 	return 0. if a==b else float(distances["%d-%d"%[mini(a,b),maxi(a,b)]])
 func nearest(p:Vector2)->int:
 	var best=INF;var best_id=0

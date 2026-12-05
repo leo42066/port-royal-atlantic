@@ -84,7 +84,7 @@ for row in csv.DictReader(open('tools/world_calls.csv')):
   normal=np.array([math.cos(angle),math.sin(angle)])
   vals=costs.copy()
   for k in [-3,-2,2,3,4]:
-   xx,yy=np.rint(xy+normal*k).astype(int).T
+   xx,yy=np.rint(xy+normal*k).astype(int).T;xx%=W
    vals+=np.where((h[yy,xx]>0) if k<0 else (h[yy,xx]<-3),0,1.5 if k<0 else 4.)
   j=np.argmin(vals)
   if vals[j]<best[0]:best=(vals[j],xy[j],angle)

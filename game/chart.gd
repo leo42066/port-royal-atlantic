@@ -4,6 +4,7 @@ signal edited
 var marks:=PackedVector2Array()
 var moving_mark:=-1
 var has_view:=false
+var global_chart:ImageTexture
 var expanded:ImageTexture
 var shorelines:Dictionary
 var atlas
@@ -20,6 +21,7 @@ const PAPER=Color("#f1e4c5")
 func project(p:Vector2)->Vector2:return size*.5+(p-focus_point)*zoom
 func _ready():
 	var image=Image.new();image.load_png_from_buffer(FileAccess.get_file_as_bytes("res://americas/chart.map"));image.generate_mipmaps();expanded=ImageTexture.create_from_image(image)
+	image=Image.new();image.load_png_from_buffer(FileAccess.get_file_as_bytes("res://globe/chart.map"));image.convert(Image.FORMAT_RGB8);image.generate_mipmaps();global_chart=ImageTexture.create_from_image(image)
 	shorelines=JSON.parse_string(FileAccess.get_file_as_string("res://data/chart_shores.json"))
 	clip_contents=true;mouse_filter=Control.MOUSE_FILTER_STOP
 func _gui_input(e):
@@ -63,6 +65,7 @@ func show_region():
 func _draw():
 	draw_rect(Rect2(Vector2.ZERO,size),Color("#274448"))
 	if atlas==null:return
+	draw_texture_rect(global_chart,Rect2(project(atlas.world.ORIGIN),atlas.world.SIZE*zoom),false)
 	draw_texture_rect(expanded,Rect2(project(atlas.origins),atlas.extent*zoom),false)
 	if zoom>.055:
 		var visible_area:=Rect2(focus_point-size/(2.*zoom),size/zoom)
@@ -84,7 +87,13 @@ func _draw():
 		var x=project(Vector2((floorf(start.x/spacing)+i)*spacing,0)).x;draw_line(Vector2(x,0),Vector2(x,size.y),grid)
 	for i in range(ceili(size.y/zoom/spacing)+2):
 		var y=project(Vector2(0,(floorf(start.y/spacing)+i)*spacing)).y;draw_line(Vector2(0,y),Vector2(size.x,y),grid)
-	for i in range(1,track.size()):draw_dashed_line(project(track[i-1]),project(track[i]),GOLD,2.,5.)
+	for i in range(1,track.size()):
+		for shift in [-720000.,0.,720000.]:
+			var offset:=Vector2(shift,0.)
+			var v:=project(track[i-1]+offset);var u:=project(track[i]+offset)
+			if Rect2(Vector2.ZERO,size).intersects(Rect2(v,Vector2.ONE).expand(u)):
+				if v.distance_to(u)<5000:draw_dashed_line(v,u,GOLD,2.,5.)
+				else:draw_line(v,u,GOLD,2.)
 	for z in [15120.,16300.,16840.]:
 		var point=project(Vector2(-7284.,z));draw_line(point-Vector2(4,0),point+Vector2(4,0),GOLD,2.)
 		if zoom>.07:draw_string(ThemeDB.fallback_font,point+Vector2(9,-4),{15120.:"Gatún",16300.:"Pedro Miguel",16840.:"Miraflores"}[z],HORIZONTAL_ALIGNMENT_LEFT,-1,13,PAPER)
@@ -98,6 +107,10 @@ func _draw():
 		marked[i]=true
 		var q=project(atlas.ports[i].p);var active=i==destination
 		if not Rect2(Vector2.ZERO,size).grow(12).has_point(q):continue
+		if zoom>.012:
+			var pin=q+Vector2(-10,0)
+			draw_line(pin+Vector2(0,-4),pin+Vector2(0,3),GOLD,1.4)
+			draw_arc(pin,3,0,PI,7,GOLD,1.4)
 		draw_circle(q,5 if active else 3.1,GOLD if active else PAPER,true,-1,true)
 		if active:draw_arc(q,9.,0,TAU,25,GOLD,1.5,true)
 		var name_text:String=atlas.ports[i].name

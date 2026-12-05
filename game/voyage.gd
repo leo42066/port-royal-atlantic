@@ -245,14 +245,15 @@ var pilot_origin:=Vector2.INF
 var remaining_nm:=0.
 var pilot_bearing:=0.
 func plan_from_ship():
-	pilot.select(dest,atlas.origins, p.y>14000 or p.x>19700 or atlas.nearest(p)>=17 or last_port>=17)
+	var global_voyage:bool=dest>=49 or atlas.nearest(p)>=49 or not Rect2(atlas.origins,atlas.extent).has_point(p)
+	if not global_voyage:pilot.select(dest,atlas.origins, p.y>14000 or p.x>19700 or atlas.nearest(p)>=17 or last_port>=17)
 	pilot_origin=p
 	if ui.chart.marks.is_empty():
-		route_points=pilot.route(p,atlas.ports[dest].p,atlas)
+		route_points=atlas.world.from_ship(p,dest,atlas) if global_voyage else pilot.route(p,atlas.ports[dest].p,atlas)
 	else:
 		route_points=PackedVector2Array([p])
-		route_points.append_array(ui.chart.marks)
-		route_points.append(atlas.ports[dest].p)
+		for mark in ui.chart.marks:route_points.append(atlas.world.near_to(mark,route_points[-1]))
+		route_points.append(atlas.world.near_to(atlas.ports[dest].p,route_points[-1]))
 	cursor=1
 
 func set_dest(id:int):
@@ -272,7 +273,7 @@ func set_dest(id:int):
 	if chart_note:chart_note.text=logtext
 func advance_marks():
 	if not ui.chart.marks.is_empty():
-		if p.distance_to(ui.chart.marks[0])<16.:
+		if p.distance_to(atlas.world.near_to(ui.chart.marks[0],p))<16.:
 			ui.chart.marks.remove_at(0);plan_from_ship()
 		return
 	if route_points.size()<2:
@@ -462,7 +463,7 @@ func new_game(start_port:=0,arrival_climate:=-1,start_hull:=0):
 	speed=0.;turn=0.;sail=.48;trim=.42;heel=0.;tied=true;ashore=false;helm=true;anchored=false;station="";storm=.03;clock=0.;save_t=0.;active=true
 	start_weather(arrival_climate)
 	deck_wetness=ocean.surface_weather.sample(p).y
-	below=false;below_at=Vector2.ZERO;town_last=-1;build_ship();snap_berth();set_dest(1 if start_port==0 else 0);resume();angling.saved_equipment();econ.make_board(start_port);econ.remember(start_port,clock);write_save();ui.message("E to leave the helm, then walk the gangplank. Follow the quay signs to the shipping office.")
+	below=false;below_at=Vector2.ZERO;town_last=-1;build_ship();snap_berth();set_dest(1 if start_port==0 else (start_port-1 if start_port>=50 else 0));resume();angling.saved_equipment();econ.make_board(start_port);econ.remember(start_port,clock);write_save();ui.message("E to leave the helm, then walk the gangplank. Follow the quay signs to the shipping office.")
 func valid_save()->bool:
 	for f in [SAVE,SAVE+".bak",ATLANTIC,ATLANTIC+".bak",PREVIOUS,PREVIOUS+".bak"]:
 		var cfg=ConfigFile.new()
@@ -985,7 +986,8 @@ func advance_boat(to:Vector2,proposed_heading:float=NAN):
 	var new_heading:float=heading if is_nan(proposed_heading) else proposed_heading
 	if panama.blocked(to):
 		stop_at_obstruction("Lock entrance · F to hand over the bow line at the helm");return
-	var outside:=not Rect2(atlas.origins+Vector2(120,120),atlas.extent-Vector2(240,240)).has_point(to)
+	to=atlas.world.wrap(to)
+	var outside:bool=to.y<atlas.world.ORIGIN.y+120. or to.y>atlas.world.ORIGIN.y+atlas.world.SIZE.y-120.
 	if outside or atlas.height_at(to)>=-.6:
 		to=p
 		stop_at_obstruction("Chart boundary" if outside else "Shoaling water. Turn toward deeper water.")
