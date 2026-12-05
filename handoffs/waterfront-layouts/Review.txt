@@ -1,0 +1,41 @@
+Port Royal Atlantic    /    Waterfront layout review
+
+Extract the folder and run Waterfront.exe beside Waterfront.pck.
+This separate architecture preview opens in Port Royal. It keeps its
+own user folder and leaves your sailing career alone.
+
+1 shows the landing. 4 shows the lane. In either view, press C to
+switch between the artist's image and the live scene at the same
+angle. The preview uses 1600 x 900 copies of the 4K images. The
+images come from an offline renderer with its own light and water.
+
+2 lets you walk from the pier, or from the lane if you selected 4.
+Use WASD and mouse look. Shift moves faster. Escape frees the mouse.
+3 gives you free flight, with Q and E for height. Use the dropdown
+or Page Up and Page Down to visit the other ports. M labels services.
+F1 hides the interface. F12 takes a photo.
+
+The Maps folder shows where the services sit in each study. The
+study docks, trees and boats are scenery for this review. You can
+enter the service buildings. Cargo, trading, sailing, live weather
+and the proposed Boston hauling system belong to the sailing game
+and are outside this preview.
+
+The table below gives approximate one-way walks in metres along
+the shortest marked street route from the end of the main pier to
+each service point. The actual gangplank location in the game
+will affect the carrying distance.
+| City | Warehouse | Provisions | Freight office | Shipyard |
+|---|---:|---:|---:|---:|
+| Boston | 51 m | 129 m | 124 m | 184 m |
+| Port Royal | 122 m | 53 m | 138 m | 168 m |
+| Salvador | 100 m | 116 m | 157 m | 156 m |
+| London | 115 m | 186 m | 79 m | 90 m |
+| Cádiz | 79 m | 129 m | 165 m | 127 m |
+| Elmina | 105 m | 89 m | 233 m | 109 m |
+| Zanzibar | 106 m | 159 m | 164 m | 157 m |
+| Muscat | 84 m | 127 m | 171 m | 73 m |
+| Kochi | 109 m | 74 m | 181 m | 114 m |
+| Guangzhou | 114 m | 146 m | 118 m | 144 m |
+| Nagasaki | 84 m | 197 m | 154 m | 200 m |
+| Honolulu | 116 m | 125 m | 78 m | 132 m |
