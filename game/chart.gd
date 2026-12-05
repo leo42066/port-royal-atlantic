@@ -65,7 +65,8 @@ func _draw():
 	if atlas==null:return
 	for dx in [-720000.,0.,720000.]:
 		draw_texture_rect(global_chart,Rect2(project(atlas.world.ORIGIN+Vector2(dx,0)),atlas.world.SIZE*zoom),false)
-		draw_texture_rect(expanded,Rect2(project(atlas.origins+Vector2(dx,0)),atlas.extent*zoom),false)
+		var inset=Rect2(project(atlas.origins+Vector2(dx,0)),atlas.extent*zoom)
+		if zoom>.007 and inset.encloses(Rect2(Vector2.ZERO,size)):draw_texture_rect(expanded,inset,false)
 	if zoom>.055:
 		var visible_area:=Rect2(focus_point-size/(2.*zoom),size/zoom)
 		for tile in shorelines:

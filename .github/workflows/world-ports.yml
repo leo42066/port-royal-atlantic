@@ -52,9 +52,6 @@ jobs:
             .cache/music
             .cache/forge
           key: waterfront-import-3b86bc-1
-      - name: Capture player views
-        if: always()
-        run: bash tools/world_review.sh
       - name: Smoke-test Windows executable under Wine
         run: |
           sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends wine wine64 > /tmp/apt
@@ -63,8 +60,6 @@ jobs:
           if grep -E 'SCRIPT ERROR|Parse Error|^ERROR:' /tmp/windows-log |grep -v 'leak';then exit 1;fi
           echo 'Windows template startup completed under Wine'
 
-      - name: Import a previous career and test departure, clerk and freight pickup
-        run: bash tools/world_career.sh
       - name: Publish the tested playtest if requested
         if: contains(github.event.head_commit.message, '[world release]')
         env:

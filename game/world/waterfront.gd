@@ -9,6 +9,9 @@ static func region(town)->String:
 static func offset(v:Array)->Vector2:return Vector2(v[2],-v[0])
 static func arrange(ports):
 	var assets:Dictionary={}
+	for path in JSON.parse_string(FileAccess.get_file_as_string("res://globe/kit_ids.json")):
+		var key=ResourceUID.text_to_id(path[0])
+		if key!=-1 and not ResourceUID.has_id(key):ResourceUID.add_id(key,path[1])
 	for item in JSON.parse_string(FileAccess.get_file_as_string("res://globe/buildings.json")).entries:assets[item.id]=item
 	for town in ports:
 		var rooms:Dictionary={}
@@ -58,12 +61,12 @@ func add(harbor,role:String,structure):
 	var door=offset(room.spec.service_route[0])
 	var at_sign=Vector3(-float(harbor.plan.L)-9.0,1.43,room.front.y+door.y-2.55)
 	structure.box("wood",at_sign+Vector3.UP*1.05,Vector3(.11,2.15,.11))
-	structure.box("signpaint",at_sign+Vector3.UP*1.89,Vector3(.105,.49,2.0))
+	structure.box("signpaint",at_sign+Vector3(.09,1.89,0),Vector3(.105,.49,2.0))
 	var label=Label3D.new()
 	label.text={"office":"SHIPPING OFFICE","receiving":"WAREHOUSE","shop":"PROVISIONS","yard":"SHIPYARD"}[role]
 	label.font_size=42;label.pixel_size=.0042;label.outline_size=1
 	label.modulate=Color("#ffebbf");label.rotation.y=PI*.5;label.double_sided=false
-	label.position=at_sign+Vector3(.082,1.90,0.)
+	label.position=at_sign+Vector3(.163,1.90,0.)
 	harbor.add_child(label);label.visibility_range_end=120.
 	harbor.floor_levels[role]=room.floor
 	var shape:Rect2=room.shape

@@ -20,6 +20,10 @@ python tools/world_flags.py
 python tools/world_cover.py
 python tools/build.py >/tmp/buildlog 2>&1 || { tail -25 /tmp/buildlog; exit 1; }
 grep -ril 'class_name ForgeVoyageMap' .cache --include='*.gd' |head -1|xargs -r grep -A25 "func chart_metres" || true
+if [ "${GITHUB_ACTIONS:-}" = true ];then
+ bash tools/world_career.sh > /tmp/career_run 2>&1 & career=$!
+ XDG_DATA_HOME=$(mktemp -d) bash tools/world_review.sh > /tmp/review_run 2>&1 & review=$!
+fi
 fail=0
 for test in world_ports world_traffic world_rooms;do
  if [ -f qa/$test.gd ];then
@@ -34,4 +38,10 @@ for test in world_ports world_traffic world_rooms;do
  fi
 done
 
+if [ "${GITHUB_ACTIONS:-}" = true ];then
+ wait "$career" || fail=1
+ cat /tmp/career_run
+ wait "$review" || fail=1
+ tail -6 /tmp/review_run
+fi
 exit $fail

@@ -75,6 +75,14 @@ def write_pack(target, cache, weather_files):
         raise ValueError('Prepare global chart and regional buildings with bash tools/world_build.sh. See WORLD.md.')
     project = ROOT / '.cache/global/kit/project'
     if not project.exists():raise ValueError('Missing waterfront source. Run tools/world_build.sh.')
+    import re
+    refs=[]
+    for prop in (project/'addons').rglob('*.import'):
+        match=re.search(r'uid="(uid://[^"]+)"', prop.read_text())
+        if match: refs.append([match[1],"res://"+prop.with_suffix("").relative_to(project).as_posix()])
+    ids=GAME/'globe/kit_ids.json'
+    ids.write_text(json.dumps(refs))
+    present['globe/kit_ids.json']=ids
     for folder in [project/'addons',project/'.godot/imported']:
         for file in folder.rglob('*'):
             if file.is_file() and file.suffix not in ('.md5','.uid') and not Path(str(file)+'.import').exists():
