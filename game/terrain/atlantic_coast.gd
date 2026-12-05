@@ -76,6 +76,13 @@ func select_streets(point:Vector2):
 	if town.city.has("district"):
 		var tile=Image.create_from_data(129,241,false,Image.FORMAT_RH,atlas.terrain_source.grades[int(town.city.district.grade)])
 		material.set_shader_parameter("district_grade",ImageTexture.create_from_image(tile))
+		var lane=Image.new()
+		lane.load_png_from_buffer(FileAccess.get_file_as_bytes("res://globe/streets-%d.map"%int(town.city.district.grade)))
+		lane.generate_mipmaps()
+		material.set_shader_parameter("town_streets",ImageTexture.create_from_image(lane))
+		material.set_shader_parameter("street_bounds",Vector4(-260.-town.city.L,-220.,260.,440.))
+		material.set_shader_parameter("street_frame",Vector4(town.p.x,town.p.y,cos(town.angle),sin(town.angle)))
+		material.set_shader_parameter("town_has_streets",true)
 		material.set_shader_parameter("district_frame",Vector4(town.p.x,town.p.y,cos(town.angle),sin(town.angle)))
 		return
 	id=int(atlas.ports[id].get("template",id))

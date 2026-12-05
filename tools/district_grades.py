@@ -2,6 +2,7 @@
 import json, math
 from pathlib import Path
 import numpy as np
+from PIL import Image,ImageDraw
 
 GRADES={
 'boston':(.213,23.6),'port_royal':(.015,12.8),'salvador':(.259,17.2),
@@ -16,6 +17,20 @@ def write(directory):
         plan['grade']=len(grids)
         services=[b for b in plan['buildings'] if b['instance'] in ('W','P','F','Y')]
         shift=max([0]+[b['at'][0]+5 for b in services]+[v[0] for k,v in plan['street_nodes'].items() if k!='S'])
+        img=Image.new('L',(768,1280))
+        pen=ImageDraw.Draw(img)
+        nodes={k:(v[0]-12.-shift,v[2]) for k,v in plan['street_nodes'].items()}
+        nodes['S']=(-6.4,0.)
+        def uv(p):return ((p[0]+260)*768/260,(p[1]+220)*1280/440)
+        for a,b in plan['edges']:
+            if str(a).isdigit() or str(b).isdigit():continue
+            pen.line([uv(nodes[a]),uv(nodes[b])],fill=255,width=12)
+        for b in services:
+            v=assets[b['asset']]['markers']['StreetEntry']
+            r=b['yaw']
+            q=(b['at'][0]-12.-shift+v[0]*math.cos(r)+v[2]*math.sin(r),b['at'][2]-v[0]*math.sin(r)+v[2]*math.cos(r))
+            pen.line([uv(nodes[b['instance']]),uv(q)],fill=255,width=9)
+        Image.merge('RGB',(img,Image.new('L',img.size),Image.new('L',img.size))).save(directory/('streets-%s.map'%plan['grade']),format='PNG')
         slope,start=GRADES[key]
         x,z=np.meshgrid(12.+shift-np.arange(129)*2.,np.arange(241)*2.-240.)
         high=max(b['at'][1] for b in plan['buildings'])+1.

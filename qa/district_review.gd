@@ -16,10 +16,11 @@ func run():
 		for shot in ["Landing","Lane"]:
 			var cam=district.cameras[shot]
 			var target:Vector2=district.anchor+Vector2(cam[3],cam[5])
-			g.foot=Vector2(-float(town.city.L)+12.,0) if shot=="Landing" else district.anchor+Vector2(cam[0],cam[2])
+			g.foot=Vector2(-float(town.city.L)+minf(22.,float(town.city.L)-5.),0) if shot=="Landing" else district.anchor+Vector2(cam[0],cam[2])
 			g.yaw=(target-g.foot).angle()+PI*.5
 			g.pitch=.095
 			g.ui.message("")
+			g.hud()
 			for j in 3:await process_frame
 			await RenderingServer.frame_post_draw
 			var file="/tmp/review/"+town.name.replace(" ","-")+"-"+shot+".jpg"

@@ -191,7 +191,7 @@ func build(port:Dictionary,idx:int,canopy:Mesh):
 			var end=Vector2(-L-8.,side*57.)
 			add_quay_ramp(structure,Vector2(-L-8.,side*52.85),end,3.0,ground(end)+.085)
 	if plan.has("district"):preload("res://world/district.gd").install(self,structure)
-	if (idx==0 or plan.has("district")) and not structure.baked_shells:
+	if idx==0 and not plan.has("district") and not structure.baked_shells:
 		for road in plan.roads:
 			royal_lane(structure,road[3],float(road[1]),"road" if int(road[2]) in [0,2] else "sand")
 	bounds=Rect2(Vector2(-L-64,-80),Vector2(68,160))
