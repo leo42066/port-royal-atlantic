@@ -1,5 +1,7 @@
 # Port Royal Atlantic
 
+Version `0.4.42` adds live chart routing, the rope hook and timed charcoal, with changes to traffic, coastlines, whales and ship fittings. [Read the playtest record](windows/Review/Voyage-0.4.42.md).
+
 Version `0.4.41` restores the v0.4.28 fishing fight and adds visible, audible water barrel spills, a two-pane chest and new charcoal art. [Read the tests and limitations](windows/Review/Stores-0.4.41.md). Keep the original fishing behavior in future changes.
 
 **Picking this project up in a new chat?** Read the [development handoff and recovery guide](HANDOFF.md) for the working branch, the tested game tag, and instructions for rebuilding offline.

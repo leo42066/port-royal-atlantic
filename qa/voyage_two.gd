@@ -56,7 +56,7 @@ func run():
 	check(pantry.fuel_seconds==0. and pantry.grates[0].elapsed==18.,"Last fuel pauses grill without losing food or progress")
 	pantry.refuel()
 	pantry.advance(90.)
-	check(pantry.grates[0].output.size()==1 and pantry.fuel_seconds==78.,"One measure completes large fish and stops burning when idle")
+	check(pantry.grates[0].output.size()==1 and pantry.fuel_seconds==pantry.MEASURE_SECONDS-90.,"One measure completes large fish and continues burning when idle")
 	g.resume()
 	g.stow.handle()
 	var chest_id:String=e.carry_id
@@ -105,7 +105,7 @@ func run():
 	g.write_save()
 	g.read_save()
 	e=g.econ
-	check(e.packages[chest_id].contents.bait==34 and absf(e.packages[cask_id].drinks-91.)<.02 and e.pantry.fuel_seconds==78. and e.money==328.5,"Real save/reload retains chest, spilled water, exact silver, fuel and cooked fish")
+	check(e.packages[chest_id].contents.bait==34 and absf(e.packages[cask_id].drinks-91.)<.02 and e.pantry.fuel_seconds==pantry.MEASURE_SECONDS-90. and e.money==328.5,"Real save/reload retains chest, spilled water, exact silver, fuel and cooked fish")
 	var empty_cask:Dictionary=e.packages[cask_id]
 	Shop.spill(empty_cask,0.,40.)
 	g.stow.grab(empty_cask)

@@ -1,4 +1,4 @@
-Port Royal Atlantic 0.4.41 | Windows x64
+Port Royal Atlantic 0.4.42 | Windows x64
 
 Extract the whole folder into a fresh location and launch PortRoyalAtlantic.exe. Choose Continue to resume. Back up your career before a long test.
 
@@ -17,9 +17,9 @@ Voyage #2 playtest. The trading ketch has a wider hold and its shelf has been re
 
 At Provisions choose Buy or Sell, type quantities, check the total, then confirm. A full water barrel holds 100 drinks and costs 50 silver. A chest costs 25 silver and charcoal costs 2 silver per measure. Pick up purchased furniture at the counter with G. Aim at the chest or barrel and press F to open or drink. Tip a barrel and water spills.
 
-G picks up and sets down. The mouse wheel adjusts reach. Q/R turn an item, Shift with Q/R pitches it, Ctrl with Q/R rolls it, and T tips a barrel. At the starboard rigging of a mast with a lookout, press F with empty hands, then W to climb and S to descend.
+G picks up and sets down. The mouse wheel adjusts reach. Q/R turn an item, Shift with Q/R pitches it, Ctrl with Q/R rolls it, and T tips a barrel or crate. At the starboard rigging of a mast with a lookout, press F with empty hands, then W to climb and S to descend.
 
-Each measure of charcoal adds 25% grill fuel. A full grill lasts ten minutes of active cooking. Empty fuel pauses food in place. See Review/Voyage-2-0.4.39.md for test results.
+Each charcoal measure supplies 20 minutes, up to 80 minutes. Light the grill or queue food to ignite. The timer runs even with an empty grate. Cooking pauses at zero.
 Atmosphere Forge 1.3.0 drives the sea wind and dated sky. F12 saves a PNG and weather JSON during a voyage. Your existing career can continue.
 
 Extract the entire ZIP and launch PortRoyalAtlantic.exe in the same folder as PortRoyalAtlantic.pck. Choose Continue to resume your career.
@@ -34,7 +34,7 @@ Press I to inspect personal stores. Select an item for details or right-click a 
 
 J opens your freight manifest. I opens your inventory. Hover over a fish for its sale price and fullness. Right-click a fish to eat or discard one. Buy gear or sell fish at Provisions.
 
-Select an offer at the shipping office to see its terms, then sign it. Every ship can book any posted route. New boards have 12 offers. When handling simultaneous shipments, select the contract in your manifest to bring its staged goods to the front of the receiving bay. At Receiving A, face a package and press G. Carry it down the pier and walk the gangplank onto the moored ship. Look where you want to set it down and press G. Q/R turn the carried load. T tips a barrel onto its side. At an enclosed ship’s cargo hatch, press V or click a door to open it. Approach from the stern and walk down the steps. The doors stay open between loads. G picks up a loose package within reach. Walk the gangplank in either direction while the ship is tied. Unload each package at the destination receiving bay with G.
+Select an offer at the shipping office to see its terms, then sign it. Every ship can book any posted route. New boards have 12 offers. When handling simultaneous shipments, select the contract in your manifest to bring its staged goods to the front of the receiving bay. At Receiving A, face a package and press G. Carry it down the pier and walk the gangplank onto the moored ship. Look where you want to set it down and press G. Q/R turn the carried load. T tips a barrel or crate onto its side. At an enclosed ship’s cargo hatch, press V or click a door to open it. Approach from the stern and walk down the steps. The doors stay open between loads. G picks up a loose package within reach. Walk the gangplank in either direction while the ship is tied. Unload each package at the destination receiving bay with G.
 
 At a berth, walk aboard. With empty hands, press E at the tiller to steer. At the helm, F casts off. W/S sets sail, A/D steers, Q/R trims, and E leaves the helm.
 
@@ -66,4 +66,5 @@ Music volume is in Settings > Audio.
 Settings > Audio shows the full voyage playlist. Choose a song or press Skip.
 
 0.4.32 voyage controls
-On the pilot chart, Shift-click to add a mark, drag to reposition it and right-click it to remove it. Total and remaining distance follow your plotted course. Fishing controls can be rebound in Settings. Hold to retrieve and ease off when the fish runs. Short repeated taps give the line no time to come in.
+On the pilot chart, Shift-click to add a mark, drag to reposition it and right-click it to remove it. The chart plots the route from your ship and shows the bearing to its next turn and the remaining nautical miles.
+Provisions sells a rope hook for 8 silver. With empty hands on deck, press K, aim at a floating barrel within 22 m and left-click. Hold left after it catches. Right-click stows the hook. G sets the barrel down, F opens it.

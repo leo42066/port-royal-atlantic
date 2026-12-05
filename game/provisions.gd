@@ -1,7 +1,7 @@
 extends RefCounted
 # Prices are expressed in half-silver units so an odd number of drinks or bait is exact.
 const STOCK={
-	"water":["Drinking water",1],"food":["Ship’s biscuit",4],"bait":["Fishing bait",1],
+	"hook":["Rope hook · K on deck",16],"water":["Drinking water",1],"food":["Ship’s biscuit",4],"bait":["Fishing bait",1],
 	"candles":["Spare candle",2],"charcoal":["Charcoal measure",4],"pole":["Fishing pole",24],
 	"lantern":["Ship lantern with candle",12],"chest":["Wooden storage chest",50],"cask":["Water barrel · 100 drinks",100]}
 const PICKUP_LIMIT=40
@@ -21,7 +21,7 @@ static func rows(e,selling:bool,port:int)->Dictionary:
 		return result
 	for key in STOCK:
 		var cap:=9999
-		if key=="pole":cap=0 if e.gear.pole else 1
+		if key in ["pole","hook"]:cap=0 if e.gear[key] else 1
 		if key in ["chest","cask"]:cap=PICKUP_LIMIT
 		result[key]={"title":STOCK[key][0],"half":STOCK[key][1],"limit":cap}
 	for key in e.pantry.MARKETS:
@@ -60,7 +60,7 @@ static func checkout(e,port:int,selling:bool,basket:Dictionary)->String:
 				"water":e.water+=n
 				"food":e.food+=n
 				"charcoal","bait","candles":e.gear[key]+=n
-				"pole":e.gear.pole=true
+				"pole","hook":e.gear[key]=true
 				"lantern":
 					for i in n:e.gear.lamps.append(e.new_lantern())
 				"cask","chest":

@@ -90,6 +90,7 @@ func refresh(economy, message:String=""):
 	locker_button.tooltip_text="Open aboard your ship." if not aboard else ""
 	if not stored:
 		add_entry("ration","Food rations",book.food,1,"hunger");add_entry("water","Fresh water",book.water,1,"thirst")
+		if book.gear.get("hook",false):add_entry("hook","Rope hook · K on deck",1,3,"gear")
 		if book.gear.pole:add_entry("pole","Fishing pole",1,3,"gear")
 		add_entry("bait","Fishing bait",book.gear.bait,3,"bait");add_entry("candle","Spare candles",book.gear.candles,3,"candle")
 		add_entry("charcoal","Charcoal",book.gear.charcoal,3,"charcoal")

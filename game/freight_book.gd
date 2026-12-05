@@ -6,7 +6,7 @@ const WHARF_BOARD_LIFE = 2700.0
 var offers_by_port := {}
 var packages: Dictionary = {}
 const LANTERN_PRICE = 6
-const INITIAL_GEAR = {"charcoal":0,"lamps":[], "ketch_lantern_received":false, "pole":false, "bait":0, "candles":0, "wax":100.0, "lit":false, "pole_out":false}
+const INITIAL_GEAR = {"hook":false,"charcoal":0,"lamps":[], "ketch_lantern_received":false, "pole":false, "bait":0, "candles":0, "wax":100.0, "lit":false, "pole_out":false}
 var gear:Dictionary = INITIAL_GEAR.duplicate(true)
 var drift := {}
 var next_drift := 0.0
@@ -22,12 +22,12 @@ var cargo_notice := ""
 func initialize(a):
 	super.initialize(a)
 	dice.randomize()
-	next_drift = dice.randf_range(1800, 7800)
+	next_drift = dice.randf_range(600, 3900)
 
 func state() -> Dictionary:
 	var result := super.state()
 	result["health"]=health
-	result["seafaring"] = {"pantry":pantry.data(),"freight_layout":2, "offers":offers_by_port, "packages":packages, "gear":gear, "drift":drift, "next_drift":next_drift, "sea_time":sea_time, "rod":rod, "dice":dice.state, "carry_id":carry_id, "cargo_turn":cargo_turn}
+	result["seafaring"] = {"pantry":pantry.data(),"freight_layout":2, "offers":offers_by_port, "packages":packages, "gear":gear, "drift":drift, "drift_v2":true,"next_drift":next_drift, "sea_time":sea_time, "rod":rod, "dice":dice.state, "carry_id":carry_id, "cargo_turn":cargo_turn}
 	return result
 
 func restore(snapshot: Dictionary):
@@ -43,6 +43,7 @@ func restore(snapshot: Dictionary):
 	drift = extension.get("drift", {}).duplicate(true)
 	next_drift = extension.get("next_drift", next_drift)
 	sea_time = extension.get("sea_time", 0.0)
+	if not extension.has("drift_v2"):next_drift=sea_time+maxf(0.,next_drift-sea_time)*.4
 	rod = extension.get("rod", {}).duplicate(true)
 	pantry=preload("res://galley/pantry.gd").new()
 	pantry.restore(extension.get("pantry",{}),gear.get("fish",{}))

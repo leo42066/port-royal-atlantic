@@ -64,6 +64,7 @@ func mesh_for(key:String)->Mesh:
 				mat.set_shader_parameter("plaster_n",preload("res://art/surfaces/plastered_wall_02_nor_gl_1k.jpg"))
 				mat.set_shader_parameter("box_min",mesh.get_aabb().position)
 				mat.set_shader_parameter("box_max",mesh.get_aabb().end)
+				mat.set_shader_parameter("receiving",key=="receiving")
 				mat.set_shader_parameter("fitted",not key.begins_with("house"))
 				mat.set_shader_parameter("port_royal_shell",id==0 and key.begins_with("house"))
 				mesh.surface_set_material(0,mat)
@@ -118,7 +119,7 @@ func mount_service_sign(role:String,tr:Transform3D,material:Material):
 	block.size=Vector3(width,.81 if bilingual else .57,.085)
 	block.material=material
 	board.mesh=block
-	board.transform=tr.translated_local(Vector3(0,height,.37))
+	board.transform=tr.translated_local(Vector3(0,height,1.94 if role=="receiving" else .37))
 	add_child(board)
 	var lines:Array=[str(local[role]),str(english[role]).to_upper()] if bilingual else [str(local[role]).to_upper()]
 	for i in lines.size():
@@ -143,7 +144,9 @@ func block_dock(center:Vector2,size:Vector2,angle:=0.):
 	dock_shapes.append(shape)
 
 func build_pier(structure,x0:float,x1:float,z:float,width:float):
-	structure.deck(x0,x1,z,width)
+	# The paving already covers the landward end of the timber deck.
+	var start:=maxf(x0,-float(plan.L)-2.47) if absf(z)<52. else x0
+	if start<x1:structure.deck(start,x1,z,width)
 	# The end piles project 0.115 m beyond the first and last boards.
 	block_dock(Vector2((x0+x1)*.5,z),Vector2(x1-x0+.23,width))
 
@@ -207,7 +210,7 @@ func build(port:Dictionary,idx:int,canopy:Mesh):
 				var side=1 if seed_value%2 else -1
 				var loc=entry+Vector2(side*v[8]*.28,1.18 if kind==1 else .76).rotated(angle)
 				occupy(loc,Vector2(1.75,.57),angle)
-				street_furnishings[furniture_key][1].append(Transform3D(Basis(Vector3.UP,-angle),position3(loc,ground(loc)+.07)))
+				street_furnishings[furniture_key][1].append(Transform3D(Basis(Vector3.UP,-angle),position3(loc,ground(loc)-.015)))
 		else:
 			var obj=MeshInstance3D.new();obj.mesh=mesh_for(nm);obj.transform=tr;add_child(obj)
 			if nm=="shop":preload("res://art/provision_crockery.gd").furnish(self,tr)
@@ -240,7 +243,7 @@ func build(port:Dictionary,idx:int,canopy:Mesh):
 					var placard=signs.back();placard.pixel_size=.0031 if caption.length()>10 else .0038
 
 
-			if nm in ["shop","receiving"]:
+			if nm=="shop":
 				structure.porch(tr.origin,Basis(Vector3.UP,-angle),minf(v[8]*.80,8.2),nm=="shop")
 			if nm=="receiving":structure.loading_gear(tr.origin+Basis(Vector3.UP,-angle)*Vector3(-v[8]*.32,0,.02),Basis(Vector3.UP,-angle))
 			var room=plan.rooms[nm];var w=float(room[0]);var dep=float(room[1]);var door=2.60 if nm=="receiving" else 1.52
@@ -581,12 +584,12 @@ func foundation(build,tr:Transform3D,kind:String):
 		for i in mesh.get_surface_count():
 			var verts:PackedVector3Array=mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
 			for v in verts:
-				if v.y<.23:bounds_local=bounds_local.expand(v)
+				if v.y<.52:bounds_local=bounds_local.expand(v)
 		foot_bounds[kind]=bounds_local
 	var bounds_local:AABB=foot_bounds[kind]
 	var sz:=bounds_local.size*tr.basis.get_scale()
 	var middle:=tr*bounds_local.get_center()
-	var top:=tr.origin.y+.008
+	var top:=tr.origin.y+.055
 	var base:=top-.28
 	for i in 5:
 		for j in 5:

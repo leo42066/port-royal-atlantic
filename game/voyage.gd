@@ -235,24 +235,29 @@ func setup_chart():
 	ch.edited.connect(func():set_dest(dest))
 	chart_note=ui.label(col,"",14,ui.GOLD);chart_note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	ui.label(col,"Click port · Shift-click add mark · Drag mark to move · Right-click mark to erase · Drag chart / scroll to pan / zoom",14,ui.SOFT)
+var pilot=preload("res://pilot.gd").new()
+var pilot_origin:=Vector2.INF
+var remaining_nm:=0.
+var pilot_bearing:=0.
+func plan_from_ship():
+	pilot.select(dest,atlas.origins)
+	pilot_origin=p
+	if ui.chart.marks.is_empty():
+		route_points=pilot.route(p,atlas.ports[dest].p,atlas)
+	else:
+		route_points=PackedVector2Array([p])
+		route_points.append_array(ui.chart.marks)
+		route_points.append(atlas.ports[dest].p)
+	cursor=1
+
 func set_dest(id:int):
 	var ch=ui.chart
-	if id!=dest or ch.home!=last_port:ch.marks.clear()
+	if id!=dest:ch.marks.clear()
 	dest=id
-	route_points=atlas.route(last_port,id)
-	if not ch.marks.is_empty():
-		route_points=PackedVector2Array([atlas.ports[last_port].p])
-		route_points.append_array(ch.marks)
-		route_points.append(atlas.ports[id].p)
-	cursor=1
-	if route_points.size()>2:
-		var best=INF
-		for i in range(1,route_points.size()):
-			var near=Geometry2D.get_closest_point_to_segment(p,route_points[i-1],route_points[i]).distance_to(p)
-			if near<best:best=near;cursor=i
-	ui.chart.destination=id;ui.chart.home=last_port;ui.chart.track=route_points;chart_selector.select(id)
+	plan_from_ship()
+	ch.destination=id;ch.home=last_port;chart_selector.select(id)
 	refresh_distance()
-	ui.chart.queue_redraw()
+	ch.queue_redraw()
 	var logtext="No dated merchant report."
 	if econ.seen.has(id):
 		var report=econ.seen[id];var lines=[]
@@ -261,21 +266,34 @@ func set_dest(id:int):
 	chart_info.tooltip_text=logtext
 	if chart_note:chart_note.text=logtext
 func advance_marks():
-	while cursor<route_points.size()-1:
-		var leg:=route_points[cursor]-route_points[cursor-1]
-		if p.distance_to(route_points[cursor])>=minf(65.,leg.length()*.24) and (p-route_points[cursor]).dot(leg)<0.:break
-		cursor+=1
+	if not ui.chart.marks.is_empty():
+		if p.distance_to(ui.chart.marks[0])<16.:
+			ui.chart.marks.remove_at(0);plan_from_ship()
+		return
+	if route_points.size()<2:
+		if p.distance_to(pilot_origin)>12.:plan_from_ship()
+		return
+	var turn_at:=route_points[1]
+	var displacement:=p.distance_to(pilot_origin)
+	if (route_points.size()>2 and displacement>4. and p.distance_to(turn_at)<23.) or displacement>180. or (displacement>22. and Geometry2D.get_closest_point_to_segment(p,pilot_origin,turn_at).distance_to(p)>20.):
+		plan_from_ship()
 
 func refresh_distance():
 	advance_marks()
-	var total:=0.0
-	var remaining:=0.0
-	for i in range(1,route_points.size()):
-		var leg:=route_points[i-1].distance_to(route_points[i])
-		total+=leg
-		if i==cursor:remaining+=p.distance_to(route_points[i])
-		elif i>cursor:remaining+=leg
-	chart_info.text="%s → %s   ·   %.2f nm remaining   ·   %.2f nm total"%[atlas.ports[last_port].name,atlas.ports[dest].name,remaining/1852.,total/1852.]
+	var ch=ui.chart
+	ch.vessel=p;ch.heading=heading
+	if not route_points.is_empty():route_points[0]=p
+	ch.track=route_points
+	if route_points.size()<2:
+		remaining_nm=-1.
+		chart_info.text="No surveyed route · move into open water"
+		return
+	var delta:=route_points[1]-p
+	pilot_bearing=fposmod(rad_to_deg(atan2(delta.x,-delta.y)),360.)
+	remaining_nm=0.
+	for i in range(1,route_points.size()):remaining_nm+=route_points[i-1].distance_to(route_points[i])/1852.
+	chart_info.text="Ship → %s  ·  %03d°  ·  %.2f nm remaining"%[atlas.ports[dest].name,roundi(pilot_bearing)%360,remaining_nm]
+	if page=="chart":ch.queue_redraw()
 
 func menu(id:String):
 	if not active and id != "settings" and voyage_music.engaged:
@@ -427,7 +445,7 @@ func new_game(start_port:=0,arrival_climate:=-1,start_hull:=0):
 	saved_song = {}
 	water_drift.restore(PackedFloat64Array())
 	ocean.wind_sea.restore({})
-	sea_work.clear_cask()
+	sea_work.hook.reset();sea_work.clear_cask()
 	ocean.life.reset_visit()
 	econ=Economy.new();econ.initialize(atlas);econ.hull=start_hull;traffic.econ=econ
 	for n in traffic.visuals.values():n.queue_free()
@@ -474,6 +492,7 @@ func write_save()->bool:
 		if DirAccess.rename_absolute(path,path+".bak")!=OK:return false
 	return DirAccess.rename_absolute(path+".tmp",path)==OK
 func read_save()->bool:
+	sea_work.hook.reset()
 	ocean.life.reset_visit()
 	for path in [SAVE,SAVE+".bak",PREVIOUS,PREVIOUS+".bak"]:
 		var c=ConfigFile.new()
@@ -520,8 +539,7 @@ func read_save()->bool:
 		ui.chart.focus_point=c.get_value("navigation","focus",p)
 		ui.chart.zoom=clampf(c.get_value("navigation","zoom",.024),.004,1.4)
 		ui.chart.has_view=c.get_value("navigation","viewed",false)
-		vessel.tack=c.get_value("ship","sail_tack",0.);var idx=cursor;set_dest(dest)
-		if not migrated:cursor=clampi(idx,1,maxi(1,route_points.size()-1))
+		vessel.tack=c.get_value("ship","sail_tack",0.);set_dest(dest)
 		ocean.stream_at(p);restore_dock_clearance();dirty_loads=true;town_last=-1
 		if ashore:
 			var saved_port = ocean.harbors.get(last_port)
@@ -568,6 +586,7 @@ func open_desk(type:String):
 	if tied:econ.remember(last_port,clock)
 	desk.selling=false;desk.confirm_offer=-1;econ.now=clock
 	journal_page=type;page="desk";Input.mouse_mode=Input.MOUSE_MODE_VISIBLE;ui.hud.hide();desk.display(type,last_port,econ,atlas)
+	write_save()
 func desk_cmd(cmd:String,val:Variant):
 	var msg=""
 	match cmd:
@@ -620,6 +639,8 @@ func _input(e:InputEvent):
 		stow.hand_distance=clampf(stow.hand_distance+(.10 if e.button_index==MOUSE_BUTTON_WHEEL_UP else -.10),.72,2.45)
 		get_viewport().set_input_as_handled()
 		return
+	if sea_work.game and sea_work.hook.input(e):
+		get_viewport().set_input_as_handled();return
 	if angling.input(e):
 		get_viewport().set_input_as_handled();return
 	if e is InputEventKey and e.pressed and not e.echo:
@@ -670,9 +691,10 @@ func _input(e:InputEvent):
 				ui.message(econ.open_drift_cask(salvage));stow.sync();dirty_loads=true;write_save();return
 		if k==KEY_F and galley.target():
 			galley.open();return
-		if k==KEY_T and econ.carry_id!="" and econ.packages[econ.carry_id].kind=="Barrel":
+		if k==KEY_T and econ.carry_id!="" and econ.packages[econ.carry_id].kind in ["Barrel","Crate"]:
 			var item:Dictionary=econ.packages[econ.carry_id]
-			item["tipped"]=not item.get("tipped",false)
+			item["tipped"]=absf(cos(float(item.get("roll",0.))))>.7
+			item["pitch"]=0.
 			item["roll"]=PI*.5 if item.tipped else 0.
 			return
 		match k:
@@ -808,7 +830,7 @@ func handle_cargo(_count:int):
 	dirty_loads=true
 	write_save()
 
-func key(k:Key)->float:return 1. if Input.is_physical_key_pressed(k) else 0.
+func key(k:Key)->float:return 1. if page!="chart" and Input.is_physical_key_pressed(k) else 0.
 func walk(dt:float):
 	var d=Vector2(key(KEY_D)-key(KEY_A),key(KEY_S)-key(KEY_W)).limit_length().rotated(yaw)
 	if passage.route!=passage.FREE:
@@ -880,7 +902,7 @@ func update_weather(dt:float):
 
 func _physics_process(dt:float):
 	if not active:return
-	if page not in ["","grill"]:
+	if page not in ["","grill","chart"]:
 		angling.pulling=false
 		return
 	econ.pantry.advance(dt)
@@ -939,7 +961,7 @@ func _physics_process(dt:float):
 		# Only carry rounding error, never unspent travel from a collision.
 		navigation_remainder = Vector2.ZERO if anchored else travel-(next-p)
 		advance_boat(p if anchored else next,next_heading)
-	advance_marks()
+	refresh_distance()
 	econ.hunger=maxf(0,econ.hunger-dt*.011);econ.thirst=maxf(0,econ.thirst-dt*(.016+storm*.002));econ.advance(clock)
 func advance_boat(to:Vector2,proposed_heading:float=NAN):
 	var new_heading:float=heading if is_nan(proposed_heading) else proposed_heading
@@ -996,8 +1018,9 @@ func stop_at_obstruction(message:String):
 
 func _process(dt:float):
 	if not is_instance_valid(ui.status):return
-	var sighting:bool=active and page=="" and mount_lamps.selected<0 and not angling.equipped and not angling.suppress_zoom and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+	var sighting:bool=active and page=="" and mount_lamps.selected<0 and not angling.equipped and not sea_work.hook.equipped and not angling.suppress_zoom and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 	eye.fov=lerpf(eye.fov,42. if sighting else 73.,1.-exp(-dt*12.))
+	ocean.coast.eye_height=eye.global_position.y
 	var view=p if active else Vector2.ZERO;closest=atlas.nearest(view);ocean.shelter_at=atlas.ports[closest].p;ocean.stream_at(atlas.at(last_port,foot) if active and ashore else view)
 	if not active:water_drift.advance(dt,ocean.wind_bearing)
 	ocean.water_mat.set_shader_parameter("surface_drift_metres",water_drift.offset())
@@ -1043,17 +1066,18 @@ func _process(dt:float):
 	if active and (roll or below) and not ashore and passage.route!=passage.GANGWAY:
 		eye.global_basis=vessel.global_basis*Basis(Vector3.UP,-yaw)*Basis(Vector3.RIGHT,pitch)
 	stow.draw_cargo()
-	if page in ["","grill"] or not active:
+	if page in ["","grill","chart"] or not active:
 		traffic_t+=dt
 		if traffic_t>.09:traffic.update(traffic_t if active else 0.,view,t,ocean,storm);traffic_t=0.
+		traffic.glide(dt)
 	ocean.surface_weather.select_port(closest)
 	ocean.rain.visible=not (active and (below or in_aft_cabin()))
 	var port=ocean.harbors.get(last_port) if ashore else null
 	var sheltered:bool=active and (below or in_aft_cabin() or (ashore and ((port and port.room_at(foot)!="") or page=="desk" and journal_page in ["clerk","shop","yard"])))
 	var inland:=maxf(0.,-foot.x-float(atlas.ports[last_port].city.L)-3.) if ashore else 0.
-	ocean.life.running=active and page in ["","grill"]
+	ocean.life.running=active and page in ["","grill","chart"]
 	var chart_eye:=eye.global_position+chart_origin
-	ocean.observe(chart_eye,active and page in ["","grill"],sheltered,muted,dt)
+	ocean.observe(chart_eye,active and page in ["","grill","chart"],sheltered,muted,dt)
 	ocean.update_world(t,storm,vessel.position,heading,speed,chart_eye,muted,not ashore,inland,sheltered,dt)
 	ocean.life.deck_steps(below_at if below else deck,chart_eye,not ashore and not helm)
 	mount_lamps.update(t)
@@ -1062,7 +1086,7 @@ func _process(dt:float):
 	sea_work.draw(t)
 	angling.draw(t)
 	galley.draw(t)
-	stow.set_paused(not active or page not in ["","grill"])
+	stow.set_paused(not active or page not in ["","grill","chart"])
 	if dirty_loads or town_last!=closest:
 		stow.sync()
 		for id in ocean.harbors:ocean.harbors[id].show_loads(econ.lots,id,atlas.goods,atlas.ports,econ.packages,stow,econ.chosen)
@@ -1119,6 +1143,8 @@ func hud():
 	elif tied:ui.prompt.text="E walk on deck   ·   F cast off   ·   M chart   ·   J manifest"
 	elif helm:ui.prompt.text=("F make fast   ·   " if p.distance_to(atlas.ports[closest].p)<21 else "")+"A/D steer   ·   W/S sail   ·   Q/R sheet   ·   M chart   ·   E walk   ·   X anchor"
 	else:ui.prompt.text="W/S hoist or reef   ·   F secure halyard" if station=="halyard" else "Q/R trim   ·   F secure sheet" if station=="sheet" else "WASD walk   ·   F take a line   ·   E at stern to steer"
+	if sea_work.hook.equipped:ui.needs.text=sea_work.hook.hint()
+	elif econ.gear.hook and not angling.equipped and sea_work.free_deck():ui.needs.text+="  ·  [K] Rope hook"
 	var context:String=sea_work.prompt()
 	if galley.target():context="Charcoal grill · F cook"
 	if not stow.salvage_target().is_empty(): context="Recovered cask · F open · G handle"

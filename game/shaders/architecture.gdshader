@@ -12,6 +12,7 @@ uniform sampler2D tiles_n : hint_normal, filter_linear_mipmap_anisotropic, repea
 uniform sampler2D plaster_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 box_min;
 uniform vec3 box_max;
+uniform bool receiving=false;
 uniform bool fitted = false;
 global uniform float harbor_dusk;
 varying flat float household;
@@ -33,12 +34,13 @@ void fragment(){
 	vec2 tile=surface*.40;
 	vec3 detail, relief;
 	float luma=dot(paint,vec3(.2126,.7152,.0722));
-	bool pane=an.y<.18 && paint.b>paint.r*1.04 && luma<.16;
+	bool doors=receiving && abs(local_pos.x)<1.46 && local_pos.z> -1.53 && local_pos.z<.18 && local_pos.y<2.64 && local_pos.y>.07 && an.y<.94;
+	bool pane=!doors && an.y<.18 && paint.b>paint.r*1.04 && luma<.16;
 	if(roof){
 		tile=vec2((an.x>an.z ? local_pos.z : local_pos.x)*.44,-local_pos.y*.75);
 		detail=texture(tiles,tile).rgb;
 		relief=texture(tiles_n,tile).xyz;
-	}else if(paint.r>paint.b*1.48 && luma<.205){
+	}else if(doors || (paint.r>paint.b*1.48 && luma<.205)){
 		tile=surface*vec2(.37,.48);
 		detail=texture(timber,tile).rgb;
 		relief=texture(timber_n,tile).xyz;
@@ -64,6 +66,10 @@ void fragment(){
 	float edge=min(local_pos.x-box_min.x,box_max.x-local_pos.x);
 	float room=fitted ? smoothstep(.10,1.0,edge)*smoothstep(0.,1.2,-local_pos.z)*smoothstep(.06,1.2,local_pos.z-box_min.z)*(1.-smoothstep(3.6,4.9,local_pos.y)) : 0.;
 	ALBEDO=paint*(fitted ? vec3(1.) : mix(vec3(1.),facade_tint,.54))*grain*mix(.70,1.,floor_edge)*mix(1.,.65,room);
+	if(doors){
+		float woodtone=texture(timber,surface*vec2(.60,.18)).r;
+		ALBEDO=mix(vec3(.29,.172,.091),vec3(.59,.395,.217),woodtone);
+	}
 	if(port_royal_shell && !pane && !roof){
 		float plaster_mask=smoothstep(.20,.48,luma)*(1.-smoothstep(.78,.96,luma));
 		ALBEDO*=mix(vec3(1.),facade_tint*1.15,plaster_mask*.78);

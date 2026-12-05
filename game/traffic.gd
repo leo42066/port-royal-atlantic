@@ -8,12 +8,23 @@ const LANES = [[0, 1], [1, 2], [0, 3], [2, 5], [3, 4], [4, 6], [5, 7], [4, 8], [
 const ATLANTIC = [[5,12],[12,5],[5,12],[12,5],[5,12],[12,5],[5,11],[11,5],[6,12],[12,6],[11,15],[12,5],[5,12],[12,5],[5,12]]
 var weather
 var distant_material:=ShaderMaterial.new()
+const EXTRA=[[10,11],[11,10],[10,11],[11,12],[12,11],[13,12],[0,15],[15,0],[4,10],[10,4],[6,10],[10,6],[9,16],[16,9],[8,9],[14,15]]
+var survey=preload("res://pilot.gd").new()
+var motion:Dictionary={}
 var tracks := {}
+func glide(dt:float):
+	for i in motion.keys():
+		if not visuals.has(i):
+			motion.erase(i);continue
+		var key:Array=motion[i]
+		key[2]=minf(1.,float(key[2])+dt/.10)
+		visuals[i].transform=(key[0] as Transform3D).interpolate_with(key[1],key[2])
 var wind_cache := {}
 const Lanterns=preload("res://weather/lanterns.gd")
 
 func setup(atlas, e):
 	a = atlas
+	survey.select(0,atlas.origins)
 	econ = e
 	wind_cache.clear()
 	distant_material.shader=preload("res://environment/distant-wick.gdshader")
@@ -32,15 +43,15 @@ func setup(atlas, e):
 	complete_fleet()
 
 func complete_fleet():
-	var schedules:=LANES+ATLANTIC
+	var schedules:=LANES+ATLANTIC+EXTRA
 	for i in range(ships.size(),schedules.size()):
 		var pair=schedules[i]
 		var phase:=fmod(.12+i*.361,1.)
 		if i>=LANES.size() and i<LANES.size()+6:
 			phase=float((i-LANES.size())/2)/3.+(.08 if i%2==0 else .18)
-		if i>=LANES.size()+11:phase=[.28,.43,.63,.93][i-LANES.size()-11]
+		if i>=LANES.size()+11 and i<37:phase=[.28,.43,.63,.93][i-LANES.size()-11]
 		ships.append({"a":pair[0],"b":pair[1],"s":a.length_between(pair[0],pair[1])*phase,
-			"wait":0.,"type":i%7 if i<LANES.size() else [2,3,4,2,5,3,0,2,3,2,4,2,3,4,2][i-LANES.size()],
+			"wait":0.,"type":i%7 if i<LANES.size() or i>=37 else [2,3,4,2,5,3,0,2,3,2,4,2,3,4,2][i-LANES.size()],
 			"g":"","n":0})
 		if i>=LANES.size():cargo(ships.back())
 
@@ -67,7 +78,7 @@ func arrive(s:Dictionary,i:int):
 		econ.inbound[key]=maxi(0,int(econ.inbound.get(key,0))-int(s.n))
 		econ.stocks[s.b][s.g]=int(econ.stocks[s.b].get(s.g,0))+int(s.n)
 	var old=s.a
-	s.a=s.b;s.b=old;s.s=0.;s.wait=35.+(i%4)*9.;s.n=0;s.g=""
+	s.offset=0.;s.slope=0.;s.speed=0.;s.erase("check_at");s.a=s.b;s.b=old;s.s=0.;s.wait=35.+(i%4)*9.;s.n=0;s.g=""
 	cargo(s)
 
 func update(dt:float,p:Vector2,clock:float,world,w:float):
@@ -89,20 +100,40 @@ func update(dt:float,p:Vector2,clock:float,world,w:float):
 			air=-Vector2(sin(world.wind_bearing),-cos(world.wind_bearing))*float(world.wind_speed_mps)
 		var upwind:=-air.normalized()
 		var angle:=absf(tangent.angle_to(upwind))
-		var beating:=angle<deg_to_rad(49.)
-		var sail_angle:=maxf(angle,deg_to_rad(49.))
-		var drive:=lerpf(.42,.68,sin(sail_angle))*minf(air.length(),14.)
-		var speed:=minf(drive,2.8+.28*int(s.type))*(1.-.015*int(s.n))
-		var course_speed:=speed*(.60 if beating else 1.)
-		var forward:=tangent
-		if beating:
-			# Each wet corridor includes a lateral margin for short tacks.
-			var travelled_m:=fraction*float(lane.length)
-			var lane_m:=fposmod(travelled_m+i*17.,72.)
-			var cross:=absf(lane_m-36.)-18.
-			var margin:=smoothstep(2400.,3400.,minf(fraction,1.-fraction)*float(lane.length))
-			point+=tangent.orthogonal()*cross*margin
-			forward=(tangent+tangent.orthogonal()*(-1. if lane_m<36. else 1.)).normalized()
+		var normal:=tangent.orthogonal()
+		if not s.has("check_at") or point.distance_to(s.check_at)>24.:
+			var width:=0.
+			for step in range(1,7):
+				var safe:=true
+				for ahead in [0.,60.,120.]:
+					var center:Vector2=point+tangent*float(ahead)
+					for side in [-1,1]:
+						if survey.direction(survey.cell(center+normal*(step*16.*int(side))))==255:safe=false
+				if not safe:break
+				width=step*16.
+			s.width=width;s.check_at=point
+		var width:float=minf(float(s.width),minf(fraction,1.-fraction)*float(lane.length)*.20)
+		var off:float=s.get("offset",0.)
+		var side:int=s.get("side",1)
+		if off*side>=maxf(2.,width-12.):side=-side
+		s.side=side
+		var order:=clampf(-off/38.,-.72,.72)
+		if angle<.80 and width>=16.:
+			var wind_side:=atan2(upwind.dot(normal),upwind.dot(tangent))
+			order=tan(clampf(wind_side+side*.85,-1.23,1.23))
+		var rudder:=move_toward(atan(float(s.get("slope",0.))),atan(order),dt*(.15-.009*int(s.type)))
+		var forward:=(tangent*cos(rudder)+normal*sin(rudder)).normalized()
+		var wind_angle:=absf(forward.angle_to(upwind))
+		var power:=smoothstep(.24,.95,wind_angle)*(.42+.13*sin(wind_angle))
+		# Short confined approaches are warped in at walking speed.
+		if width<16.:power=maxf(.16,power)
+		var limit:float=[2.9,2.1,3.1,3.4,3.2,3.65,3.5][s.type]
+		var canvas:=clampf(8./maxf(8.,air.length()),.4,1.)
+		var speed:=move_toward(float(s.get("speed",0.)),minf(limit,power*air.length()*canvas)*(1.-.017*int(s.n)),dt*.055)
+		s.speed=speed;s.slope=tan(rudder)
+		var course_speed:=speed*cos(rudder)
+		point+=normal*off
+		s.offset=off+speed*sin(rudder)*dt if s.wait<=0. else off
 		if s.wait>0:s.wait=maxf(0.,s.wait-dt)
 		else:
 			s.s+=dt*course_speed*length/float(lane.length)
@@ -136,12 +167,20 @@ func update(dt:float,p:Vector2,clock:float,world,w:float):
 			bow_glint.position=bow
 			lamp.add_child(bow_glint)
 		var boat=visuals[i]
+		var previous:Transform3D=boat.transform
+		if motion.has(i) and dt>0. and dt<.4:
+			var prev:Transform3D=motion[i][1]
+			var travel:=point-Vector2(prev.origin.x,prev.origin.z)
+			if travel.length()>.075 and travel.length()<dt*5.:forward=travel.normalized()
 		boat.position=Vector3(point.x,world.wave(point,clock,w),point.y)
 		boat.rotation=Vector3(.018*sin(clock+i),-atan2(forward.x,-forward.y),.034*sin(clock*.71+i))
+		if dt>0. and dt<.4 and previous.origin.distance_to(boat.position)<3.:
+			motion[i]=[previous,boat.transform,0.]
+		else:motion.erase(i)
 		var stern=boat.get_node("SternLight")
 		var sun_height:float=weather.sky(point,clock).sun.y
 		stern.illumination(sun_height,clock)
 		stern.get_node("DistantWick").visible=sun_height<-.055
 		stern.get_node("BowWick").visible=sun_height<-.055
 		var incoming:Vector2=-air+forward*(0. if s.wait>0 else speed)
-		boat.animate(dt,.55,angle_difference(atan2(forward.x,-forward.y),atan2(incoming.x,-incoming.y)),.19 if s.wait>0 else .88,clock)
+		boat.animate(dt,clampf((absf(forward.angle_to(incoming))-.48)/2.58,0.,1.),angle_difference(atan2(forward.x,-forward.y),atan2(incoming.x,-incoming.y)),.19 if s.wait>0 else canvas,clock)

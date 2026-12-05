@@ -6,6 +6,8 @@ var material:= ShaderMaterial.new()
 var batches:= {}
 var meshes: Array[ArrayMesh] = []
 var occupied:= {}
+var eye_height:=5.
+var eye_band:=-1
 var previous:= Vector2i(999999, 999999)
 var atlas
 var street_archive:=ZIPReader.new()
@@ -53,9 +55,10 @@ func setup(world_atlas):
 	material.set_shader_parameter("royal_axis", Vector2.from_angle(atlas.ports[0].angle))
 	if street_archive.open("res://data/town_streets.zip")==OK:
 		street_frames=JSON.parse_string(street_archive.read_file("frames.json").get_string_from_utf8())
+	var peaks:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/pilot/peaks.json"))
 	var keys = JSON.parse_string(FileAccess.get_file_as_string("res://terrain/atlas/land.json"))
 	for item in keys:
-		var xy = item.split(","); occupied[Vector2i(int(xy[0]), int(xy[1]))] = true
+		var xy = item.split(","); occupied[Vector2i(int(xy[0]), int(xy[1]))] = peaks.get(item,730.)
 	for step_m in SPACINGS: meshes.append(make_grid(step_m))
 
 func select_streets(point:Vector2):
@@ -76,7 +79,10 @@ func select_streets(point:Vector2):
 
 func stream_near(point: Vector2):
 	var bucket:= Vector2i((point / 96.0).floor())
-	if bucket == previous: return
+	var band:=ceili(maxf(4.,eye_height)/4.)
+	if bucket == previous and band==eye_band: return
+	eye_band=band
+	var tangent:=sqrt(254840.*(band*4.+2.))
 	previous = bucket
 	select_streets(point)
 	atlas.terrain_source.focus(point)
@@ -89,6 +95,7 @@ func stream_near(point: Vector2):
 			var corner:= Vector2(x * CELL, z * CELL)
 			var d:= camera.distance_to(camera.clamp(corner, corner + Vector2.ONE * CELL))
 			if d > HORIZON: continue
+			if d>3500. and pow(maxf(0.,d-160.-tangent),2.)/254840.>float(occupied[Vector2i(x,z)])+4.:continue
 			var in_fort:= Rect2(-4476 - CELL, -4416 - CELL, 3072 + CELL, 3072 + CELL).has_point(corner)
 			var lod:= 5
 			if in_fort and d < 260.0: lod = 0

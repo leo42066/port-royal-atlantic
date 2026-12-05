@@ -120,14 +120,14 @@ func draw(pantry,wind:Vector3,muted:bool,running:bool,night:bool,t:float):
 		var active:bool=pantry.fuel_seconds>0. and pantry.can_cook(slot);cooking=cooking or active
 		var frac:float=1. if item.get("cooked",false) else float(slot.elapsed)/pantry.duration(item) if not item.is_empty() else 0.
 		render_food(i,item,frac,pantry)
-		flames[i].visible=active
+		flames[i].visible=pantry.lit
 		flames[i].scale.y=.72+.30*sin(t*5.+i)+.19*sin(t*9.6+i*2.)
 		flames[i].rotation.z=sin(t*5.7+i)*.14
 	light.light_energy=(.58 if cooking else .18)*(1.+.07*sin(t*6.7))
-	light.visible=night or cooking
+	light.visible=pantry.lit
 	smoke.gravity=Vector3.UP*.065+global_basis.inverse()*wind.limit_length(12.)*.067
-	smoke.emitting=cooking and running
-	coals.set_shader_parameter("glow",(.86 if cooking else .37)+.08*sin(t*2.1))
+	smoke.emitting=pantry.lit and running
+	coals.set_shader_parameter("glow",(.86+.08*sin(t*2.1)) if pantry.lit else 0.)
 	if cooking and running and not muted:
 		if not sound.playing:sound.play()
 	elif sound.playing:sound.stop()

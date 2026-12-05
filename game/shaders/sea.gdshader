@@ -106,8 +106,18 @@ float patches(vec2 uv){
 	return mix(mix(patch_value(tile),patch_value(tile+ivec2(1,0)),f.x),
 		mix(patch_value(tile+ivec2(0,1)),patch_value(tile+ivec2(1,1)),f.x),f.y);
 }
+#include "res://terrain/curvature.gdshaderinc"
+vec2 offset_seed(ivec2 t){return vec2(patch_value(t),patch_value(t+ivec2(71,-63)));}
+vec2 irregular(vec2 uv){
+ vec2 grid=mat2(vec2(1.,0.),vec2(-.577,1.155))*uv*.94;
+ ivec2 c=ivec2(floor(grid));vec2 f=fract(grid);
+ ivec2 a=c;vec3 w=vec3(1.-f.x-f.y,f.x,f.y);
+ if(w.x<0.){a+=ivec2(1);w=vec3(-w.x,1.-f.y,1.-f.x);}
+ w=w*w;w/=length(w);vec2 x=dFdx(uv),y=dFdy(uv);
+ return w.x*(textureGrad(normal_a,uv+offset_seed(a),x,y).rg*2.-1.)+w.y*(textureGrad(normal_a,uv+offset_seed(c+ivec2(1,0)),x,y).rg*2.-1.)+w.z*(textureGrad(normal_a,uv+offset_seed(c+ivec2(0,1)),x,y).rg*2.-1.);
+}
 void fragment(){
-	float terrain_height=chart_height(pos.xz);
+	float terrain_height=chart_height(pos.xz)-coastal_drop(CAMERA_POSITION_WORLD+chart_origin,pos.xz);
 	// Test each fragment too. A coarse offshore grid triangle may span a headland.
 	if(terrain_height>=.12){discard;}
 	// Sample the actual walking hull widths in the moving ship frame.
@@ -147,7 +157,7 @@ void fragment(){
 	vec2 warp=field*.56+(texture(flow_map,p*.037+clock*.0015).rg-.5)*.17;
 	vec2 broad_uv=-p*vec2(.096,.14)+surface_drift_metres*vec2(.144,.21);
 	vec2 detail_uv=(mat2(vec2(.263,.199),vec2(-.169,.224))*(p-surface_drift_metres));
-	vec2 a=texture(normal_a,broad_uv+warp).rg*2.-1.;
+	vec2 a=irregular(broad_uv+warp);
 	vec2 b=transpose(rot)*(texture(normal_b,detail_uv-warp.yx*1.38).rg*2.-1.);
 	vec3 state=sea_state(p);
 	float dx=state.y;
@@ -234,7 +244,7 @@ void fragment(){
 	float trail=dot(offset,aft), beam=abs(dot(offset,vec2(-aft.y,aft.x)));
 	float wake=(1.-smoothstep(.06,.70,abs(beam-1.4-max(trail,0.)*.14)))*smoothstep(-4.,1.,trail)*(1.-smoothstep(7.,43.,trail))*clamp(way*.22,0.,1.);
 	float filaments=texture(foam_map,(p-surface_drift_metres)*.31+warp).r;
-	float shore=(1.-smoothstep(.04,.66,travel))*.55;
+	float shore=(1.-smoothstep(.04,.66,travel))*.55*(1.-smoothstep(1.,4.,terrain_depth));
 	float energy=dot(wind_chop,vec4(1.));
 	// Breaking occurs in local packets where a crest has a steep face.
 	// Evaluate at the fragment, independently of the camera-following mesh.
@@ -242,7 +252,8 @@ void fragment(){
 	float packet=patches(drifted*vec2(1.76,.63)+warp)*.72+patches(drifted.yx*2.31+warp)*.28;
 	float height=state.x*depth_factor/(.65+.5*energy);
 	float slope=length(state.yz)*depth_factor;
-	float crests=smoothstep(.18,.62,height)*smoothstep(.009,.047,slope)
+	float group=patches(drifted*.19+warp);
+	float crests=smoothstep(.51,.83,group+.16*height)*smoothstep(.012,.056,slope+.035*length(a))
 		*smoothstep(.61,.82,packet)*smoothstep(.15,1.5,energy)*.83;
 	crests*=1.-smoothstep(.35,2.8,length(fwidth(p)));
 	float white=clamp((wake+shore+crests)*smoothstep(.27,.76,filaments),0.,.88);

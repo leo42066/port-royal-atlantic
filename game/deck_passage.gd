@@ -58,6 +58,13 @@ func fit():
 		for child in hinge.get_children():
 			if child is MeshInstance3D:
 				leaves.append(child)
+				var timber:=StandardMaterial3D.new()
+				timber.albedo_texture=preload("res://art/surfaces/brown_planks_03_diff_1k.jpg")
+				timber.uv1_triplanar=true;timber.uv1_scale=Vector3(.64,.64,.64)
+				timber.roughness=.82;timber.cull_mode=BaseMaterial3D.CULL_DISABLED
+				for j in child.mesh.get_surface_count():
+					var mat:Material=child.get_active_material(j)
+					if not mat or not "iron" in str(mat.resource_name).to_lower():child.set_surface_override_material(j,timber)
 	var mid: Vector3 = game.vessel.to_local((hinges[0].global_position + hinges[1].global_position) * .5)
 	hatch_center = Vector2(mid.x,mid.z)
 	var aft_lip := 1.05 if game.vessel.sloop else 1.29 if game.vessel.ketch else 1.83

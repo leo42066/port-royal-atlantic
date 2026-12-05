@@ -41,7 +41,7 @@ func run():
 	check(chart.marks.is_empty() and game.route_points.size()>3,"Deleting last mark restores atlas course")
 	game.p=game.atlas.ports[12].p
 	game.set_dest(12)
-	check("0.00 nm remaining" in game.chart_info.text and "24.27 nm total" in game.chart_info.text,"Remaining and total at Jamestown")
+	check("0.00 nm remaining" in game.chart_info.text and chart.track[0]==game.p,"Ship origin and remaining at Jamestown")
 	var distances=[]
 	for speed in [9.,23.,0.]:
 		game.ocean.wind_sea.advance(900.,Vector2.RIGHT*speed/1.94384)
@@ -58,7 +58,7 @@ func run():
 		game.angling.sim.begin(fish)
 		var pulling:=false
 		for i in 9000:
-			var away:bool=fish.pattern in ["warning","run"] and fish.get("run_out",false)
+			var away:bool=fish.get("pattern","") in ["warning","run"] and fish.get("run_out",false)
 			if fish.tension>(57. if away else 71.):pulling=false
 			if fish.tension<(34. if away else 42.):pulling=true
 			var result:String=game.angling.sim.advance(fish,1./60.,pulling,.4)

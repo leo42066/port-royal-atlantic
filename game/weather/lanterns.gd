@@ -114,6 +114,7 @@ func candle_fixture(center:Vector3):
 	add_child(candle)
 
 func illumination(solar:float,t:float):
+	t+=float(get_instance_id()%163)*.734
 	var twilight:=1.-smoothstep(-.095,.085,solar)
 	if last_glow<0. or (last_glow>.008)!=(twilight>.008):
 		for flame in fires:flame.visible=twilight>.008
@@ -122,5 +123,5 @@ func illumination(solar:float,t:float):
 		outer.set_shader_parameter("flutter",t)
 	for i in lights.size():
 		var lamp:=lights[i];lamp.visible=twilight>.008
-		var flame_energy := .66+.012*sin(t*2.13)+.006*sin(t*3.71)+.003*sin(t*7.11+i)
+		var flame_energy := .66+.041*sin(t*5.41+1.2*sin(t*2.3))+.014*sin(t*13.11)+.006*sin(t*7.83+i)
 		lamp.light_energy=twilight*flame_energy*intensity_scale

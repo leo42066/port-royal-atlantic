@@ -58,9 +58,4 @@ static func remove_compass(hull:Node3D):
 	if binnacle:binnacle.free()
 	var helm:=hull.find_child("HelmFurniture",true,false) as MeshInstance3D
 	if not helm:return
-	# The two remaining surfaces are the oak bench and its supports.
-	var bench:=ArrayMesh.new()
-	for i in [0,4]:
-		bench.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,helm.mesh.surface_get_arrays(i))
-		bench.surface_set_material(bench.get_surface_count()-1,helm.get_active_material(i))
-	helm.mesh=bench
+	helm.free()

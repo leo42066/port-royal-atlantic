@@ -14,8 +14,11 @@ var capacity:=1
 var input_limit:=16
 var output_limit:=8
 var revision:=0
-# One full brazier burns for ten active minutes, regardless of the number of grates.
-const BURN_SECONDS := 600.
+# Approved balance in gameplay seconds.
+const MEASURE_SECONDS := 1200.
+const BURN_SECONDS := MEASURE_SECONDS*4.
+var lit:=false
+func ignite():lit=fuel_seconds>0.
 var fuel_seconds:=BURN_SECONDS
 
 func _init():
@@ -28,14 +31,15 @@ func select_hull(hull:int):
 	capacity=SLOTS[clampi(hull,0,6)]
 
 func data() -> Dictionary:
-	return {"bag":bag,"locker":locker,"grates":grates,"next":next_id,"fuel_seconds":fuel_seconds}
+	return {"bag":bag,"locker":locker,"grates":grates,"next":next_id,"fuel_seconds":fuel_seconds,"burn_capacity":BURN_SECONDS,"lit":lit}
 
 func restore(data_in:Dictionary,legacy:Dictionary):
 	bag=data_in.get("bag",{}).duplicate(true)
 	locker=data_in.get("locker",{}).duplicate(true)
 	if data_in.has("grates"):grates=data_in.grates.duplicate(true)
 	next_id=data_in.get("next",1)
-	fuel_seconds=clampf(data_in.get("fuel_seconds",BURN_SECONDS),0.,BURN_SECONDS)
+	fuel_seconds=BURN_SECONDS*clampf(float(data_in.get("fuel_seconds",600.))/maxf(1.,data_in.get("burn_capacity",600.)),0.,1.)
+	lit=data_in.get("lit",false) and fuel_seconds>0.
 	for species in legacy:
 		for i in int(legacy[species]):add(species)
 	revision+=1
@@ -105,7 +109,10 @@ func refuel() -> bool:
 
 func advance(dt:float):
 	var available:=minf(maxf(0.,dt),fuel_seconds)
-	var burn:=0.
+	if not lit:
+		for i in capacity:
+			if can_cook(grates[i]):ignite();break
+	if not lit:return
 	if available<=0.:return
 	for i in capacity:
 		var slot:Dictionary=grates[i]
@@ -125,8 +132,8 @@ func advance(dt:float):
 			slot.output.append(item)
 			revision+=1
 
-		burn=maxf(burn,available-remaining)
-	fuel_seconds=maxf(0.,fuel_seconds-burn)
+	fuel_seconds=maxf(0.,fuel_seconds-available)
+	if fuel_seconds<=0.:lit=false
 
 func exchange_ship():
 	# All food and its identity travel with the owner when the old hull is sold.

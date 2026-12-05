@@ -19,6 +19,7 @@ uniform sampler2D region_palette : filter_linear,repeat_disable;
 #include "res://shaders/rain_surface.gdshaderinc"
 varying vec3 ground_position;
 varying vec3 geom_up;
+#include "res://terrain/curvature.gdshaderinc"
 void vertex(){
 	vec2 p=(MODEL_MATRIX*vec4(VERTEX,1.)).xz+chart_origin.xz;
 	float h=terrain_elevation(p);
@@ -27,7 +28,7 @@ void vertex(){
 	float dx=normal_elevation(p+d)-normal_elevation(p-d);
 	float dz=normal_elevation(p+d.yx)-normal_elevation(p-d.yx);
 	geom_up=normalize(vec3(-dx,step_size*2.,-dz));
-	VERTEX.y+=h;
+	VERTEX.y+=h-coastal_drop(CAMERA_POSITION_WORLD+chart_origin,p);
 	NORMAL=geom_up;
 	ground_position=vec3(p.x,VERTEX.y,p.y);
 }

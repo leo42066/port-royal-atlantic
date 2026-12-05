@@ -3,6 +3,7 @@ extends Node3D
 const BIRDS={"gull":preload("res://environment/gull.glb"),"pigeon":preload("res://environment/pigeon.glb"),"crow":preload("res://environment/crow.glb")}
 const DOLPHIN=preload("res://environment/dolphin.glb")
 const WHALE=preload("res://environment/whale.glb")
+var whale_motion=preload("res://environment/whale_motion.gd").new()
 const STATION=preload("res://environment/boston-light.glb")
 const LIGHT_SITE=Vector2(11268.,-58752.)
 var beacon:Node3D
@@ -246,6 +247,7 @@ func begin_encounter(atlas,where:Vector2,forward:Vector2,whale:bool)->bool:
 	for i in count:
 		var animal:Node3D=(WHALE if whale else DOLPHIN).instantiate();add_child(animal)
 		animal.position=Vector3(anchor.x,-6.,anchor.y);marine.append(animal)
+		if whale:whale_motion.bind(animal,rng.randf()<.10)
 	return true
 
 func animate_sea(atlas,dt:float,where:Vector2,heading:float,sailing:bool,harbor_dist:float,weather:float,t:float,world):
@@ -274,9 +276,10 @@ func animate_sea(atlas,dt:float,where:Vector2,heading:float,sailing:bool,harbor_
 		n.position=Vector3(p.x,world.wave(p,t,weather)+y,p.y)
 		n.rotation=Vector3((.065 if whale else .22)*cos(phase)*gate,atan2(-course.x,-course.y),.035*sin(phase*.5))
 		var tail:=n.find_child("Flukes",true,false) as Node3D
-		if tail:tail.rotation.x=.026*sin(phase+.5)
+		if tail and not whale:tail.rotation.x=.026*sin(phase+.5)
 		if whale:
-			var breath:=u-4.8
+			whale_motion.update(n,u,atan2(-course.x,-course.y),world,t,weather)
+			var breath:=u-(19.1 if u>15. and not whale_motion.breach else 4.8)
 			spout.visible=breath>0. and breath<1.65
 			if spout.visible:
 				spout.global_position=n.to_global(Vector3(0,1.49,-2.42))+Vector3(sin(world.wind_bearing),0,-cos(world.wind_bearing))*(-.21*breath*breath)
