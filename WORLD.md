@@ -1,4 +1,4 @@
-# Port Royal Atlantic 0.6.1 world playtest
+# Port Royal Atlantic 0.6.2 world playtest
 
 Choose a starting port from the first voyage menu, or continue your existing career. Open the chart with M and choose Full chart. Zoom toward a coast to see smaller ports. Click a port or use the destination list. The pilot plots a course from your current ship and the displayed distance is in playable nautical miles. Freight offices can send you anywhere. Regional work is weighted more heavily, and individual boards remain random.
 

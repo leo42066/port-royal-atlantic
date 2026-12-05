@@ -1,6 +1,6 @@
 # Port Royal Atlantic
 
-The worldwide playtest is on `voyage/world-ports`. [World guide and source setup](WORLD.md) · [Windows release](https://github.com/leo42066/port-royal-atlantic/releases/tag/v0.6.1)
+The worldwide playtest is on `voyage/world-ports`. [World guide and source setup](WORLD.md) · [Windows release](https://github.com/leo42066/port-royal-atlantic/releases/tag/v0.6.2)
 
 ## Earlier releases
 

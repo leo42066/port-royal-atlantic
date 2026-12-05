@@ -1,8 +1,8 @@
 #!/bin/bash
 set -euo pipefail
-tag=v0.6.1
-zip=Port-Royal-Atlantic-0.6.1-Full-Windows-x64.zip
-dir=Port-Royal-Atlantic-0.6.1
+tag=v0.6.2
+zip=Port-Royal-Atlantic-0.6.2-Full-Windows-x64.zip
+dir=Port-Royal-Atlantic-0.6.2
 src=build/windows
 test -s "$src/PortRoyalAtlantic.exe";test -s "$src/PortRoyalAtlantic.pck";test -s "$src/MUSIC_CREDITS.txt"
 cp WORLD.md "$src/WORLD.md"
@@ -41,4 +41,4 @@ A worldwide sailing playtest with 185 working ports, 48 regional service buildin
 This prerelease needs extended sailing and RX 580 testing. Building families and hull designs are shared regionally.
 EOF
 export GH_REPO="$GITHUB_REPOSITORY"
-gh release create "$tag" "$zip" SHA256SUMS.txt WORLD-TESTS.txt --target "$GITHUB_SHA" --draft --prerelease --title 'Port Royal Atlantic 0.6.1 · World playtest' --notes-file release.md
+gh release create "$tag" "$zip" SHA256SUMS.txt WORLD-TESTS.txt --target "$GITHUB_SHA" --draft --prerelease --title 'Port Royal Atlantic 0.6.2 · World playtest' --notes-file release.md

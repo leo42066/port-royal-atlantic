@@ -60,8 +60,8 @@ func add(harbor,role:String,structure):
 	models.append(ob)
 	var door=offset(room.spec.service_route[0])
 	var at_sign=Vector3(-float(harbor.plan.L)-9.0,1.43,room.front.y+door.y-2.55)
-	structure.box("wood",at_sign+Vector3.UP*1.05,Vector3(.11,2.15,.11))
-	structure.box("signpaint",at_sign+Vector3(.09,1.89,0),Vector3(.105,.49,2.0))
+	timber(harbor,at_sign+Vector3.UP*1.05,Vector3(.11,2.15,.11))
+	timber(harbor,at_sign+Vector3(.09,1.89,0),Vector3(.105,.49,2.0))
 	var label=Label3D.new()
 	label.text={"office":"SHIPPING OFFICE","receiving":"WAREHOUSE","shop":"PROVISIONS","yard":"SHIPYARD"}[role]
 	label.font_size=42;label.pixel_size=.0042;label.outline_size=1
@@ -114,3 +114,14 @@ func staged(harbor,slot:int)->Vector3:
 		if bays.is_empty():bays.append(p)
 	p=bays[slot%bays.size()]
 	return Vector3(p.x,float(room.floor)+floori(float(slot)/bays.size())*.93,p.y)
+
+# The Royal quay uses a prebuilt masonry batch. Service boards are independent
+# so rebuilding the facade doesn't require rebaking the entire quay.
+static func timber(parent,site:Vector3,dimensions:Vector3):
+	var mesh:=BoxMesh.new();mesh.size=dimensions
+	var material:=StandardMaterial3D.new()
+	material.albedo_texture=preload("res://art/surfaces/brown_planks_03_diff_1k.jpg")
+	material.albedo_color=Color(.35,.28,.20);material.roughness=.85
+	mesh.material=material
+	var ob=MeshInstance3D.new();ob.mesh=mesh;ob.position=site
+	parent.add_child(ob)
