@@ -1,5 +1,7 @@
 # Port Royal Atlantic
 
+Version `0.4.41` restores the v0.4.28 fishing fight and adds visible, audible water barrel spills, a two-pane chest and new charcoal art. [Read the tests and limitations](windows/Review/Stores-0.4.41.md). Keep the original fishing behavior in future changes.
+
 **Picking this project up in a new chat?** Read the [development handoff and recovery guide](HANDOFF.md) for the working branch, the tested game tag, and instructions for rebuilding offline.
 
 Version `0.4.40` addresses the December voyage report, including hold jitter, storm transitions, sea patterns, traffic hulls and masonry under porches. [Read the measurements and open issues](windows/Review/Critical-0.4.40.md). The full Windows build includes Measure-Trip.cmd for checking frame times on the RX 580.

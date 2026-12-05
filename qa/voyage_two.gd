@@ -210,19 +210,11 @@ func run():
 			await physics_frame
 			for uid in initial:drift=maxf(drift,initial[uid].distance_to(g.stow.bodies[uid].position))
 		check(drift<.08 and fixture.transform.is_equal_approx(bracket),("Rough" if rough else "Calm")+" underway test · worst cargo shift %.4f m, bracket stays fixed"%drift)
-	var spam_landed:=0
-	var max_gain:=0.
-	for seed_value in 16:
-		var rng:=RandomNumberGenerator.new();rng.seed=seed_value+1
-		var fish:={"species":"Mahi-mahi","power":1.48,"random_state":rng.state}
-		g.angling.sim.begin(fish)
-		for k in 3600:
-			var result:String=g.angling.sim.advance(fish,1./60.,k%10<5,.25)
-			max_gain=maxf(max_gain,fish.progress)
-			if result!="":
-				if result=="land":spam_landed+=1
-				break
-	check(spam_landed==0 and max_gain<1.,"Blind six-taps-per-second fishing across 16 seeds · largest progress %.2f%%"%max_gain)
+	var sample:={"species":"Mahi-mahi","power":1.48,"random_state":731}
+	g.angling.sim.begin(sample)
+	sample.tension=30.
+	g.angling.sim.advance(sample,1./60.,true,.25)
+	check(sample.progress>0.,"Original fishing retrieves immediately at 30% tension")
 	g.hud()
 	check("1691" not in g.ui.status.text and ":" in g.ui.status.text,"HUD shows local voyage time and calendar day")
 	print("VOYAGE TWO FINISHED ",failures)

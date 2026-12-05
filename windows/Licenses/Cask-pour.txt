@@ -1,0 +1,7 @@
+Water Pouring by qubodup
+https://freesound.org/people/qubodup/sounds/210429/
+CC0 1.0 Universal
+https://creativecommons.org/publicdomain/zero/1.0/
+Excerpt from the HQ preview, converted to mono, filtered, level adjusted,
+crossfaded for looping and encoded as Vorbis. In-game rate controls gain
+and pitch. Original recording of water pouring through a small tap.

@@ -1,6 +1,8 @@
 # Port Royal Atlantic · Start here if the development chat ends
 
-The project belongs to Leonard. The last playable baseline covered by this note is [v0.4.40](https://github.com/leo42066/port-royal-atlantic/releases/tag/v0.4.40), commit `e636446825810ce00ff68f0b89061240729deb7b`. Development is on `voyage/playtest-fixes`. At the time of this handoff `main` is older. Check for subsequent tags and read the latest review before choosing a starting point. The handoff and archive utility were added after the game tag. No gameplay changes were made for this handoff.
+Version `0.4.41` restores the v0.4.28 fishing fight and adds visible, audible water barrel spills, a two-pane chest and new charcoal art. [Read the tests and limitations](windows/Review/Stores-0.4.41.md). Keep the original fishing behavior in future changes.
+
+The project belongs to Leonard. The earlier offline recovery drill covers [v0.4.40](https://github.com/leo42066/port-royal-atlantic/releases/tag/v0.4.40), commit `e636446825810ce00ff68f0b89061240729deb7b`. Development is on `voyage/playtest-fixes`. At the time of this handoff `main` is older. Check for subsequent tags and read the latest review before choosing a starting point. The handoff and archive utility were added after the game tag. No gameplay changes were made for this handoff.
 
 ## Give this to the next developer
 

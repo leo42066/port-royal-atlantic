@@ -1,3 +1,9 @@
+Port Royal Atlantic 0.4.41 | Windows x64
+
+Extract the whole folder into a fresh location and launch PortRoyalAtlantic.exe. Choose Continue to resume. Back up your career before a long test.
+
+B equips your pole. Left click casts with bait automatically. On a bite, hold left mouse to retrieve and release to ease tension. The original fishing fight is back. G lifts a water barrel and T tips it. F opens a chest. Select a stack and stow or take a quantity, or move the whole stack. See Review/Stores-0.4.41.md.
+
 Port Royal Atlantic 0.4.40 | Windows x64
 
 Extract the full folder to a fresh location. Run PortRoyalAtlantic.exe with its matching PortRoyalAtlantic.pck alongside it. Choose Continue for an existing career. Back up your career before a long test voyage.

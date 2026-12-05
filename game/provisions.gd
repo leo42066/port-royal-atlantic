@@ -84,11 +84,13 @@ static func supply_name(box:Dictionary)->String:
 	if box.equipment in ["lantern","candle"]:return box.kind
 	return "Storage chest" if box.equipment=="chest" else "Water barrel (%d%%)"%ceili(box.drinks)
 
-static func spill(box:Dictionary,up_dot:float,dt:float):
-	if box.get("equipment","")!="cask" or box.drinks<=0.:return
+static func spill(box:Dictionary,up_dot:float,dt:float)->float:
+	if box.get("equipment","")!="cask" or box.drinks<=0. or dt<=0.:return 0.
+	var before:float=box.drinks
 	var flow:=smoothstep(.12,.73,1.-up_dot)*4.
 	box.drinks=maxf(0.,box.drinks-flow*dt)
 	box.lb=20.+box.drinks*1.2
+	return (before-box.drinks)/dt if box.drinks>0. else 0.
 
 static func drink(e,box:Dictionary)->String:
 	if e.thirst>=99.:return "Already hydrated."

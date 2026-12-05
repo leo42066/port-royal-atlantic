@@ -249,6 +249,9 @@ func geometry(box: Dictionary) -> Node3D:
 	root.add_child(holder)
 	holder.scale=dims/extent.size.max(Vector3.ONE*.01)
 	holder.position=-extent.get_center()*holder.scale
+	if box.get("equipment","")=="cask":
+		var pour=preload("res://cask_pour.gd").new()
+		pour.configure(game);root.add_child(pour)
 	return root
 
 func make_chest()->Node3D:
@@ -570,6 +573,12 @@ func snapshot():
 		box["velocity"]=b.linear_velocity
 		box["spin"]=b.angular_velocity
 
+func spill_tick(view:Node3D,box:Dictionary,up_dot:float,dt:float):
+	if box.get("equipment","")!="cask":return
+	var rate:=Supplies.spill(box,up_dot,dt)
+	var jet=view.get_node_or_null("WaterPour")
+	if jet:jet.flow(rate,box.where)
+
 func step(dt: float):
 	var e=game.econ
 	var kg:=legacy_mass_kg
@@ -615,7 +624,7 @@ func step(dt: float):
 		pair[0]=pair[1]
 		pair[1]=Transform3D(body.basis,local)
 		if box.get("equipment","")=="cask":
-			Supplies.spill(box,(game.vessel.global_basis*body.basis.y).y,dt)
+			spill_tick(visuals[uid],box,(game.vessel.global_basis*body.basis.y).y,dt)
 			if absf(body.mass-box.lb*.453592)>.05:body.mass=box.lb*.453592
 		kg+=body.mass
 		lateral+=body.mass*local.x
@@ -623,7 +632,7 @@ func step(dt: float):
 	last_tilt=Vector2(tilted.x,tilted.z)
 	previous_acceleration=acceleration
 	if e.carry_id!="" and is_instance_valid(held_view):
-		Supplies.spill(e.packages[e.carry_id],held_view.global_basis.y.y,dt)
+		spill_tick(held_view,e.packages[e.carry_id],held_view.global_basis.y.y,dt)
 	if e.carry_id!="" and not game.ashore:
 		var hand_mass:float=e.packages[e.carry_id].lb*.453592
 		kg+=hand_mass
@@ -635,9 +644,9 @@ func step(dt: float):
 	trim_angle=lerpf(trim_angle,clampf(longitudinal/(rated*length*.38)*.22,-.17,.17),1.-exp(-dt*1.5))
 	for uid in visuals.keys():
 		var box:Dictionary=boxes[uid]
-		if box.where=="shore" and box.get("equipment","")=="cask":Supplies.spill(box,visuals[uid].basis.y.y,dt)
+		if box.where=="shore" and box.get("equipment","")=="cask":spill_tick(visuals[uid],box,visuals[uid].basis.y.y,dt)
 		if box.where!="water": continue
-		if box.get("equipment","")=="cask":Supplies.spill(box,0.,dt)
+		if box.get("equipment","")=="cask":spill_tick(visuals[uid],box,0.,dt)
 		var world:Vector3=box.at
 		var at:=Vector2(world.x,world.z)
 		if at.distance_to(game.p)>SIGHT_RANGE or (game.tied and box.get("port",-1)!=game.last_port):
