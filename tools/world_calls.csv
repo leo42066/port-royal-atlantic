@@ -1,0 +1,137 @@
+style,name,latitude,longitude
+boston,Halifax,44.65,-63.57
+boston,St. John's,47.56,-52.71
+boston,Nuuk,64.18,-51.72
+london,Reykjavík,64.15,-21.94
+london,Cork,51.85,-8.30
+london,Dublin,53.35,-6.20
+london,Liverpool,53.40,-3.01
+london,Bristol,51.49,-2.72
+london,Plymouth,50.36,-4.14
+london,London,51.49,0.03
+london,Edinburgh,55.99,-3.17
+london,Bergen,60.39,5.31
+london,Copenhagen,55.68,12.60
+london,Stockholm,59.32,18.10
+london,Helsinki,60.16,24.96
+london,Gdańsk,54.39,18.67
+london,Hamburg,53.55,9.97
+london,Amsterdam,52.38,4.90
+london,Rotterdam,51.95,4.13
+london,Antwerp,51.26,4.34
+london,Le Havre,49.48,0.11
+london,Brest,48.38,-4.49
+london,Bordeaux,44.87,-0.55
+cadiz,Bilbao,43.33,-3.02
+cadiz,Lisbon,38.70,-9.15
+cadiz,Cádiz,36.53,-6.29
+cadiz,Gibraltar,36.14,-5.36
+cadiz,Barcelona,41.37,2.19
+cadiz,Marseille,43.30,5.36
+cadiz,Genoa,44.41,8.91
+cadiz,Naples,40.84,14.27
+cadiz,Venice,45.43,12.34
+cadiz,Valletta,35.89,14.52
+cadiz,Piraeus,37.94,23.64
+muscat,Istanbul,41.00,28.98
+muscat,Trabzon,41.00,39.74
+muscat,Odesa,46.49,30.74
+muscat,Beirut,33.90,35.51
+muscat,Alexandria,31.20,29.89
+muscat,Port Said,31.26,32.31
+muscat,Suez,29.96,32.55
+cadiz,Tunis,36.80,10.30
+cadiz,Algiers,36.76,3.07
+cadiz,Casablanca,33.60,-7.61
+cadiz,Funchal,32.65,-16.91
+cadiz,Ponta Delgada,37.74,-25.67
+cadiz,Las Palmas,28.14,-15.42
+elmina,Praia,14.91,-23.51
+elmina,Dakar,14.67,-17.43
+elmina,Freetown,8.49,-13.23
+elmina,Elmina,5.08,-1.35
+elmina,Lagos,6.44,3.40
+elmina,Douala,4.04,9.67
+elmina,Luanda,-8.81,13.23
+elmina,Walvis Bay,-22.95,14.49
+london,Cape Town,-33.90,18.43
+zanzibar,Durban,-29.86,31.04
+zanzibar,Maputo,-25.98,32.57
+zanzibar,Mozambique Island,-15.03,40.74
+zanzibar,Zanzibar,-6.16,39.19
+zanzibar,Mombasa,-4.06,39.67
+zanzibar,Mogadishu,2.03,45.34
+zanzibar,Toamasina,-18.16,49.42
+zanzibar,Port Louis,-20.16,57.49
+zanzibar,Victoria,-4.63,55.45
+muscat,Aden,12.78,45.02
+muscat,Jeddah,21.48,39.17
+muscat,Muscat,23.62,58.57
+muscat,Dubai,25.27,55.29
+muscat,Basra,30.49,47.82
+muscat,Karachi,24.82,66.98
+kochi,Surat,21.17,72.81
+kochi,Mumbai,18.94,72.84
+kochi,Goa,15.40,73.80
+kochi,Kochi,9.96,76.25
+kochi,Malé,4.17,73.51
+kochi,Colombo,6.94,79.85
+kochi,Chennai,13.09,80.29
+kochi,Kolkata,22.55,88.30
+kochi,Chittagong,22.30,91.80
+kochi,Yangon,16.76,96.16
+kochi,Malacca,2.19,102.25
+guangzhou,Singapore,1.27,103.84
+guangzhou,Bangkok,13.68,100.57
+guangzhou,Saigon,10.77,106.71
+guangzhou,Hội An,15.87,108.34
+guangzhou,Batavia,-6.12,106.81
+guangzhou,Surabaya,-7.21,112.74
+guangzhou,Makassar,-5.13,119.40
+guangzhou,Manila,14.59,120.97
+guangzhou,Cebu,10.29,123.91
+guangzhou,Guangzhou,23.10,113.28
+guangzhou,Hong Kong,22.29,114.17
+guangzhou,Xiamen,24.46,118.07
+guangzhou,Shanghai,31.24,121.50
+guangzhou,Keelung,25.13,121.74
+nagasaki,Busan,35.10,129.04
+nagasaki,Nagasaki,32.74,129.87
+nagasaki,Osaka,34.64,135.42
+nagasaki,Edo,35.65,139.77
+nagasaki,Hakodate,41.77,140.72
+nagasaki,Vladivostok,43.11,131.89
+nagasaki,Petropavlovsk,53.02,158.65
+honolulu,Hagåtña,13.48,144.75
+honolulu,Port Moresby,-9.48,147.15
+honolulu,Honiara,-9.43,159.96
+honolulu,Nouméa,-22.27,166.44
+honolulu,Suva,-18.14,178.42
+honolulu,Apia,-13.83,-171.75
+honolulu,Nukuʻalofa,-21.13,-175.20
+honolulu,Papeete,-17.54,-149.57
+honolulu,Honolulu,21.31,-157.86
+honolulu,Hilo,19.73,-155.08
+london,Darwin,-12.47,130.85
+london,Fremantle,-32.05,115.74
+london,Adelaide,-34.83,138.50
+london,Melbourne,-37.85,144.91
+london,Hobart,-42.88,147.33
+london,Sydney,-33.86,151.21
+london,Brisbane,-27.39,153.15
+london,Auckland,-36.84,174.77
+london,Wellington,-41.28,174.78
+london,Lyttelton,-43.60,172.72
+boston,Unalaska,53.88,-166.55
+boston,Kodiak,57.79,-152.40
+boston,Sitka,57.05,-135.33
+boston,Vancouver,49.29,-123.12
+boston,Seattle,47.60,-122.34
+boston,Astoria,46.19,-123.83
+boston,San Francisco,37.80,-122.40
+cadiz,Monterey,36.60,-121.89
+cadiz,Los Angeles,33.74,-118.28
+cadiz,San Diego,32.71,-117.18
+cadiz,La Paz,24.16,-110.32
+cadiz,Mazatlán,23.19,-106.42
+cadiz,Acapulco,16.85,-99.90

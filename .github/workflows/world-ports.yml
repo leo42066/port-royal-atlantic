@@ -27,6 +27,10 @@ jobs:
             .cache/forge
             .cache/music
           key: world-inputs-052-a
+      - uses: actions/cache@v4
+        with:
+          path: game/globe
+          key: chart-${{ hashFiles('tools/earth.py','tools/world_calls.csv') }}
       - name: Build and verify
         run: |
           if [ -f tools/world_build.sh ]; then bash tools/world_build.sh; fi
