@@ -1,3 +1,5 @@
+**Historical assignment for 0.5.0.** Forge 1.4.0 has since been integrated. Use the [0.5.1 guide](../../windows/Review/World-Weather-0.5.1.md) for current builds. The files and instructions below refer to the earlier branch.
+
 # Worldwide Atmosphere Forge update for Port Royal Atlantic
 
 Start with the editable Atmosphere Forge 1.3.0 addon pinned by this game. Build the next Forge release in its own project. This folder supplies candidate worldwide climate data and tests. The 0.5.0 game uses a regional adaptation of 1.3.0. The standalone addon has yet to adopt it.

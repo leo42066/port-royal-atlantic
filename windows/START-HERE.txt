@@ -1,3 +1,9 @@
+Port Royal Atlantic 0.5.1 | World weather playtest | Windows x64
+
+Extract this entire folder and run PortRoyalAtlantic.exe. Forge and the music are included. Select Continue to resume your save. On first migration from 0.5.0 a copy is kept in americas-before-forge-1.4.cfg. Your working save stays in americas-v1.cfg. The new atlas may change the wind at the moment you resume. The rain slider is in Settings > Gameplay.
+
+Read Review/World-Weather-0.5.1.md for test results. The following older notes cover the canal and earlier features.
+
 Port Royal Atlantic 0.5.0 | Americas playtest | Windows x64
 
 Extract everything into a fresh folder, then run PortRoyalAtlantic.exe. Continue reads your existing Atlantic career the first time. Future progress goes to americas-v1.cfg. New Career lets you start at any of 49 ports and replaces the current Americas career. Your 0.4.42 Atlantic save stays separate.

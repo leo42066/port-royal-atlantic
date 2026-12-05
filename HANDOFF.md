@@ -1,6 +1,7 @@
 # Port Royal Atlantic · Start here if the development chat ends
 
-The 0.5.0 Americas playtest is on branch `voyage/americas` and tag `v0.5.0`. See the [playtest guide and results](windows/Review/Americas-0.5.0.md) and the [wind handoff](handoffs/weather/README.md). The original Atlantic career is preserved when continuing in the expansion. For the current source use `git clone --branch voyage/americas https://github.com/leo42066/port-royal-atlantic.git` and run `python tools/build.py`. The earlier records below refer to their own releases.
+The 0.5.1 world weather playtest is on branch `voyage/forge-world` and tag `v0.5.1`. [Download the full Windows game](https://github.com/leo42066/port-royal-atlantic/releases/tag/v0.5.1) or read the [weather review](windows/Review/World-Weather-0.5.1.md). The [Americas guide](windows/Review/Americas-0.5.0.md) covers the canal and 49 ports. Select Continue to resume a voyage. The first migration of a 0.5.0 career preserves a backup. For the source use `git clone --branch voyage/forge-world https://github.com/leo42066/port-royal-atlantic.git` and run `python tools/build.py` with Godot 4.7.2 stable. The earlier records below describe previous releases.
+
 
 Version `0.4.41` restores the v0.4.28 fishing fight and adds visible, audible water barrel spills, a two-pane chest and new charcoal art. [Read the tests and limitations](windows/Review/Stores-0.4.41.md). Keep the original fishing behavior in future changes.
 
@@ -15,7 +16,7 @@ The project belongs to Leonard. The earlier offline recovery drill covers [v0.4.
 The core loop is sailing, hauling physical freight, fishing and cooking during a crossing. The aim is a relaxed solo shipping sandbox with freedom to take long voyages. Worldwide expansion, regional shipyards and co-op are ideas for later. The immediate priority is playtesting the existing game.
 
 - Crates and mounted lanterns stay still relative to the rolling ship. Physically moving the bottom crate should disturb the stack. The fishing pole stays steady while idle and bends under load. Reproduce aboard the ketch at Jamestown, far from the chart origin.
-- Clouds should form and dissipate while the player keeps looking in one direction. Keep the rain probability slider. The game uses Atmosphere Forge 1.3.0 plus patches in `tools/forge_overrides`. Keep those patches when updating the add-on.
+- Clouds should form and dissipate while the player keeps looking in one direction. Keep the rain probability slider. Forge 1.4.0 incorporates the former local patches. Update the pinned package in `tools/forge_pack.py` and rerun `tools/test_world_weather.py` for weather changes.
 - Preserve manual cargo placement, free walking over the gangplank and into the hold, automatic baiting, tension fishing, charcoal cooking, and the approved lantern lighting. Check outbound tacks from Passage Fort at normal helm zoom.
 - Stable 60 FPS on the player's RX 580 is still unverified. Run `Measure-Trip.cmd` cold and warm, excluding F12 captures. Compare with the [December report](windows/Review/Critical-0.4.40.md). The report distinguishes measured fixes from open issues.
 

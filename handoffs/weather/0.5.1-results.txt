@@ -1,0 +1,324 @@
+Godot 4.7.2 · Weather regression assertions and measurements · 0.5.1
+See windows/Review/World-Weather-0.5.1.md for interpretation. Shutdown diagnostics are omitted here.
+
+
+before/americas_air
+
+AIR 1776 observations. 8 below 2 kn, longest remained below 2 kn for 7 min ([32, 33] seed 9821 day 180.0). Max vector delta 0.464 kn, 0 above 2 per sec, max turn over 4 kn 1.21 degrees, peak 27.29 kn
+
+before/americas_wind
+
+WIND Port Royal to Colón | 324 samples | min 3.29 median 13.98 max 22.32 | below 2 kn 0 | consecutive 0 | held min 0
+WIND Colón to Cartagena | 162 samples | min 2.11 median 8.04 max 14.05 | below 2 kn 0 | consecutive 0 | held min 0
+WIND Belize Town to Livingston | 102 samples | min 6.07 median 9.47 max 12.43 | below 2 kn 0 | consecutive 0 | held min 0
+WIND Bluefields to Limón | 84 samples | min 4.57 median 9.54 max 15.44 | below 2 kn 0 | consecutive 0 | held min 0
+WIND Puntarenas to Acajutla | 294 samples | min 1.08 median 8.13 max 15.32 | below 2 kn 3 | consecutive 2 | held min 8
+WIND Panama City to Guayaquil | 582 samples | min 0.53 median 8.08 max 14.27 | below 2 kn 1 | consecutive 1 | held min 8
+WIND Guayaquil to Callao | 582 samples | min 2.23 median 6.76 max 17.19 | below 2 kn 0 | consecutive 0 | held min 0
+WIND Arica to Valparaíso | 606 samples | min 0.39 median 9.07 max 15.20 | below 2 kn 6 | consecutive 3 | held min 9
+WIND Puerto Montt to Punta Arenas | 846 samples | min 3.80 median 17.44 max 28.76 | below 2 kn 0 | consecutive 0 | held min 0
+WIND Salvador to Rio de Janeiro | 588 samples | min 2.72 median 8.31 max 15.65 | below 2 kn 0 | consecutive 0 | held min 0
+WIND Montevideo to Buenos Aires | 108 samples | min 2.39 median 10.48 max 13.87 | below 2 kn 0 | consecutive 0 | held min 0
+WIND Punta Arenas to Ushuaia | 366 samples | min 8.63 median 17.73 max 24.18 | below 2 kn 0 | consecutive 0 | held min 0
+WIND Petit-Goave to Jamestown | 810 samples | min 0.03 median 11.72 max 19.95 | below 2 kn 17 | consecutive 5 | held min 13
+SAIL (-7284.0, 14730.0) | wind 11.0 kn from 29 | speed 8.9 kn | covered 105.1 m
+SAIL (-7284.0, 17310.0) | wind 10.7 kn from 27 | speed 8.5 kn | covered 91.7 m
+SAIL (-7184.0, 15810.0) | wind 11.1 kn from 16 | speed 9.1 kn | covered 103.3 m
+SAIL (-7344.0, 16610.0) | wind 10.2 kn from 25 | speed 8.5 kn | covered 97.3 m
+SAIL (3500.0, 12100.0) | wind 10.5 kn from 54 | speed 8.0 kn | covered 90.7 m
+SAIL (-10300.0, 44100.0) | wind 6.8 kn from 215 | speed 6.2 kn | covered 75.8 m
+SAIL (72200.0, 88000.0) | wind 9.3 kn from 50 | speed 7.5 kn | covered 85.2 m
+SAIL (10000.0, 165500.0) | wind 20.1 kn from 297 | speed 13.3 kn | covered 144.6 m
+WIND FAILURES 0
+
+before/outbound_tacks
+
+WEATHER seed=1691 seconds=120.0
+PARALLEL leg=1 side=-1 course=112.7 wind=12.88 speed=5.62 travelled=21.3 m contact=false
+MATCH leg=1 side=-1 heading=112.7 TWA=45.3 wind=13.67 speed=6.80
+MATCH leg=1 side=-1 heading=25.4 TWA=-42.0 wind=13.67 speed=5.25
+MATCH leg=1 side=-1 heading=109.4 TWA=42.0 wind=13.67 speed=5.25
+PARALLEL leg=1 side=0 course=112.7 wind=12.92 speed=5.63 travelled=21.3 m contact=false
+MATCH leg=1 side=0 heading=112.7 TWA=45.4 wind=13.61 speed=6.82
+MATCH leg=1 side=0 heading=25.4 TWA=-42.0 wind=13.61 speed=5.23
+MATCH leg=1 side=0 heading=109.4 TWA=42.0 wind=13.61 speed=5.23
+PARALLEL leg=1 side=1 course=112.7 wind=13.08 speed=0.03 travelled=6.3 m contact=true
+MATCH leg=1 side=1 heading=112.7 TWA=45.5 wind=13.54 speed=6.84
+MATCH leg=1 side=1 heading=25.3 TWA=-42.0 wind=13.54 speed=5.21
+MATCH leg=1 side=1 heading=109.3 TWA=42.0 wind=13.54 speed=5.21
+TACK leg=1 degrees=72 from=-1 finished=true minimum=3.45 kn travel=10.2 m
+TACK leg=1 degrees=72 from=1 finished=true minimum=3.44 kn travel=10.2 m
+TACK leg=1 degrees=84 from=-1 finished=true minimum=3.52 kn travel=11.4 m
+TACK leg=1 degrees=84 from=1 finished=true minimum=3.51 kn travel=11.4 m
+PARALLEL leg=2 side=-1 course=152.5 wind=13.48 speed=6.10 travelled=21.1 m contact=false
+MATCH leg=2 side=-1 heading=152.5 TWA=85.7 wind=13.14 speed=8.74
+MATCH leg=2 side=-1 heading=24.9 TWA=-42.0 wind=13.14 speed=5.11
+MATCH leg=2 side=-1 heading=108.9 TWA=42.0 wind=13.14 speed=5.11
+PARALLEL leg=2 side=0 course=152.5 wind=13.90 speed=6.23 travelled=21.5 m contact=false
+MATCH leg=2 side=0 heading=152.5 TWA=85.5 wind=13.53 speed=8.91
+MATCH leg=2 side=0 heading=25.1 TWA=-42.0 wind=13.53 speed=5.21
+MATCH leg=2 side=0 heading=109.1 TWA=42.0 wind=13.53 speed=5.21
+PARALLEL leg=2 side=1 course=152.5 wind=13.90 speed=0.02 travelled=7.2 m contact=true
+MATCH leg=2 side=1 heading=152.5 TWA=85.4 wind=13.59 speed=8.93
+MATCH leg=2 side=1 heading=25.1 TWA=-42.0 wind=13.59 speed=5.23
+MATCH leg=2 side=1 heading=109.1 TWA=42.0 wind=13.59 speed=5.22
+TACK leg=2 degrees=72 from=-1 finished=true minimum=3.44 kn travel=10.2 m
+TACK leg=2 degrees=72 from=1 finished=true minimum=3.45 kn travel=10.2 m
+TACK leg=2 degrees=84 from=-1 finished=true minimum=3.51 kn travel=11.4 m
+TACK leg=2 degrees=84 from=1 finished=true minimum=3.51 kn travel=11.5 m
+WEATHER seed=17 seconds=6420.0
+PARALLEL leg=1 side=-1 course=112.7 wind=12.04 speed=6.81 travelled=26.1 m contact=false
+MATCH leg=1 side=-1 heading=112.7 TWA=51.4 wind=12.11 speed=8.18
+MATCH leg=1 side=-1 heading=19.3 TWA=-42.0 wind=12.11 speed=4.83
+MATCH leg=1 side=-1 heading=103.3 TWA=42.0 wind=12.11 speed=4.83
+PARALLEL leg=1 side=0 course=112.7 wind=12.04 speed=6.82 travelled=26.1 m contact=false
+MATCH leg=1 side=0 heading=112.7 TWA=51.4 wind=12.13 speed=8.19
+MATCH leg=1 side=0 heading=19.3 TWA=-42.0 wind=12.13 speed=4.83
+MATCH leg=1 side=0 heading=103.3 TWA=42.0 wind=12.13 speed=4.83
+PARALLEL leg=1 side=1 course=112.7 wind=11.94 speed=0.03 travelled=6.5 m contact=true
+MATCH leg=1 side=1 heading=112.7 TWA=51.4 wind=12.08 speed=8.17
+MATCH leg=1 side=1 heading=19.3 TWA=-42.0 wind=12.08 speed=4.82
+MATCH leg=1 side=1 heading=103.3 TWA=42.0 wind=12.08 speed=4.82
+TACK leg=1 degrees=72 from=-1 finished=true minimum=3.44 kn travel=10.2 m
+TACK leg=1 degrees=72 from=1 finished=true minimum=3.44 kn travel=10.2 m
+TACK leg=1 degrees=84 from=-1 finished=true minimum=3.49 kn travel=11.4 m
+TACK leg=1 degrees=84 from=1 finished=true minimum=3.49 kn travel=11.4 m
+PARALLEL leg=2 side=-1 course=152.5 wind=12.23 speed=5.24 travelled=18.0 m contact=false
+MATCH leg=2 side=-1 heading=152.5 TWA=91.5 wind=11.99 speed=7.67
+MATCH leg=2 side=-1 heading=19.1 TWA=-42.0 wind=11.99 speed=4.79
+MATCH leg=2 side=-1 heading=103.1 TWA=42.0 wind=11.99 speed=4.79
+PARALLEL leg=2 side=0 course=152.5 wind=12.42 speed=5.25 travelled=18.0 m contact=false
+MATCH leg=2 side=0 heading=152.5 TWA=91.5 wind=11.97 speed=7.65
+MATCH leg=2 side=0 heading=19.0 TWA=-42.0 wind=11.97 speed=4.79
+MATCH leg=2 side=0 heading=103.0 TWA=42.0 wind=11.97 speed=4.79
+PARALLEL leg=2 side=1 course=152.5 wind=12.45 speed=0.02 travelled=7.3 m contact=true
+MATCH leg=2 side=1 heading=152.5 TWA=91.5 wind=11.98 speed=7.66
+MATCH leg=2 side=1 heading=19.0 TWA=-42.0 wind=11.98 speed=4.79
+MATCH leg=2 side=1 heading=103.0 TWA=42.0 wind=11.98 speed=4.79
+TACK leg=2 degrees=72 from=-1 finished=true minimum=3.44 kn travel=10.2 m
+TACK leg=2 degrees=72 from=1 finished=true minimum=3.44 kn travel=10.2 m
+TACK leg=2 degrees=84 from=-1 finished=true minimum=3.48 kn travel=11.4 m
+TACK leg=2 degrees=84 from=1 finished=true minimum=3.49 kn travel=11.4 m
+OUTBOUND RESULT 0
+
+before/voyage_weather
+
+PASS Jamestown chart anchor
+Wind station chart=(697.4419, -35044.77) geography=(32.67701, -75.85458) longest <=2 kn minutes old/new=[110, 17] minimum kn=[0.02054310533052, 0.57933330664051]
+PASS seed 6 sustained calm regression at the fixed station
+PASS dated sunset found
+PASS solar direction agrees in sky and direct light
+Sky offset 0.0 s, solar elevation -0.10001109570838 energy 0.3789290189743
+PASS solar direction agrees in sky and direct light
+Sky offset 7200.0 s, solar elevation -23.7505756721964 energy 0.0
+PASS sky reaches night two hours after sunset
+PASS actual career reload
+PASS season, wind seed, active time, rain history and listener restore
+Underway 30 min, displacement m=1486.41320800781 final kn=1.99498817029275 longest near-calm minutes=0
+PASS slow sloop makes way under normal game physics
+WEATHER_RESULT 0
+
+before/forge_cost
+
+CPU Passage Fort physics update_weather us p50/p95/p99 81/297/667
+CPU Colón physics update_weather us p50/p95/p99 75/298/646
+CPU Rio de Janeiro physics update_weather us p50/p95/p99 74/341/674
+
+ship/baseline/forge_resume
+
+Signed. Collect 10 packages at Receiving A.
+PASS fixture has freight
+PASS slider applied
+PASS old build wrote voyage
+
+ship/candidate/americas_air
+
+AIR 1776 observations. 5 below 2 kn, longest remained below 2 kn for 4 min ([5, 12] seed 9821 day 20.0). Max vector delta 0.520 kn, 0 above 2 per sec, max turn over 4 kn 2.82 degrees, peak 27.19 kn
+
+ship/candidate/americas_keepers
+
+TRAFFIC 6 lanes, concurrent true exclusive true arrivals 3
+KEEPERS true
+
+ship/candidate/americas_passage-1691
+
+PASSAGE 1 handoffs 3 pos (-7295.0, 17041.0) wind kn 10.3419950523376-15.3275116195679 under sail 254.25 seconds, sailed m 1183.12923981622 elapsed 1954.25 stuck 0.0
+PASSAGE -1 handoffs 3 pos (-7273.0, 15071.0) wind kn 9.17578897476196-14.3618993797302 under sail 424.5 seconds, sailed m 1408.19033671264 elapsed 2122.5 stuck 0.0
+PASSAGE FAILURES 0
+
+ship/candidate/americas_passage-17
+
+PASSAGE 1 handoffs 3 pos (-7295.0, 17041.0) wind kn 10.0609836616516-12.8149184646606 under sail 261.75 seconds, sailed m 1184.08264614269 elapsed 1961.75 stuck 0.0
+PASSAGE -1 handoffs 3 pos (-7273.0, 15071.0) wind kn 9.11120409393311-12.2889706306458 under sail 386.25 seconds, sailed m 1239.11033168714 elapsed 2084.25 stuck 0.0
+PASSAGE FAILURES 0
+
+ship/candidate/americas_passage-9821
+
+PASSAGE 1 handoffs 3 pos (-7295.0, 17041.0) wind kn 7.71295991706848-12.7489551773071 under sail 308.5 seconds, sailed m 1183.72178189456 elapsed 2007.5 stuck 0.0
+PASSAGE -1 handoffs 3 pos (-7273.0, 15071.0) wind kn 6.60159254264831-12.2974032897949 under sail 505.25 seconds, sailed m 1485.65865774918 elapsed 2205.25 stuck 0.0
+PASSAGE FAILURES 0
+
+ship/candidate/americas_wind
+
+WIND Port Royal to Colón | 324 samples | min 4.41 median 14.07 max 22.32 | below 2 kn 0 | consecutive 0 | held min 0
+WIND Colón to Cartagena | 162 samples | min 0.41 median 8.42 max 17.35 | below 2 kn 1 | consecutive 1 | held min 7
+WIND Belize Town to Livingston | 102 samples | min 6.07 median 9.47 max 12.43 | below 2 kn 0 | consecutive 0 | held min 0
+WIND Bluefields to Limón | 84 samples | min 3.47 median 9.66 max 14.97 | below 2 kn 0 | consecutive 0 | held min 0
+LIGHT AIR Puntarenas seed 9821 t 15553847.4641691 location (10.70864, -86.52471)
+WIND Puntarenas to Acajutla | 294 samples | min 1.30 median 8.17 max 15.32 | below 2 kn 4 | consecutive 1 | held min 28
+WIND Panama City to Guayaquil | 582 samples | min 1.96 median 7.09 max 15.12 | below 2 kn 1 | consecutive 1 | held min 1
+WIND Guayaquil to Callao | 582 samples | min 1.46 median 6.03 max 11.15 | below 2 kn 1 | consecutive 1 | held min 5
+WIND Arica to Valparaíso | 606 samples | min 0.01 median 7.91 max 13.56 | below 2 kn 7 | consecutive 2 | held min 6
+WIND Puerto Montt to Punta Arenas | 846 samples | min 6.89 median 15.33 max 24.01 | below 2 kn 0 | consecutive 0 | held min 0
+WIND Salvador to Rio de Janeiro | 588 samples | min 2.77 median 9.59 max 17.88 | below 2 kn 0 | consecutive 0 | held min 0
+WIND Montevideo to Buenos Aires | 108 samples | min 3.76 median 8.59 max 13.05 | below 2 kn 0 | consecutive 0 | held min 0
+WIND Punta Arenas to Ushuaia | 366 samples | min 10.09 median 16.74 max 24.88 | below 2 kn 0 | consecutive 0 | held min 0
+WIND Petit-Goave to Jamestown | 810 samples | min 0.01 median 11.70 max 19.95 | below 2 kn 17 | consecutive 5 | held min 13
+SAIL (-7284.0, 14730.0) | wind 12.4 kn from 39 | speed 9.1 kn | covered 105.0 m
+SAIL (-7284.0, 17310.0) | wind 11.0 kn from 27 | speed 8.3 kn | covered 91.5 m
+SAIL (-7184.0, 15810.0) | wind 10.7 kn from 31 | speed 8.1 kn | covered 98.8 m
+SAIL (-7344.0, 16610.0) | wind 10.2 kn from 24 | speed 8.1 kn | covered 94.2 m
+SAIL (3500.0, 12100.0) | wind 12.7 kn from 61 | speed 9.5 kn | covered 105.3 m
+SAIL (-10300.0, 44100.0) | wind 4.0 kn from 203 | speed 4.0 kn | covered 45.2 m
+SAIL (72200.0, 88000.0) | wind 10.5 kn from 22 | speed 8.7 kn | covered 99.4 m
+SAIL (10000.0, 165500.0) | wind 16.9 kn from 265 | speed 11.8 kn | covered 132.7 m
+WIND FAILURES 0
+
+ship/candidate/cloud_watch
+
+REPLAY Helm-2026-12-04T13-21-05-5080549191.png 5722793/0/-23/9 strength 0.60092908724757 range 11738.8310546875
+REPLAY Helm-2026-12-04T13-23-08-5203318323.png 5722793/-1/-23/9 strength 0.95399022102356 range 45296.69921875
+REPLAY Helm-2026-12-04T13-54-26-7081662956.png 5722793/-1/-22/9 strength 0.65483558177948 range 43949.70703125
+REPLAY Helm-2026-12-04T15-32-57-1890016728.png 5722793/-3/-22/10 strength 0.60425253222942 range 11965.6484375
+REPLAY Helm-2026-12-04T18-16-45-11717664661.png 5722793/-5/-22/11 strength 0.94079065322876 range 37341.03515625
+TRANSITION 30-Hz max weight change 0.00416662379973
+TRANSITION 60-Hz max weight change 0.00208332797497
+TRANSITION 120-Hz max weight change 0.00104166599687
+
+ship/candidate/forge_cost
+
+CPU Passage Fort physics update_weather us p50/p95/p99 86/142/236
+CPU Colón physics update_weather us p50/p95/p99 86/187/333
+CPU Rio de Janeiro physics update_weather us p50/p95/p99 120/207/375
+
+ship/candidate/forge_resume
+
+PASS Continue reads Americas voyage
+PASS rain preference from disk
+PASS hull, silver, accepted contract and staged packages
+PASS offshore position, heading, clock, destination and speed
+PASS weather state and listener
+PASS same wind after second reload
+PASS original career backup is byte identical
+
+ship/candidate/forge_world
+
+PASS release pack contains supplied monthly atlas
+PASS 49 port coordinates, maximum angular discrepancy 0.00000381469727
+PASS fair-weather HUD classification at Ushuaia and Colón
+PASS Pacific coastal cell seed 9821 wind kn 5.93769815570831
+PASS Arabian Sea seasonal wind reversal (-3.107658, 4.921833) / (9.755512, -5.704196)
+PASS date line paired wind discrepancy kn 0.00990815506876
+PASS Colón half-hourly wet readings at 0% = 0/336
+PASS Colón half-hourly wet readings at 100% = 38/336
+
+ship/candidate/outbound_tacks
+
+WEATHER seed=1691 seconds=120.0
+PARALLEL leg=1 side=-1 course=112.7 wind=12.88 speed=5.62 travelled=21.3 m contact=false
+MATCH leg=1 side=-1 heading=112.7 TWA=45.3 wind=13.67 speed=6.80
+MATCH leg=1 side=-1 heading=25.4 TWA=-42.0 wind=13.67 speed=5.25
+MATCH leg=1 side=-1 heading=109.4 TWA=42.0 wind=13.67 speed=5.25
+PARALLEL leg=1 side=0 course=112.7 wind=12.92 speed=5.63 travelled=21.3 m contact=false
+MATCH leg=1 side=0 heading=112.7 TWA=45.4 wind=13.61 speed=6.82
+MATCH leg=1 side=0 heading=25.4 TWA=-42.0 wind=13.61 speed=5.23
+MATCH leg=1 side=0 heading=109.4 TWA=42.0 wind=13.61 speed=5.23
+PARALLEL leg=1 side=1 course=112.7 wind=13.08 speed=0.03 travelled=6.3 m contact=true
+MATCH leg=1 side=1 heading=112.7 TWA=45.5 wind=13.54 speed=6.84
+MATCH leg=1 side=1 heading=25.3 TWA=-42.0 wind=13.54 speed=5.21
+MATCH leg=1 side=1 heading=109.3 TWA=42.0 wind=13.54 speed=5.21
+TACK leg=1 degrees=72 from=-1 finished=true minimum=3.45 kn travel=10.2 m
+TACK leg=1 degrees=72 from=1 finished=true minimum=3.44 kn travel=10.2 m
+TACK leg=1 degrees=84 from=-1 finished=true minimum=3.52 kn travel=11.4 m
+TACK leg=1 degrees=84 from=1 finished=true minimum=3.51 kn travel=11.4 m
+PARALLEL leg=2 side=-1 course=152.5 wind=13.48 speed=6.10 travelled=21.1 m contact=false
+MATCH leg=2 side=-1 heading=152.5 TWA=85.7 wind=13.14 speed=8.74
+MATCH leg=2 side=-1 heading=24.9 TWA=-42.0 wind=13.14 speed=5.11
+MATCH leg=2 side=-1 heading=108.9 TWA=42.0 wind=13.14 speed=5.11
+PARALLEL leg=2 side=0 course=152.5 wind=13.90 speed=6.23 travelled=21.5 m contact=false
+MATCH leg=2 side=0 heading=152.5 TWA=85.5 wind=13.53 speed=8.91
+MATCH leg=2 side=0 heading=25.1 TWA=-42.0 wind=13.53 speed=5.21
+MATCH leg=2 side=0 heading=109.1 TWA=42.0 wind=13.53 speed=5.21
+PARALLEL leg=2 side=1 course=152.5 wind=13.90 speed=0.02 travelled=7.2 m contact=true
+MATCH leg=2 side=1 heading=152.5 TWA=85.4 wind=13.59 speed=8.93
+MATCH leg=2 side=1 heading=25.1 TWA=-42.0 wind=13.59 speed=5.23
+MATCH leg=2 side=1 heading=109.1 TWA=42.0 wind=13.59 speed=5.22
+TACK leg=2 degrees=72 from=-1 finished=true minimum=3.44 kn travel=10.2 m
+TACK leg=2 degrees=72 from=1 finished=true minimum=3.45 kn travel=10.2 m
+TACK leg=2 degrees=84 from=-1 finished=true minimum=3.51 kn travel=11.4 m
+TACK leg=2 degrees=84 from=1 finished=true minimum=3.51 kn travel=11.5 m
+WEATHER seed=17 seconds=6420.0
+PARALLEL leg=1 side=-1 course=112.7 wind=12.04 speed=6.81 travelled=26.1 m contact=false
+MATCH leg=1 side=-1 heading=112.7 TWA=51.4 wind=12.11 speed=8.18
+MATCH leg=1 side=-1 heading=19.3 TWA=-42.0 wind=12.11 speed=4.83
+MATCH leg=1 side=-1 heading=103.3 TWA=42.0 wind=12.11 speed=4.83
+PARALLEL leg=1 side=0 course=112.7 wind=12.04 speed=6.82 travelled=26.1 m contact=false
+MATCH leg=1 side=0 heading=112.7 TWA=51.4 wind=12.13 speed=8.19
+MATCH leg=1 side=0 heading=19.3 TWA=-42.0 wind=12.13 speed=4.83
+MATCH leg=1 side=0 heading=103.3 TWA=42.0 wind=12.13 speed=4.83
+PARALLEL leg=1 side=1 course=112.7 wind=11.94 speed=0.03 travelled=6.5 m contact=true
+MATCH leg=1 side=1 heading=112.7 TWA=51.4 wind=12.08 speed=8.17
+MATCH leg=1 side=1 heading=19.3 TWA=-42.0 wind=12.08 speed=4.82
+MATCH leg=1 side=1 heading=103.3 TWA=42.0 wind=12.08 speed=4.82
+TACK leg=1 degrees=72 from=-1 finished=true minimum=3.44 kn travel=10.2 m
+TACK leg=1 degrees=72 from=1 finished=true minimum=3.44 kn travel=10.2 m
+TACK leg=1 degrees=84 from=-1 finished=true minimum=3.49 kn travel=11.4 m
+TACK leg=1 degrees=84 from=1 finished=true minimum=3.49 kn travel=11.4 m
+PARALLEL leg=2 side=-1 course=152.5 wind=12.23 speed=5.24 travelled=18.0 m contact=false
+MATCH leg=2 side=-1 heading=152.5 TWA=91.5 wind=11.99 speed=7.67
+MATCH leg=2 side=-1 heading=19.1 TWA=-42.0 wind=11.99 speed=4.79
+MATCH leg=2 side=-1 heading=103.1 TWA=42.0 wind=11.99 speed=4.79
+PARALLEL leg=2 side=0 course=152.5 wind=12.42 speed=5.25 travelled=18.0 m contact=false
+MATCH leg=2 side=0 heading=152.5 TWA=91.5 wind=11.97 speed=7.65
+MATCH leg=2 side=0 heading=19.0 TWA=-42.0 wind=11.97 speed=4.79
+MATCH leg=2 side=0 heading=103.0 TWA=42.0 wind=11.97 speed=4.79
+PARALLEL leg=2 side=1 course=152.5 wind=12.45 speed=0.02 travelled=7.3 m contact=true
+MATCH leg=2 side=1 heading=152.5 TWA=91.5 wind=11.98 speed=7.66
+MATCH leg=2 side=1 heading=19.0 TWA=-42.0 wind=11.98 speed=4.79
+MATCH leg=2 side=1 heading=103.0 TWA=42.0 wind=11.98 speed=4.79
+TACK leg=2 degrees=72 from=-1 finished=true minimum=3.44 kn travel=10.2 m
+TACK leg=2 degrees=72 from=1 finished=true minimum=3.44 kn travel=10.2 m
+TACK leg=2 degrees=84 from=-1 finished=true minimum=3.48 kn travel=11.4 m
+TACK leg=2 degrees=84 from=1 finished=true minimum=3.49 kn travel=11.4 m
+OUTBOUND RESULT 0
+
+ship/candidate/panama
+
+CANAL 1 Gatún { 0: 211, 1: 211, 2: 211 } saved true released (-7295.0, 15397.0)
+CANAL 1 Pedro Miguel { 0: 60 } saved true released (-7295.0, 16425.0)
+CANAL 1 Miraflores { 0: 60, 1: 60 } saved true released (-7295.0, 17041.0)
+CANAL -1 Miraflores { 0: 211, 1: 211 } saved true released (-7273.0, 16791.0)
+CANAL -1 Pedro Miguel { 0: 211 } saved true released (-7273.0, 16251.0)
+CANAL -1 Gatún { 0: 60, 1: 60, 2: 60 } saved true released (-7273.0, 15071.0)
+CANAL FAILURES 0
+
+ship/candidate/pilot_traffic
+
+TRAFFIC tacks 10 offset 93.5633516184143 peak speed 3.40813589096069 heading mismatch 3.66925403487219 calm speed 0.0
+
+ship/candidate/voyage_weather
+
+PASS Jamestown chart anchor
+Wind station chart=(697.4419, -35044.77) geography=(32.67701, -75.85458) longest <=2 kn minutes old/new=[110, 17] minimum kn=[0.02054310533052, 0.57933330664051]
+PASS seed 6 sustained calm regression at the fixed station
+PASS dated sunset found
+PASS solar direction agrees in sky and direct light
+Sky offset 0.0 s, solar elevation -0.10001109570838 energy 0.36558076739311
+PASS solar direction agrees in sky and direct light
+Sky offset 7200.0 s, solar elevation -23.7505756721964 energy 0.0
+PASS sky reaches night two hours after sunset
+PASS actual career reload
+PASS season, wind seed, active time, rain history and listener restore
+Underway 30 min, displacement m=1486.41320800781 final kn=1.99498808599566 longest near-calm minutes=0
+PASS slow sloop makes way under normal game physics
+WEATHER_RESULT 0

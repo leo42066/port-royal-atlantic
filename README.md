@@ -1,6 +1,7 @@
 # Port Royal Atlantic
 
-The 0.5.0 Americas playtest is on branch `voyage/americas` and tag `v0.5.0`. See the [playtest guide and results](windows/Review/Americas-0.5.0.md) and the [wind handoff](handoffs/weather/README.md). The original Atlantic career is preserved when continuing in the expansion. For the current source use `git clone --branch voyage/americas https://github.com/leo42066/port-royal-atlantic.git` and run `python tools/build.py`. The earlier records below refer to their own releases.
+The 0.5.1 world weather playtest is on branch `voyage/forge-world` and tag `v0.5.1`. [Download the full Windows game](https://github.com/leo42066/port-royal-atlantic/releases/tag/v0.5.1) or read the [weather review](windows/Review/World-Weather-0.5.1.md). The [Americas guide](windows/Review/Americas-0.5.0.md) covers the canal and 49 ports. Select Continue to resume a voyage. The first migration of a 0.5.0 career preserves a backup. For the source use `git clone --branch voyage/forge-world https://github.com/leo42066/port-royal-atlantic.git` and run `python tools/build.py` with Godot 4.7.2 stable. The earlier records below describe previous releases.
+
 
 Version `0.4.42` adds live chart routing, the rope hook and timed charcoal, with changes to traffic, coastlines, whales and ship fittings. [Read the playtest record](windows/Review/Voyage-0.4.42.md).
 
