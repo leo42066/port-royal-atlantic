@@ -20,6 +20,13 @@ jobs:
           sudo install /tmp/editor/Godot* /usr/local/bin/godot
           godot --version
           python -m pip install numpy scipy Pillow
+      - uses: actions/cache@v4
+        with:
+          path: |
+            .cache/global/relief.zip
+            .cache/forge
+            .cache/music
+          key: world-inputs-052-a
       - name: Build and verify
         run: |
           if [ -f tools/world_build.sh ]; then bash tools/world_build.sh; fi
