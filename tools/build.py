@@ -71,6 +71,14 @@ def prepare_music(cache, existing_pack):
 def write_pack(target, cache, weather_files):
     sources = LAYOUT["sources"]
     present = {p.relative_to(GAME).as_posix(): p for p in GAME.rglob("*") if p.is_file() and not any(part.startswith(".") for part in p.relative_to(GAME).parts) and p.suffix != ".uid"}
+    if not (GAME / "globe/buildings.json").exists():
+        raise ValueError('Prepare global chart and regional buildings with bash tools/world_build.sh. See WORLD.md.')
+    project = ROOT / '.cache/global/kit/project'
+    if not project.exists():raise ValueError('Missing waterfront source. Run tools/world_build.sh.')
+    for folder in [project/'addons',project/'.godot/imported']:
+        for file in folder.rglob('*'):
+            if file.is_file() and file.suffix not in ('.md5','.uid') and not Path(str(file)+'.import').exists():
+                present[file.relative_to(project).as_posix()]=file
     present.update(weather_files)
     changed = {name for name, p in present.items() if name not in sources or digest(p) != sources[name]}
     missing = sources.keys() - present.keys()

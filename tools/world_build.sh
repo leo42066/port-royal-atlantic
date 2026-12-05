@@ -7,9 +7,8 @@ if [ ! -s "$file" ]; then
 fi
 sha256sum "$file"
 unzip -l "$file" | head
-if [ -n "${GITHUB_REPOSITORY:-}" ];then
- url=$(curl -fsSL "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/tags/v0.5.2" | python -c 'import json,sys;print(next((x["browser_download_url"] for x in json.load(sys.stdin)["assets"] if "waterfront" in x["name"].lower()),""))')
- if [ -n "$url" ];then curl -fLsS "$url" -o .cache/global/waterfront.zip;sha256sum .cache/global/waterfront.zip;fi
+if [ ! -f .cache/global/waterfront.zip ];then
+ curl -fLsS --retry 3 https://github.com/leo42066/port-royal-atlantic/releases/download/waterfront-source/Astra-Waterfront-Buildings.zip -o .cache/global/waterfront.zip
 fi
 if [ ! -s game/globe/graph.json ];then python -u tools/earth.py;fi
 if [ -f tools/world_test.sh ];then bash tools/world_test.sh;fi
