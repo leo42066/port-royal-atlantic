@@ -93,7 +93,17 @@ func sample_tri(bytes: PackedByteArray, size: Vector2i, point: Vector2) -> float
 	var d:=bytes.decode_half(idx+size.x*2+2)
 	return d+(c-d)*(1.-f.x)+(b-d)*(1.-f.y)
 
-func height_at(p: Vector2) -> float:
+var sites:Dictionary={}
+var grades:Array[PackedByteArray]=[]
+func height_at(p:Vector2)->float:
+	var h:=original_height(p)
+	for site in sites.get(Vector2i((p/1000.).floor()),[]):
+		var uv:Vector2=(p-site[0]).rotated(-float(site[1]))
+		var d:float=-uv.x-site[2]
+		var weight:=smoothstep(4.,11.,d)*(1.-smoothstep(207.,255.,d))*(1.-smoothstep(187.,234.,absf(uv.y)))
+		if weight>0.:return lerpf(h,sample_tri(grades[int(site[3])],Vector2i(129,241),Vector2(d*.5,120.+uv.y*.5)),weight)
+	return h
+func original_height(p: Vector2) -> float:
 	p=Sphere.wrap(p)
 	var key:=near_harbor(p)
 	if key>=0:
@@ -133,6 +143,17 @@ var loading:=Vector2(1e7,1e7)
 var sectors:Dictionary={}
 var peak:PackedByteArray
 func setup_globe(ports:Array):
+	var buffer=FileAccess.get_file_as_bytes("res://globe/grades.bin")
+	for i in 12:grades.append(buffer.slice(62178*i,62178*(i+1)))
+	for town in ports:
+		if not town.city.has("district"):continue
+		var site=[town.p,town.angle,town.city.L,town.city.district.grade]
+		var sector=Vector2i((town.p/1000.).floor())
+		for y in range(-1,2):
+			for x in range(-1,2):
+				var key:Vector2i=sector+Vector2i(x,y)
+				if not sites.has(key):sites[key]=[]
+				sites[key].append(site)
 	cover.load_png_from_buffer(FileAccess.get_file_as_bytes("res://globe/cover.map"))
 	cover_texture=ImageTexture.create_from_image(cover)
 	earth=Sphere.raw("relief.bin",7501*5251*2)

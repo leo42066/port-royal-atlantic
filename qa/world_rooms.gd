@@ -47,6 +47,7 @@ func run():
 			points.append(Vector2(-4.,0.));points.append(Vector2(apron,0.))
 			points.append(Vector2(apron,first.y))
 			for v in room.spec.service_route:points.append(room.front+h.waterfront.offset(v))
+			if room.has("path"):points=room.path
 			var bad=false
 			for i in range(1,points.size()):
 				var n:=maxi(1,ceili(points[i-1].distance_to(points[i])/.23))

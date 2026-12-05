@@ -22,7 +22,7 @@ float grid_tri(sampler2D tex, vec2 p){
 	float d=texelFetch(tex,i+ivec2(1),0).r;
 	return d+(c-d)*(1.-f.x)+(b-d)*(1.-f.y);
 }
-float terrain_elevation(vec2 p){
+float natural_elevation(vec2 p){
 	vec2 offset=(p-town_location)/12.;
 	if(max(abs(offset.x),abs(offset.y))<64.)return grid_tri(town_patch,offset+64.);
 	if(any(lessThan(p,atlas_origin))||any(greaterThan(p,atlas_origin+atlas_cells*12.)))return grid_tri(globe,global_cell(p));
@@ -42,7 +42,7 @@ float terrain_elevation(vec2 p){
 	return mix(h,grid_tri(fort_field,local/3.),smoothstep(0.,96.,edge));
 }
 
-float normal_elevation(vec2 p){
+float original_normal(vec2 p){
 	vec2 offset=(p-town_location)/12.;
 	if(max(abs(offset.x),abs(offset.y))<64.)return textureLod(town_patch,(offset+64.5)/129.,0.).r;
 	if(any(lessThan(p,atlas_origin))||any(greaterThan(p,atlas_origin+atlas_cells*12.)))return textureLod(globe,(global_cell(p)+.5)/vec2(7501.,5251.),0.).r;
@@ -56,3 +56,19 @@ float normal_elevation(vec2 p){
 	if(near_edge<=0.)return h;
 	return mix(h,textureLod(fort_field,(local+.5)/1025.,0.).r,smoothstep(0.,32.,near_edge));
 }
+
+uniform sampler2D district_grade:filter_linear,repeat_disable;
+uniform vec4 district_frame;
+uniform float district_pier=-1.;
+float staged_ground(vec2 p,float source){
+	if(district_pier<0.)return source;
+	vec2 q=p-district_frame.xy;
+	float d=-dot(q,district_frame.zw)-district_pier;
+	float v=abs(dot(q,vec2(-district_frame.w,district_frame.z)));
+	float w=smoothstep(4.,11.,d)*(1.-smoothstep(207.,255.,d))*(1.-smoothstep(187.,234.,v));
+	if(w<0.0001)return source;
+	float z=dot(q,vec2(-district_frame.w,district_frame.z));
+	return mix(source,textureLod(district_grade,(vec2(d,z+240.)*.5+.5)/vec2(129.,241.),0.).r,w);
+}
+float terrain_elevation(vec2 p){return staged_ground(p,natural_elevation(p));}
+float normal_elevation(vec2 p){return staged_ground(p,original_normal(p));}

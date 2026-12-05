@@ -39,7 +39,18 @@ static func arrange(ports):
 					if bounds.intersects(room.shape):overlaps=true
 			if not overlaps:keep.append(row)
 		city.buildings=keep
+	District.register(ports,assets)
+const District=preload("res://world/district.gd")
+var exteriors:Array=[]
 var models:Array=[]
+static func at(room:Dictionary,v:Array)->Vector2:
+	return District.transform_point(room,v) if room.has("yaw") else room.front+offset(v)
+static func inside(room:Dictionary,p:Vector2)->bool:
+	if not room.has("yaw"):return (room.shape as Rect2).has_point(p) and p.x<=room.front.x+.18
+	var local:Vector2=(p-room.front).rotated(float(room.yaw))
+	var a:Array=room.spec.bounds_open_m.min
+	var b:Array=room.spec.bounds_open_m.max
+	return local.x>=float(a[0]) and local.x<=float(b[0]) and local.y>=float(a[2]) and local.y<=.22
 var bays:PackedVector2Array=[]
 var daylight:=-1.
 var lit:=false
@@ -52,35 +63,48 @@ func add(harbor,role:String,structure):
 	var room:Dictionary=harbor.plan.waterfront[role]
 	var ob:Node3D=load(room.spec.scene).instantiate()
 	var xz:Vector2=room.front
+	if room.has("yaw"):
+		room.floor=harbor.ground(xz)+.12
+		preload("res://world/district.gd").footing(harbor,room,room.floor-.1,structure)
+	var yaw:float=room.get("yaw",PI*.5)
 	ob.position=Vector3(xz.x,room.floor,xz.y)
-	ob.rotation.y=PI*.5
+	ob.rotation.y=yaw
 	for body in ob.find_children("*","CollisionObject3D",true,false):body.collision_layer=64
 	harbor.add_child(ob)
 	for pair in room.spec.door_pairs:ob.call("set_doors",pair,true,false)
 	models.append(ob)
 	var door=offset(room.spec.service_route[0])
 	var at_sign=Vector3(-float(harbor.plan.L)-9.0,1.43,room.front.y+door.y-2.55)
-	timber(harbor,at_sign+Vector3.UP*1.05,Vector3(.11,2.15,.11))
-	timber(harbor,at_sign+Vector3(.09,1.89,0),Vector3(.105,.49,2.0))
+	var board=Node3D.new()
+	harbor.add_child(board)
+	if room.has("yaw"):
+		var v:Array=room.spec.markers.StreetEntry
+		var q:Vector2=at(room,[float(v[0])+2.1,0,2.3])
+		at_sign=Vector3(q.x,harbor.ground(q),q.y)
+	board.position=at_sign
+	board.rotation.y=yaw-PI*.5
+	timber(board,Vector3.UP*1.05,Vector3(.11,2.15,.11))
+	timber(board,Vector3(.09,1.89,0),Vector3(.105,.49,2.0))
 	var label=Label3D.new()
 	label.text={"office":"SHIPPING OFFICE","receiving":"WAREHOUSE","shop":"PROVISIONS","yard":"SHIPYARD"}[role]
 	label.font_size=42;label.pixel_size=.0042;label.outline_size=1
 	label.modulate=Color("#ffebbf");label.rotation.y=PI*.5;label.double_sided=false
-	label.position=at_sign+Vector3(.163,1.90,0.)
-	harbor.add_child(label);label.visibility_range_end=120.
+	label.position=Vector3(.163,1.90,0.)
+	board.add_child(label);label.visibility_range_end=120.
 	harbor.floor_levels[role]=room.floor
 	var shape:Rect2=room.shape
 	var center:=shape.get_center()
-	structure.box("stone",Vector3(center.x,room.floor-1.21,center.y),Vector3(shape.size.x-.12,2.22,shape.size.y-.12))
+	if not room.has("yaw"):structure.box("stone",Vector3(center.x,room.floor-1.21,center.y),Vector3(shape.size.x-.12,2.22,shape.size.y-.12))
 	if role!="receiving":
 		var marks:Dictionary=room.spec.markers
-		var at:Vector2=xz+offset(marks.get("Shopkeeper",marks.Ledger))
-		if not marks.has("Shopkeeper"):at+=Vector2(-.75,0.)
-		harbor.actor({"shop":"merchantwoman","office":"clerk","yard":"chandler"}[role],{"shop":"counter","office":"ledger","yard":"twine"}[role],Vector3(at.x,room.floor,at.y),PI*.5,harbor.id*.19)
+		var staff:=at(room,marks.get("Shopkeeper",marks.Ledger))
+		if not marks.has("Shopkeeper"):staff+=Vector2(0.,-.75).rotated(-yaw)
+		harbor.actor({"shop":"merchantwoman","office":"clerk","yard":"chandler"}[role],{"shop":"counter","office":"ledger","yard":"twine"}[role],Vector3(staff.x,room.floor,staff.y),yaw,harbor.id*.19)
 func sky(sun:float):
 	var value:=smoothstep(-.08,.17,sun)
 	var night:=sun<.045
 	if absf(daylight-value)<.025 and night==lit:return
+	for ob in exteriors:ob.set_shader_parameter("daylight",value*.65)
 	for ob in models:
 		ob.set_daylight(value)
 		if daylight<0. or night!=lit:ob.set_lamps(night)
@@ -93,17 +117,17 @@ func clear(harbor,p:Vector2)->bool:
 	return true
 func staged(harbor,slot:int)->Vector3:
 	var room:Dictionary=harbor.plan.waterfront.receiving
-	var p:Vector2=room.front+offset(room.spec.markers.CargoPickup)
+	var p:Vector2=at(room,room.spec.markers.CargoPickup)
 	if bays.is_empty():
-		var prev:Vector2=room.front+offset(room.spec.service_route[-2])
-		var goal:Vector2=room.front+offset(room.spec.service_route[-1])
+		var prev:Vector2=at(room,room.spec.service_route[-2])
+		var goal:Vector2=at(room,room.spec.service_route[-1])
 		var candidates:Array[Vector2]=[]
 		for i in range(-4,6):
 			for j in range(-4,5):
 				candidates.append(p+Vector2(i,j)*1.03)
 		candidates.sort_custom(func(u,v):return u.distance_squared_to(p)<v.distance_squared_to(p))
 		for q:Vector2 in candidates:
-			if not (room.shape as Rect2).grow(-.62).has_point(q) or q.x>room.front.x-1.0:continue
+			if not (room.shape as Rect2).grow(-.62).has_point(q) or not inside(room,q):continue
 			var approach:=Geometry2D.get_closest_point_to_segment(q,prev,goal)
 			if q.distance_to(approach)<.78 or q.distance_to(approach)>2.48:continue
 			var valid=true

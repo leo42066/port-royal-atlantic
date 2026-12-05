@@ -96,4 +96,4 @@ func service_at(id:int,key:String)->Vector2:
 
 func at_receiving(id:int,p:Vector2)->bool:
 	var room:Dictionary=ports[id].city.waterfront.receiving
-	return (room.shape as Rect2).has_point(p) and p.x<=room.front.x+.25
+	return preload("res://world/waterfront.gd").inside(room,p)

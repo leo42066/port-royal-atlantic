@@ -25,14 +25,14 @@ if [ "${GITHUB_ACTIONS:-}" = true ];then
  XDG_DATA_HOME=$(mktemp -d) bash tools/world_review.sh > /tmp/review_run 2>&1 & review=$!
 fi
 fail=0
-for test in world_ports world_traffic world_rooms;do
+for test in world_ports world_traffic district_cargo world_rooms;do
  if [ -f qa/$test.gd ];then
   timeout 650 godot --headless --fixed-fps 60 --main-pack build/windows/PortRoyalAtlantic.pck --script "$PWD/qa/$test.gd" >"/tmp/$test" 2>&1 & pid=$!
   while kill -0 "$pid" 2>/dev/null;do
     if grep -E 'SCRIPT ERROR|Parse Error' "/tmp/$test";then head -60 "/tmp/$test"; kill "$pid";exit 1;fi
     sleep 2
   done
-  grep -E '^(ERROR|SCRIPT ERROR|WALKFAIL|SURVEY|LIVE|SAVE|ROOMS|TRAFFIC|WEATHER|ICE)' "/tmp/$test" |sort -u |head -50 || true
+  grep -E '^(ERROR|SCRIPT ERROR|WALKFAIL|SURVEY|LIVE|SAVE|ROOMS|TRAFFIC|WEATHER|ICE|DISTRICT)' "/tmp/$test" |sort -u |head -50 || true
   wait "$pid" || fail=1
   if grep -E 'SCRIPT ERROR|Parse Error|^ERROR:' "/tmp/$test" |grep -v 'leaked at exit' ;then exit 1;fi
  fi

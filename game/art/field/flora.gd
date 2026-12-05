@@ -112,7 +112,11 @@ static func town(port, trees: Array):
 		var v = posmod(roundi(row[0] * 37.0 + row[1] * 53.0), 10)
 		var profile = profile(port.id,port.atlas)
 		var species = profile[7 if v < 4 else (2 if v < 8 else 0)]
-		if not port.town_edge.clear_of_frontages(pt,footprint(species,row[3])):continue
+		if port.plan.has("district") and row.size()==7 and row[6] is bool:species="coconut-palm" if row[6] else profile[2]
+		var spread=footprint(species,row[3])
+		if port.plan.has("district") and row.size()==7 and row[6] is bool:
+			spread=minf(spread,1.1 if row[6] else 2.0)
+		if not port.town_edge.clear_of_frontages(pt,spread):continue
 		if row.size()>5 and row[5] and not port.town_edge.scenery(pt):port.occupy(pt,Vector2(.51,.51),0.)
 		var key = Vector2i((pt / 36.0).floor())
 		if not cells.has(key): cells[key] = {}

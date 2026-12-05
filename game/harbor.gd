@@ -158,7 +158,7 @@ func build(port:Dictionary,idx:int,canopy:Mesh):
 	var structure=preload("res://art/quay_masonry.gd").new();var L=float(plan.L);var batches={};var street_furnishings={}
 	if idx==0:
 		structure.tile_writer=bake_static
-		structure.baked_shells=not bake_static and ResourceLoader.exists("res://art/royal/fixed_quays.scn")
+		structure.baked_shells=not plan.has("district") and not bake_static and ResourceLoader.exists("res://art/royal/fixed_quays.scn")
 		if not structure.baked_shells:structure.royal_finishes()
 	build_pier(structure,-L-8,-3.1,0,4.6);build_pier(structure,-5.75,-2.25,0,24.4)
 	# A continuous level quay with a short way into each of the four working rooms.
@@ -190,7 +190,8 @@ func build(port:Dictionary,idx:int,canopy:Mesh):
 		for side in [-1.,1.]:
 			var end=Vector2(-L-8.,side*57.)
 			add_quay_ramp(structure,Vector2(-L-8.,side*52.85),end,3.0,ground(end)+.085)
-	if idx==0 and not structure.baked_shells:
+	if plan.has("district"):preload("res://world/district.gd").install(self,structure)
+	if (idx==0 or plan.has("district")) and not structure.baked_shells:
 		for road in plan.roads:
 			royal_lane(structure,road[3],float(road[1]),"road" if int(road[2]) in [0,2] else "sand")
 	bounds=Rect2(Vector2(-L-64,-80),Vector2(68,160))
@@ -199,6 +200,7 @@ func build(port:Dictionary,idx:int,canopy:Mesh):
 		var tr=Transform3D(basis,position3(entry,v[7]));var center=Vector2(v[10],v[11]);bounds=bounds.expand(center)
 		if plan.waterfront.has(nm):
 			waterfront.add(self,nm,structure);continue
+		if plan.has("district"):continue
 		if not nm.begins_with("house"):foundation(footings,tr,nm)
 		if nm.begins_with("house"):
 			var sill:=ground(entry)
@@ -314,14 +316,14 @@ func build(port:Dictionary,idx:int,canopy:Mesh):
 				model("cask",center+off).scale=Vector3.ONE*.78
 	structure.flush(self)
 	footings.flush(self)
-	var garden_trees=[] if id in [0,1] else quayside_gardens(L)
+	var garden_trees=[] if id in [0,1] or plan.has("district") else quayside_gardens(L)
 	if id==1:
 		var flora=preload("res://art/field/flora.gd")
 		var trees=JSON.parse_string(FileAccess.get_file_as_string("res://data/passage_plants.json")).trunks
 		for t in trees:
 			var tree := Vector2(t[0],t[1])
 			if not town_edge.scenery(tree) and town_edge.clear_of_frontages(tree,flora.footprint(flora.CHANNEL[int(t[3])],t[4]*preload("res://art/passage/landscape.gd").STATURE[int(t[3])])):occupy(tree,Vector2.ONE*t[2],0.)
-	if id==0:
+	if id==0 and not plan.has("district"):
 		planting=preload("res://art/royal/planting.gd").new();add_child(planting);planting.initialize(self)
 	if id!=1:
 		preload("res://art/field/flora.gd").town(self,plan.trees+garden_trees)
@@ -439,7 +441,7 @@ func on_pier(p:Vector2)->bool:
 func on_apron(p:Vector2)->bool:return p.x>=-plan.L-11.7 and p.x<=-plan.L-2.45 and absf(p.y)<53.1
 func room_at(p:Vector2)->String:
 	for key in plan.waterfront:
-		if (plan.waterfront[key].shape as Rect2).has_point(p) and p.x<=plan.waterfront[key].front.x+.18:return key
+		if waterfront.inside(plan.waterfront[key],p):return key
 	for key in plan.rooms:
 		if plan.waterfront.has(key):continue
 		var door:=service(key)+Vector2(1.15,0)

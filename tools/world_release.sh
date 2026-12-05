@@ -1,8 +1,8 @@
 #!/bin/bash
 set -euo pipefail
-tag=v0.6.2
-zip=Port-Royal-Atlantic-0.6.2-Full-Windows-x64.zip
-dir=Port-Royal-Atlantic-0.6.2
+tag=v0.6.3
+zip=Port-Royal-Atlantic-0.6.3-Full-Windows-x64.zip
+dir=Port-Royal-Atlantic-0.6.3
 src=build/windows
 test -s "$src/PortRoyalAtlantic.exe";test -s "$src/PortRoyalAtlantic.pck";test -s "$src/MUSIC_CREDITS.txt"
 cp WORLD.md "$src/WORLD.md"
@@ -23,6 +23,7 @@ grep -q 'ROOMS 740 variants 48 failed 0' /tmp/world_rooms
  echo
  grep -hE '^(SURVEY|TRAFFIC|ICE|LIVE|ROOMS|WEATHER)' /tmp/world_ports /tmp/world_traffic /tmp/world_rooms
  grep '^CAREER' /tmp/world_career
+ grep '^DISTRICT' /tmp/district_cargo
  echo 'Linux Godot rendered review views. See the linked workflow for the Windows startup check before publication.'
  echo 'Headless shutdown diagnostics follow.'
  grep -h 'leaked at exit' /tmp/world_rooms | sort -u || :
@@ -34,11 +35,11 @@ zip -1 -q -r "$zip" "$dir"
 unzip -tq "$zip"
 sha256sum "$zip" > SHA256SUMS.txt
 cat > release.md <<EOF
-A worldwide sailing playtest with 185 working ports, 48 regional service buildings, Atlantic ice and 207 new merchant lanes. Extract the full Windows ZIP to a fresh folder and launch PortRoyalAtlantic.exe. It includes the game pack, music, credits, port list and world guide. The world career uses its own save.
+Twelve ports now use the waterfront studies in the sailing game. The other 173 keep their existing layouts. Extract the full Windows ZIP to a fresh folder and launch PortRoyalAtlantic.exe. It includes the game pack, music, credits, port list and world guide. The world career uses its own save.
 
 [Player views](https://github.com/$GITHUB_REPOSITORY/tree/review/globe-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/review-world) · [Test run](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) · [Build and playtest guide](https://github.com/$GITHUB_REPOSITORY/blob/$tag/WORLD.md)
 
 This prerelease needs extended sailing and RX 580 testing. Building families and hull designs are shared regionally.
 EOF
 export GH_REPO="$GITHUB_REPOSITORY"
-gh release create "$tag" "$zip" SHA256SUMS.txt WORLD-TESTS.txt --target "$GITHUB_SHA" --draft --prerelease --title 'Port Royal Atlantic 0.6.2 · World playtest' --notes-file release.md
+gh release create "$tag" "$zip" SHA256SUMS.txt WORLD-TESTS.txt --target "$GITHUB_SHA" --draft --prerelease --title 'Port Royal Atlantic 0.6.3 · Waterfront districts' --notes-file release.md

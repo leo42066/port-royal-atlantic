@@ -860,6 +860,8 @@ func handle_cargo(_count:int):
 func key(k:Key)->float:return 1. if page not in ["chart","inventory","chest"] and Input.is_physical_key_pressed(k) else 0.
 func walk(dt:float):
 	var d=Vector2(key(KEY_D)-key(KEY_A),key(KEY_S)-key(KEY_W)).limit_length().rotated(yaw)
+	apply_walk(d,dt)
+func apply_walk(d:Vector2,dt:float):
 	if passage.route!=passage.FREE:
 		passage.step(d,dt)
 		return

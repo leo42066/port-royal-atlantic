@@ -71,6 +71,13 @@ func select_streets(point:Vector2):
 	street_port=id
 	material.set_shader_parameter("town_has_streets",false)
 	var location=id
+	var town:Dictionary=atlas.ports[id]
+	material.set_shader_parameter("district_pier",float(town.city.L) if town.city.has("district") else -1.)
+	if town.city.has("district"):
+		var tile=Image.create_from_data(129,241,false,Image.FORMAT_RH,atlas.terrain_source.grades[int(town.city.district.grade)])
+		material.set_shader_parameter("district_grade",ImageTexture.create_from_image(tile))
+		material.set_shader_parameter("district_frame",Vector4(town.p.x,town.p.y,cos(town.angle),sin(town.angle)))
+		return
 	id=int(atlas.ports[id].get("template",id))
 	if not street_frames.has(str(id)):return
 	var image:=Image.new()
