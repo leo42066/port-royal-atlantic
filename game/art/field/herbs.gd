@@ -43,10 +43,11 @@ func make_cell(cell: Vector2i, atlas, passage):
 		for j in rng.randi_range(2, 5):
 			var pt = centre + Vector2(rng.randfn(0, 0.61), rng.randfn(0, 0.61))
 			var y: float = atlas.height_at(pt)
-			if y < 0.52: continue
+			if y < 0.52:continue
+			var sc = rng.randf_range(0.3, 0.75)
+			if not edge.clear_of_frontages(atlas.local_at(port,pt),Flora.footprint(species,sc)):continue
 			var plants: Dictionary = backdrop if edge.scenery(atlas.local_at(port,pt)) else groups
 			if not plants.has(species): plants[species] = []
-			var sc = rng.randf_range(0.3, 0.75)
 			plants[species].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled_local(Vector3.ONE * sc), Vector3(pt.x -origin.x, y -0.012, pt.y -origin.y)))
 	if groups.is_empty() and backdrop.is_empty(): return null
 	var node = Node3D.new(); node.position = Vector3(origin.x, 0, origin.y); add_child(node)

@@ -226,15 +226,18 @@ func vessel(p:Vector3,r:float,h:float,material:String):
 func planter(p:Vector3):
 	vessel(p,.26,.46,"clay")
 	var stem=p+Vector3.UP*.44
-	for j in 12:
+	for j in 9:
 		var a=j*2.4;var height=.46+.42*(j%4)/3.
-		var end=stem+Vector3(cos(a)*.41,height,sin(a)*.41);rod("vine",stem,end,.022)
+		var end=stem+Vector3(cos(a)*.21,height,sin(a)*.21);rod("vine",stem,end,.022)
 		for layer in 3:
 			var q=stem.lerp(end,.47+.16*layer)
 			for side in [-1,1]:
-				var tip=q+Vector3(cos(a+side*1.1)*.28,.13,sin(a+side*1.1)*.28)
+				var tip=q+Vector3(cos(a+side*1.1)*.16,.09,sin(a+side*1.1)*.16)
 				var mid=(tip+q)*.5+Vector3.UP*.044;var tangent=Vector3(-(tip-q).z,0,(tip-q).x)*.29
-				face("fresh" if (j+layer)%3==0 else "vine",q,mid+tangent,tip,mid-tangent)
+				var rib:Vector3=mid+Vector3.UP*.013
+				var color:="fresh" if (j+layer)%3==0 else "vine"
+				tri(color,q,mid+tangent,rib);tri(color,rib,mid+tangent,tip)
+				tri(color,q,rib,mid-tangent);tri(color,rib,tip,mid-tangent)
 func frontage(kind:int)->Mesh:
 	var p=Vector3.ZERO
 	if kind==0:
@@ -263,7 +266,7 @@ func frontage(kind:int)->Mesh:
 	elif kind==3:
 		box("wood",Vector3(0,.46,0),Vector3(1.6,.11,.43))
 		for x in [-.62,.62]:box("wood",Vector3(x,.24,0),Vector3(.12,.47,.35))
-		planter(Vector3(1.,0,0))
+		planter(Vector3(1.15,0,.06))
 	else:
 		box("wood",Vector3(-.55,1.35,0),Vector3(.13,2.70,.14))
 		rod("iron",Vector3(-.55,2.,0),Vector3(.43,2.55,0),.055)
@@ -271,7 +274,7 @@ func frontage(kind:int)->Mesh:
 		for x in [-.26,.36]:rod("iron",Vector3(x,2.52,0),Vector3(x,2.32,0),.025)
 		box("wood",Vector3(.04,2.14,0),Vector3(.91,.40,.12))
 		box("cream",Vector3(.04,2.14,.070),Vector3(.63,.06,.017))
-		planter(Vector3(-.50,0,0))
+		planter(Vector3(.16,0,.13))
 	return assembled()
 func assembled()->Mesh:
 	var mesh=ArrayMesh.new()

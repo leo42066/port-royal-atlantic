@@ -1,4 +1,6 @@
 extends Node3D
+const Flora=preload("res://art/field/flora.gd")
+const TREES=["west-indian-mahogany","sea-grape","west-indian-mahogany","coconut-palm","coconut-palm"]
 const MASK = preload("res://art/royal/planting.png")
 const CELL = 18
 var mask: Image
@@ -18,6 +20,7 @@ func initialize(port):
 	for row in layout.trees:
 		var at = Vector2(row[0], row[1])
 		var kind = int(row[2]); var cell = Vector2i((at / 48.0).floor())
+		if not harbor.town_edge.clear_of_frontages(at,Flora.footprint(TREES[kind],row[3])):continue
 		var key = Vector3i(cell.x, cell.y, kind)
 		if not patches.has(key): patches[key] = []
 		patches[key].append(Transform3D(Basis(Vector3.UP, row[4]).scaled_local(Vector3.ONE * row[3]), harbor.position3(at, harbor.ground(at) -0.09)))
@@ -25,11 +28,12 @@ func initialize(port):
 			harbor.occupy(at, Vector2.ONE * (0.5 if kind < 3 else 0.39), 0.0)
 	var flora = preload("res://art/field/flora.gd")
 	for key in patches:
-		var species = ["west-indian-mahogany", "sea-grape", "west-indian-mahogany", "coconut-palm", "coconut-palm"][key.z]
+		var species = TREES[key.z]
 		flora.split_town_plants(harbor,species,patches[key],590.,true)
 	patches.clear()
 	for row in layout.shrubs:
 		var at = Vector2(row[0], row[1]); var cell = Vector2i((at / 32.0).floor())
+		if not harbor.town_edge.clear_of_frontages(at,Flora.footprint("sea-grape",row[2]*.27)):continue
 		if not patches.has(cell): patches[cell] = []
 		patches[cell].append(Transform3D(Basis(Vector3.UP, row[3]).scaled_local(Vector3.ONE * row[2] * 0.27), harbor.position3(at, harbor.ground(at) -0.06)))
 	for group in patches.values(): flora.split_town_plants(harbor,"sea-grape",group,65.,false)
@@ -70,6 +74,7 @@ func make_patch(cell: Vector2i):
 		var cover = mask.get_pixelv(pixel)
 		if cover.r < 0.47 or cover.g < 0.2 or rng.randf() > cover.g * 0.94: continue
 		var scale_m = rng.randf_range(0.18, 0.46) * smoothstep(0.1, 0.76, cover.g)
+		if not harbor.town_edge.clear_of_frontages(at,Flora.footprint("sea-oats",scale_m*1.05)):continue
 		list.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled_local(Vector3(1.05, 0.86, 1.05) * scale_m), harbor.position3(at, harbor.ground(at) + 0.016)))
 	if list.is_empty(): return null
 	var patch := Node3D.new()

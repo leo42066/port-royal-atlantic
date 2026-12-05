@@ -4,8 +4,10 @@ const FITTINGS=preload("res://art/ketch/ketch_hold.glb")
 const CASK=preload("res://assets/cask.glb")
 const CRATE=preload("res://assets/wooden_crate_01.glb")
 func build(_beam:float,_loa:float,_detailed:=false):
-	width=3.3;length=9.92
+	width=4.36;length=9.92
 	var shell=FITTINGS.instantiate();add_child(shell)
+	shell.find_child("FreightRacks",true,false).free()
+	preload("res://art/ketch/beam.gd").fit(shell,["HoldCeilingAndSole","BulkheadsAndCompanion"])
 	for part in shell.find_children("*","MeshInstance3D",true,false):part.layers=2
 	for z in [-1.30,4.72]:
 		var lamp=OmniLight3D.new()
@@ -48,10 +50,15 @@ func walk_aisle(point:Vector2,delta:Vector2)->Vector2:
 	for movement in [Vector2(delta.x,0),Vector2(0,delta.y)]:
 		var q=result+movement
 		q.y=clampf(q.y,-4.00,5.33)
-		q.x=clampf(q.x,-.42,.42)
-		# Leave room for the doorway, the open leaf and the port-side companion ladder.
-		if absf(q.y-3.15)<.24:q.x=clampf(q.x,-.28,.28)
+		var half_width := working_half_width(q.y)-.19
+		q.x=clampf(q.x,-half_width,half_width)
+		# Leave room for the aft doorway and its open leaf.
+		if absf(q.y-3.15)<.24 and absf(q.x)>.28:continue
 		if q.y>3.37:q.x=clampf(q.x,-.27,.28)
-		if q.y>.22 and q.y<1.06:q.x=maxf(q.x,.10)
 		result=q
 	return result
+
+
+static func working_half_width(z:float)->float:
+	# The inside of the curved hull tapers toward either end of the hold.
+	return minf(lerpf(1.48,2.11,clampf((z+4.32)/2.10,0.,1.)),lerpf(2.11,1.13,clampf((z-1.9)/3.73,0.,1.)))

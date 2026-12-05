@@ -11,6 +11,8 @@ var people:Array=[]
 var loads:=Node3D.new()
 var models:Dictionary={}
 var cached:Dictionary={}
+var foot_bounds:Dictionary={}
+var plinths:Array=[]
 var label_font=preload("res://assets/title.ttf")
 var town_edge
 var bounds:=Rect2()
@@ -41,6 +43,7 @@ func mesh_for(key:String)->Mesh:
 		var node=scene.instantiate()
 		var item=node if node is MeshInstance3D else node.find_children("*","MeshInstance3D",true,false)[0]
 		var mesh:Mesh=item.mesh
+		if key=="shop":mesh=preload("res://art/provision_crockery.gd").shop_shell(mesh)
 		if key.ends_with("_far"):
 			var far_material=mesh.surface_get_material(0)
 			if far_material is StandardMaterial3D:
@@ -61,6 +64,7 @@ func mesh_for(key:String)->Mesh:
 				mat.set_shader_parameter("plaster_n",preload("res://art/surfaces/plastered_wall_02_nor_gl_1k.jpg"))
 				mat.set_shader_parameter("box_min",mesh.get_aabb().position)
 				mat.set_shader_parameter("box_max",mesh.get_aabb().end)
+				mat.set_shader_parameter("receiving",key=="receiving")
 				mat.set_shader_parameter("fitted",not key.begins_with("house"))
 				mat.set_shader_parameter("port_royal_shell",id==0 and key.begins_with("house"))
 				mesh.surface_set_material(0,mat)
@@ -95,30 +99,61 @@ func instanced(mesh:Mesh,transforms:Array,near:float,far:float):
 	var item=MultiMeshInstance3D.new();item.multimesh=mm;item.visibility_range_begin=near;item.visibility_range_end=far
 	if near>0:item.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(item)
-func road_mesh(build,road):
-	# Passage Fort lane surfaces follow the terrain with worn, feathered edges.
-	if id==1:return
-	var width=float(road[1]);var pts=road[3];var material="road" if int(road[2]) in [0,2] else "sand"
-	if id==0:
-		if not build.baked_shells:royal_lane(build,pts,width,material)
-		return
-	for i in range(1,pts.size()):
-		var a=Vector2(pts[i-1][0],pts[i-1][1]);var b=Vector2(pts[i][0],pts[i][1]);var side=(b-a).normalized().orthogonal()*width*.5
-		var p=a+side;var q=b+side;var u=b-side;var v=a-side
-		build.face(material,position3(v,ground(v)+.085),position3(u,ground(u)+.085),position3(q,ground(q)+.085),position3(p,ground(p)+.085))
+# Additional ports paint their surveyed streets directly on the terrain.
+# Port Royal and Passage Fort already have dedicated street materials.
+func mount_service_sign(role:String,tr:Transform3D,material:Material):
+	var english:Dictionary={"office":"Shipping Office","shop":"Provisions","receiving":"Receiving A","yard":"Shipyard"}
+	var local:Dictionary=english
+	var palette:=int(plan.palette)
+	if palette in [6,17]:
+		local={"office":"Bureau du Port","shop":"Provisions","receiving":"Entrepôt A","yard":"Charpentier de Marine"}
+	elif palette in [5,11]:
+		local={"office":"Oficina del Puerto","shop":"Provisiones","receiving":"Almacén A","yard":"Astillero"}
+	elif palette==8:
+		local={"office":"Havenkantoor","shop":"Proviand","receiving":"Pakhuis A","yard":"Scheepswerf"}
+	var bilingual:bool=local[role]!=english[role]
+	var height:=3.86 if role=="office" and palette in [5,6,8,11,17] else 2.88 if role=="receiving" else 2.58
+	var width:=4.70 if bilingual or role in ["receiving","yard"] else 4.15
+	var board:=MeshInstance3D.new()
+	var block:=BoxMesh.new()
+	block.size=Vector3(width,.81 if bilingual else .57,.085)
+	block.material=material
+	board.mesh=block
+	board.transform=tr.translated_local(Vector3(0,height,1.94 if role=="receiving" else .37))
+	add_child(board)
+	var lines:Array=[str(local[role]),str(english[role]).to_upper()] if bilingual else [str(local[role]).to_upper()]
+	for i in lines.size():
+		var word:String=lines[i]
+		var paint:=Label3D.new()
+		paint.font=label_font
+		paint.font_size=96
+		var width_px:float=label_font.get_string_size(word,HORIZONTAL_ALIGNMENT_LEFT,-1,96).x
+		paint.pixel_size=minf((width-.29)/maxf(1.,width_px),(.43 if i==0 else .30)/96.)
+		paint.text=word
+		paint.outline_size=2
+		paint.modulate=Color("#fff3d4")
+		paint.outline_modulate=Color("#29251d")
+		paint.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		paint.position=Vector3(0,(.15 if i==0 else -.195) if bilingual else 0.,.047)
+		paint.visibility_range_end=100.
+		board.add_child(paint);signs.append(paint)
+
 func block_dock(center:Vector2,size:Vector2,angle:=0.):
 	var shape:=DockContact.obstacle(center,size,angle)
 	dock_bounds=shape.bounds if dock_shapes.is_empty() else dock_bounds.merge(shape.bounds)
 	dock_shapes.append(shape)
 
 func build_pier(structure,x0:float,x1:float,z:float,width:float):
-	structure.deck(x0,x1,z,width)
+	# The paving already covers the landward end of the timber deck.
+	var start:=maxf(x0,-float(plan.L)-2.47) if absf(z)<52. else x0
+	if start<x1:structure.deck(start,x1,z,width)
 	# The end piles project 0.115 m beyond the first and last boards.
 	block_dock(Vector2((x0+x1)*.5,z),Vector2(x1-x0+.23,width))
 
 func build(port:Dictionary,idx:int,canopy:Mesh):
 	id=idx;plan=port.city;position=Vector3(port.p.x,0,port.p.y);rotation.y=-float(port.angle);add_child(loads)
 	town_edge = preload("res://art/field/town_edge.gd").for_port(idx,plan)
+	var footings=Stonework.new()
 	var structure=preload("res://art/quay_masonry.gd").new();var L=float(plan.L);var batches={};var street_furnishings={}
 	if idx==0:
 		structure.tile_writer=bake_static
@@ -151,27 +186,19 @@ func build(port:Dictionary,idx:int,canopy:Mesh):
 		for side in [-1.,1.]:
 			var end=Vector2(-L-8.,side*57.)
 			add_quay_ramp(structure,Vector2(-L-8.,side*52.85),end,3.0,ground(end)+.085)
-	for rd in plan.roads:road_mesh(structure,rd)
+	if idx==0 and not structure.baked_shells:
+		for road in plan.roads:
+			royal_lane(structure,road[3],float(road[1]),"road" if int(road[2]) in [0,2] else "sand")
 	bounds=Rect2(Vector2(-L-64,-80),Vector2(68,160))
 	for v in plan.buildings:
 		var nm:String=v[0];var entry=Vector2(v[1],v[2]);var angle=float(v[3]);var basis=Basis(Vector3.UP,-angle).scaled_local(Vector3(v[4],v[6],v[5]))
 		var tr=Transform3D(basis,position3(entry,v[7]));var center=Vector2(v[10],v[11]);bounds=bounds.expand(center)
-		if id==0 and not structure.baked_shells:foundation(structure,tr,nm)
+		if not nm.begins_with("house"):foundation(footings,tr,nm)
 		if nm.begins_with("house"):
-			if id in [13,14,15]:
-				var m:Array=plan.markers[-1]
-				if center.distance_squared_to(Vector2(m[2],m[3]))<9604.:
-					var ground_y:=ground(center)
-					tr.origin.y=ground_y
-					var skirt:=Vector2(v[8],v[9])
-					var corners:Array[Vector3]=[]
-					for corner in [Vector2(-.5,-.5),Vector2(.5,-.5),Vector2(.5,.5),Vector2(-.5,.5)]:
-						var point:Vector2=center+(corner*skirt).rotated(angle)
-						corners.append(Vector3(point.x,ground_y+.075,point.y))
-					for idx2 in 4:
-						var a:=corners[idx2];var b:=corners[(idx2+1)%4]
-						var bottom:=minf(ground_y,minf(ground(Vector2(a.x,a.z)),ground(Vector2(b.x,b.z))))-.5
-						structure.face("stone",b,a,Vector3(a.x,bottom,a.z),Vector3(b.x,bottom,b.z))
+			var sill:=ground(entry)
+			if absf(tr.origin.y-sill)>.16 or absf(tr.origin.y-ground(center))>.24:
+				tr.origin.y=minf(sill,ground(center)+.09)+.035
+			foundation(footings,tr,nm)
 			var grid=Vector2i((entry/34.).floor());var key="%s:%s"%[nm,grid]
 			if not batches.has(key):batches[key]=[nm,[]]
 			batches[key][1].append(tr);occupy(center,Vector2(v[8]-.60,v[9]-.50),angle)
@@ -183,14 +210,17 @@ func build(port:Dictionary,idx:int,canopy:Mesh):
 				var side=1 if seed_value%2 else -1
 				var loc=entry+Vector2(side*v[8]*.28,1.18 if kind==1 else .76).rotated(angle)
 				occupy(loc,Vector2(1.75,.57),angle)
-				street_furnishings[furniture_key][1].append(Transform3D(Basis(Vector3.UP,-angle),position3(loc,ground(loc)+.07)))
+				street_furnishings[furniture_key][1].append(Transform3D(Basis(Vector3.UP,-angle),position3(loc,ground(loc)-.015)))
 		else:
 			var obj=MeshInstance3D.new();obj.mesh=mesh_for(nm);obj.transform=tr;add_child(obj)
+			if nm=="shop":preload("res://art/provision_crockery.gd").furnish(self,tr)
+			mount_service_sign(nm,tr,structure.mats["signpaint"])
 			floor_levels[nm]=float(v[7])+.18
 			if id==0:
 				obj.visibility_range_begin=32.
 				var detail=load("res://art/royal/"+nm+".glb").instantiate()
 				var part=detail if detail is MeshInstance3D else detail.find_children("*","MeshInstance3D",true,false)[0]
+				if nm=="shop":part.mesh=preload("res://art/provision_crockery.gd").shop_shell(part.mesh,true)
 				var skin=ShaderMaterial.new();skin.shader=preload("res://shaders/royal_interior.gdshader")
 				skin.set_shader_parameter("palette",part.mesh.surface_get_material(0).albedo_texture)
 				skin.set_shader_parameter("wood",preload("res://art/surfaces/brown_planks_03_diff_1k.jpg"))
@@ -213,7 +243,7 @@ func build(port:Dictionary,idx:int,canopy:Mesh):
 					var placard=signs.back();placard.pixel_size=.0031 if caption.length()>10 else .0038
 
 
-			if nm in ["shop","receiving"]:
+			if nm=="shop":
 				structure.porch(tr.origin,Basis(Vector3.UP,-angle),minf(v[8]*.80,8.2),nm=="shop")
 			if nm=="receiving":structure.loading_gear(tr.origin+Basis(Vector3.UP,-angle)*Vector3(-v[8]*.32,0,.02),Basis(Vector3.UP,-angle))
 			var room=plan.rooms[nm];var w=float(room[0]);var dep=float(room[1]);var door=2.60 if nm=="receiving" else 1.52
@@ -259,13 +289,6 @@ func build(port:Dictionary,idx:int,canopy:Mesh):
 			if kind=="plaza":
 				structure.box("stone",anchor+Vector3.UP*.45,Vector3(2.5,.9,2.5));structure.rod("wood",anchor,anchor+Vector3.UP*6.6,.16)
 		if pos.length()<1300:bounds=bounds.expand(pos)
-	# English role labels supplement the modeled local-language shopfront signs.
-	for key in ["office","receiving","shop","yard"]:
-		if id==0:continue
-		var spot=service(key);var words={"office":"SHIPPING OFFICE","receiving":"RECEIVING A","shop":"PROVISIONS","yard":"SHIPYARD"}[key]
-		var pp=position3(spot+Vector2(1.95,2.7),1.42);structure.box("wood",pp+Vector3(0,1.53,0),Vector3(.14,.54,2.35))
-		structure.box("wood",pp+Vector3(0,.70,.94),Vector3(.14,1.5,.16))
-		label_at(words,pp+Vector3(.09,1.54,0),PI/2,true)
 	var sg=Vector3(-L-4.7,1.42,-5.2);structure.box("wood",sg+Vector3.UP*1.68,Vector3(.16,.66,4.0))
 	for t in [-1,1]:structure.box("wood",sg+Vector3(0,.78,t*1.59),Vector3(.16,1.6,.16))
 	label_at(port.name.to_upper(),sg+Vector3(.09,1.69,0),PI/2,true)
@@ -284,35 +307,76 @@ func build(port:Dictionary,idx:int,canopy:Mesh):
 			for off in [Vector3(0,0,1.12),Vector3(.42,0,2.07)]:
 				model("cask",center+off).scale=Vector3.ONE*.78
 	structure.flush(self)
+	footings.flush(self)
 	var garden_trees=[] if id in [0,1] else quayside_gardens(L)
 	if id==1:
+		var flora=preload("res://art/field/flora.gd")
 		var trees=JSON.parse_string(FileAccess.get_file_as_string("res://data/passage_plants.json")).trunks
 		for t in trees:
 			var tree := Vector2(t[0],t[1])
-			if not town_edge.scenery(tree): occupy(tree,Vector2.ONE*t[2],0.)
+			if not town_edge.scenery(tree) and town_edge.clear_of_frontages(tree,flora.footprint(flora.CHANNEL[int(t[3])],t[4]*preload("res://art/passage/landscape.gd").STATURE[int(t[3])])):occupy(tree,Vector2.ONE*t[2],0.)
 	if id==0:
 		planting=preload("res://art/royal/planting.gd").new();add_child(planting);planting.initialize(self)
 	if id!=1:
 		preload("res://art/field/flora.gd").town(self,plan.trees+garden_trees)
 	if id>1:preload("res://art/field/flora.gd").yards(self)
+	# Work the wharf in pairs on either side of Receiving. Keep the crossing
+	# from the warehouse to the pier free throughout each walker's route.
+	var receiving_z:=float(plan.services.receiving[1])
 	for i in 6:
-		var where=Vector3(-L-6.8+(i%2)*1.23,1.44,-40+i*13.)
+		var sign_z:float=-1. if i<3 else 1.
+		var near_z:=clampf(receiving_z+sign_z*6.,-46.,46.)
+		var far_z:=clampf(near_z+sign_z*(15.+(i%3)*3.),-48.,48.)
+		if absf(far_z-near_z)<5.:
+			near_z=clampf(receiving_z-sign_z*7.,-46.,46.)
+			far_z=clampf(near_z-sign_z*(16.+i),-48.,48.)
+		var where:=Vector3(-L-5.0-float(i%3)*1.35,1.44,(near_z+far_z)*.5)
 		var worker:String=CAST[(i+idx)%4]
 		var walker=actor(worker,"carry" if worker=="porter" else "walk",where,0.,.3+i*1.47+idx*.4)
+		walker.travel_span=absf(far_z-near_z)
+		walker.dwell=5.+(i%3)*3.
 		walker.ground_follow=true
 	bounds=bounds.grow(52)
 	place_town_walkers()
 	add_child(lamps)
 	place_lamps()
 
+func pier_post(base: Vector3, angle: float, style: String) -> OmniLight3D:
+	var lamp: OmniLight3D = lamps.fixture(base,angle,"post",style)
+	lamp.omni_range = 8.0
+	occupy(Vector2(base.x,base.z),Vector2(.19,.20),0.)
+	return lamp
+
+func berth_lamps(end_x: float, z: float, width: float, style: String):
+	var pair := []
+	var corners := []
+	for side: float in [-1.0,1.0]:
+		var edge := z+side*width*.5
+		var post := Vector3(end_x-.78,1.4425,edge-side*.38)
+		pair.append(pier_post(post,side*PI*.5,style))
+		corners.append(Vector3(end_x,1.4425,edge))
+	lamps.berths.append({"lights":pair,"corners":corners})
+
+func light_approach(start_x: float, end_x: float, z: float, width: float, style: String):
+	# Space fixtures along the shoulders so the middle stays free for freight.
+	var length := end_x-start_x
+	var count := maxi(0,ceili(length/7.5)-1)
+	for i in count:
+		var x := lerpf(start_x,end_x,float(i+1)/(count+1))
+		var side := -1.0 if i%2==0 else 1.0
+		pier_post(Vector3(x,1.4425,z+side*(width*.5-.3)),side*PI*.5,style)
+
 func place_lamps():
+	lamps.use_working_light()
 	var style:=""
 	if id in [3,4,8,9,10]:style="spanish"
 	if id in [5,16]:style="french"
 	if id in [7,14]:style="dutch"
-	var post:=Vector3(-3.45,1.4425,-10.6)
-	lamps.wharf_wick=lamps.fixture(post,0.,"post",style,true)
-	occupy(Vector2(post.x,post.z),Vector2(.19,.20),0.)
+	berth_lamps(-2.25,0.,24.4,style)
+	light_approach(-float(plan.L)-8.,-3.1,0.,4.6,style)
+	for dock in plan.piers:
+		berth_lamps(dock[1],dock[2],dock[3],style)
+		light_approach(dock[0],dock[1],dock[2],dock[3],style)
 	for v in plan.buildings:
 		var key:String=v[0]
 		if key not in ["office","receiving","shop","yard"]:continue
@@ -444,11 +508,12 @@ func berth_merchant(structure):
 			for offset in [-2.,1.5,5.]:
 				var center=Vector2(float(pier[1])+offset,z)
 				var clear=true
-				for x in [-10.,0.,10.]:
-					for dz in [-2.7,2.7]:
+				for x in [-11.8,-9.,-6.,-3.,0.,3.,6.,9.,11.8]:
+					for dz in [-3.5,0.,3.5]:
 						if ground(center+Vector2(x,dz))> -2.55:clear=false
 				if not clear or center.length()<40.:continue
-				var ship=model("merchant",Vector3(center.x,0,center.y))
+				var ship=preload("res://art/merchant/merchant_structure.glb").instantiate()
+				add_child(ship);ship.position=Vector3(center.x,0,center.y)
 				ship.rotation.y=-PI*.5
 				ship.name="BerthedMerchant"
 				moored_hull=Rect2(center-Vector2(11.8,3.35),Vector2(23.6,6.7))
@@ -504,25 +569,36 @@ func quayside_gardens(length:float)->Array:
 		for prior in roots:
 			if pos.distance_squared_to(prior)<95.:clear=false;break
 		if clear:
-			trees.append([pos.x,pos.y,ground(pos)-.05,rng.randf_range(.86,1.22),rng.randf()*TAU])
+			trees.append([pos.x,pos.y,ground(pos)-.05,rng.randf_range(.86,1.22),rng.randf()*TAU,true])
 			roots.append(pos)
-			if not town_edge.scenery(pos):occupy(pos,Vector2(.51,.51),0)
+
 		if roots.size()==17:break
 	return trees
 
 func foundation(build,tr:Transform3D,kind:String):
-	var spans={"house0":Vector2(6.22,6.24),"house1":Vector2(6.5,8.99),"house2":Vector2(5.96,5.86),"house3":Vector2(5.78,7.78)}
-	var span:Vector2
-	if spans.has(kind):span=spans[kind]
-	else:span=Vector2(plan.rooms[kind][0],plan.rooms[kind][1])
-	# Bed the walls on a level masonry sill, with buried skirts following each corner.
-	var corners=[]
-	for xz in [Vector2(-.5,0),Vector2(.5,0),Vector2(.5,-1),Vector2(-.5,-1)]:
-		corners.append(tr*Vector3(xz.x*(span.x+.09),.058,xz.y*(span.y+.09)+.035))
-	for i in 4:
-		var a:Vector3=corners[i];var b:Vector3=corners[(i+1)%4]
-		var low=minf(minf(ground(Vector2(a.x,a.z)),ground(Vector2(b.x,b.z)))-.50,a.y-.21)
-		build.face("stone",b,a,Vector3(a.x,low,a.z),Vector3(b.x,low,b.z))
+	# Measure actual sill and porch geometry of this port's architectural kit.
+	# Mesh origins sit on the entry, not the footprint centre.
+	if not foot_bounds.has(kind):
+		var mesh:=mesh_for(kind)
+		var bounds_local:=AABB()
+		for i in mesh.get_surface_count():
+			var verts:PackedVector3Array=mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
+			for v in verts:
+				if v.y<.52:bounds_local=bounds_local.expand(v)
+		foot_bounds[kind]=bounds_local
+	var bounds_local:AABB=foot_bounds[kind]
+	var sz:=bounds_local.size*tr.basis.get_scale()
+	var middle:=tr*bounds_local.get_center()
+	var top:=tr.origin.y+.055
+	var base:=top-.28
+	for i in 5:
+		for j in 5:
+			var q:=tr*(bounds_local.position+bounds_local.size*Vector3(i*.25,0,j*.25))
+			base=minf(base,ground(Vector2(q.x,q.z))-.55)
+	middle.y=(base+top)*.5
+	sz.y=top-base
+	build.box("stone",middle,sz,tr.basis.orthonormalized().get_euler().y)
+	plinths.append([tr,bounds_local,base,top])
 
 func royal_lane(build,pts,width:float,material:String):
 	for i in range(1,pts.size()):

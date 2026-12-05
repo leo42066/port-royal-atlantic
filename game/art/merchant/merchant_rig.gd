@@ -5,8 +5,8 @@ const CLOTH=preload("res://art/ketch/ketch_canvas.gdshader")
 var cut_plan=[0,1,0,1,2,0]
 const PANELS=["MainCourse","MainTopsail","LateenMizzen"]
 const SPARS=["CourseYard","TopsailYard","LateenYard"]
-var pivot_plan=[Vector3(0,12.55,-6.),Vector3(0,18.05,-6.205),Vector3(0,14.41,.66),Vector3(0,20.97,.455),Vector3(0,5.58,7.2),Vector3(0,4.73,-14.54)]
-var sail_size=[Vector3(1.23,1.38,1.18),Vector3(1.25,1.54,1.18),Vector3(1.46,1.63,1.37),Vector3(1.43,1.84,1.32),Vector3(1.18,1.45,1.48),Vector3(.57,.45,.54)]
+var pivot_plan=[Vector3(0,12.55,-6.),Vector3(0,18.05,-6.205),Vector3(0,14.41,.66),Vector3(0,20.97,.455),Vector3(-.55,8.18,7.2),Vector3(0,4.73,-14.54)]
+var sail_size=[Vector3(1.23,.67,1.18),Vector3(1.25,1.54,1.18),Vector3(1.46,.82,1.37),Vector3(1.43,1.84,1.32),Vector3(1.18,.96,1.48),Vector3(.57,.45,.54)]
 const OFFSET=[Vector3(0,0,-.38),Vector3(0,0,-.29),Vector3.ZERO]
 const Z=[-12.,-11.4,-10.3,-8.8,-7.,-5.,-2.,1.,4.,6.5,9.,11.,11.8]
 const W=[.055,.88,1.74,2.52,3.05,3.37,3.49,3.50,3.42,3.23,2.90,2.54,2.43]
@@ -15,7 +15,6 @@ var yards:Array[Node3D]=[]
 var cloth:Array=[]
 var ropes:Array[MeshInstance3D]=[]
 var covers:Array[Node3D]=[]
-var compass:Node3D
 var anchor:Node3D
 var rudder:Node3D
 var staff:Node3D
@@ -53,9 +52,7 @@ func build():
 	for name in SPARS:hull.find_child(name,true,false).free()
 	canvas.free()
 	anchor=hull.find_child("BowerAnchor",true,false);rudder=hull.find_child("RudderAndTiller",true,false);staff=hull.find_child("Helm_staff",true,false)
-	var card:Node3D=hull.find_child("CompassCard",true,false)
-	compass=Node3D.new();add_child(compass);compass.position=fitting(Vector3(.82,5.277,8.48))
-	card.reparent(compass,false);card.position=-compass.position
+	preload("res://open_companionway.gd").remove_compass(hull)
 	for side in [-1.,1.]:
 		var hinge=Node3D.new();add_child(hinge);hinge.position=fitting(Vector3(side*.925,2.35,-2.34))
 		var cover=hull.find_child("PortCover" if side<0 else "StarboardCover",true,false)
@@ -101,7 +98,7 @@ func animate(dt:float,trim:float,wind:float,hoist:float,time:float,helm:float):
 			var head=Vector3(0,13.39,7.2);var clew=local_on_yard(i,Vector3(-.046,lerpf(.02,.56,.055+.945*setting),lerpf(-1.25,3.46,.055+.945*setting)))
 			for j in 2:
 				var s=-1. if j==0 else 1.
-				span(6*i+j,local_on_yard(i,Vector3(-.099,5.12,2.85)),head+Vector3(s*.04,0,0))
+				span(6*i+j,local_on_yard(i,Vector3(-.099,3.70,1.60)),head+Vector3(s*.04,0,0))
 				span(6*i+2+j,head+Vector3(s*.04,0,0),fitting(Vector3(s*2.68,4.86,8.46)))
 				span(6*i+4+j,clew,fitting(Vector3(s*.61,4.81,11.59)))
 			continue
@@ -121,15 +118,15 @@ func animate(dt:float,trim:float,wind:float,hoist:float,time:float,helm:float):
 			var lead=local_on_yard(sheet_yard(i),Vector3(s*(2.83 if i>=6 else 4.45),-.067,0)) if cut==1 else fitting(end+Vector3(0,-.22,-.71))
 			span(6*i+4+j,clew,lead)
 	helm_angle=lerp_angle(helm_angle,clampf(helm,-1.,1.)*.49,1.-exp(-dt*4.2))
-	rudder.rotation.y=helm_angle;staff.rotation.z=helm_angle*.85;compass.rotation.y=-get_parent().rotation.y
+	rudder.rotation.y=helm_angle;staff.rotation.z=helm_angle*.85
 	hatch_angle=move_toward(hatch_angle,hatch_target,dt*2.4)
 	covers[0].rotation.z=hatch_angle;covers[1].rotation.z=-hatch_angle
 
 func ground_tackle(dt:float,anchored:bool,atlas):
 	if anchored and not paid_out:
-		ground_point=to_global(fitting(CAT));ground_point.y=minf(ground_point.y,atlas.height_at(Vector2(ground_point.x,ground_point.z))+1.52)
+		ground_point=to_global(fitting(CAT))+Vector3(atlas.scene_origin);ground_point.y=minf(ground_point.y,atlas.height_at(Vector2(ground_point.x,ground_point.z))+1.52)
 	paid_out=anchored
-	anchor.position=anchor.position.move_toward(to_local(ground_point) if anchored else fitting(CAT),dt*1.92)
+	anchor.position=anchor.position.move_toward(to_local(ground_point-Vector3(atlas.scene_origin)) if anchored else fitting(CAT),dt*1.92)
 	span(ropes.size()-1,fitting(CAT+Vector3.UP*.29),anchor.position)
 
 static func beam(z:float)->float:
@@ -149,7 +146,7 @@ func obstructed(p:Vector2)->bool:
 		return (p.y>11.36 or absf(p.x)>beam(p.y)-.47 or (p.y>9.95 and p.y<11.27 and absf(p.x)<1.52)
 			or (p.y>7.02 and p.y<10.05 and absf(p.x)>1.13))
 	if p.y>=5.:
-		return p.distance_to(Vector2(0,7.2))<.40 or Rect2(.36,8.03,1.03,.90).has_point(p) or p.distance_to(Vector2(0,8.96))<.22
+		return p.distance_to(Vector2(0,7.2))<.40 or p.distance_to(Vector2(0,8.96))<.22
 	return (p.distance_to(Vector2(0,-6))<.40 or p.distance_to(Vector2(0,.66))<.44
 		or Rect2(-1.20,-4.04,2.40,3.40).has_point(p) or Rect2(-1.73,-8.08,3.46,.83).has_point(p))
 

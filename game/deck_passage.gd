@@ -1,7 +1,7 @@
 extends Node3D
 ## Paths use vessel coordinates. The pier endpoint stays on the fixed wharf.
 enum { FREE, GANGWAY, STAIRS }
-const HALF_WALK := 0.40
+const HALF_WALK := 0.51 # Matches the 1.02 m wide boards.
 var game
 var route := FREE
 var progress := 0.0
@@ -46,7 +46,9 @@ func fit():
 	leaves.clear()
 	for old in stairs.get_children():
 		old.free()
-	ramp_z = -game.stow.length * .24
+	# The starter rigs have very little room between the mast and the windlass.
+	# Put both ends of the walking lane over a clear patch of deck.
+	ramp_z = -1.66 if game.vessel.sloop else -2.24 if game.vessel.shallop else -game.stow.length*.24
 	door_rig = game.vessel.cargo_rig if game.vessel.cargo_rig else game.vessel.sloop
 	if not door_rig:
 		stairs.hide()
@@ -56,31 +58,42 @@ func fit():
 		for child in hinge.get_children():
 			if child is MeshInstance3D:
 				leaves.append(child)
+				var timber:=StandardMaterial3D.new()
+				timber.albedo_texture=preload("res://art/surfaces/brown_planks_03_diff_1k.jpg")
+				timber.uv1_triplanar=true;timber.uv1_scale=Vector3(.64,.64,.64)
+				timber.roughness=.82;timber.cull_mode=BaseMaterial3D.CULL_DISABLED
+				for j in child.mesh.get_surface_count():
+					var mat:Material=child.get_active_material(j)
+					if not mat or not "iron" in str(mat.resource_name).to_lower():child.set_surface_override_material(j,timber)
 	var mid: Vector3 = game.vessel.to_local((hinges[0].global_position + hinges[1].global_position) * .5)
 	hatch_center = Vector2(mid.x,mid.z)
 	var aft_lip := 1.05 if game.vessel.sloop else 1.29 if game.vessel.ketch else 1.83
 	if game.vessel.ocean_rig:
 		aft_lip *= float(door_rig.scale.z)
-	upper = hatch_center + Vector2(.15,aft_lip)
-	lower = hatch_center + Vector2(.15,-aft_lip * .60)
-	var top: Vector3 = upper_floor()
-	var bottom: Vector3 = lower_floor()
-	var count := maxi(5,ceili((top.y-bottom.y)/.24))
-	var tread_depth := absf(top.z-bottom.z)/count
-	for i in count:
-		var step := plank(stairs)
-		step.scale = Vector3(.58,.065,tread_depth+.025)
-		step.position = bottom.lerp(top,(float(i)+.5)/count)-Vector3.UP*.0325
-	for side in [-1.,1.]:
-		var stringer := plank(stairs)
-		var offset := Vector3(side*.255,-.10,0)
-		span(stringer,bottom+offset,top+offset,.055,.13)
-	stairs.hide()
 	var half_span:float = absf(hinges[0].position.x)
 	if game.vessel.ocean_rig:
 		half_span *= float(door_rig.scale.x)
 	opening_half = Vector2(half_span,aft_lip-.12)
-	game.ocean.water_mat.set_shader_parameter("cargo_opening",Vector4(hatch_center.x,hatch_center.y,half_span+.30,aft_lip+.30))
+	if game.vessel.sloop or game.vessel.ketch:
+		preload("res://open_companionway.gd").fit(game.vessel)
+	upper = hatch_center + Vector2(0.,aft_lip)
+	lower = hatch_center + Vector2(0.,-aft_lip * .60)
+	var top: Vector3 = upper_floor()
+	var bottom: Vector3 = lower_floor()
+	var count := maxi(5,ceili((top.y-bottom.y)/.24))
+	var width := 2.*minf(opening_half.x-.07,.79)
+	var tread_depth := absf(top.z-bottom.z)/count
+	for i in count:
+		var step := plank(stairs)
+		step.scale = Vector3(width,.065,tread_depth+.025)
+		step.position = bottom.lerp(top,(float(i)+.5)/count)-Vector3.UP*.0325
+		if game.vessel.ketch:
+			game.stow.surface_block(game.stow.HOLD_OFFSET+step.position-game.interior.position,step.scale)
+	for side in [-1.,1.]:
+		var stringer := plank(stairs)
+		var offset := Vector3(side*(width*.5-.04),-.10,0)
+		span(stringer,bottom+offset,top+offset,.055,.13)
+	stairs.hide()
 
 func upper_floor() -> Vector3:
 	return Vector3(upper.x,game.stow.deck_top(upper.y,upper.x),upper.y)
@@ -117,10 +130,10 @@ func draw():
 func gangway_points() -> PackedVector3Array:
 	var deck_y: float = game.stow.deck_top(deck_end.y,deck_end.x)
 	var inner: Vector3 = game.vessel.to_global(Vector3(deck_end.x,deck_y+.015,deck_end.y))
-	var rail_y: float = game.stow.deck_top(rail_end.y,rail_end.x)+(.94 if game.vessel.shallop else .72)
+	var rail_y:float=.95+.12*pow(ramp_z/4.,2.) if game.vessel.shallop else game.stow.deck_top(rail_end.y,rail_end.x)+.72
 	var rail: Vector3 = game.vessel.to_global(Vector3(rail_end.x,rail_y,rail_end.y))
 	var dock: Vector2 = game.atlas.at(game.last_port,pier_end)
-	return PackedVector3Array([inner,rail,Vector3(dock.x,1.46,dock.y)])
+	return PackedVector3Array([inner,rail,Vector3(dock.x,1.46,dock.y)-game.chart_origin])
 
 func near_hatch() -> bool:
 	return door_rig != null and not game.ashore and not game.helm and not game.in_aft_cabin() and game.station=="" and (game.below_at if game.below else game.deck).distance_to(hatch_center)<maxf(2.6,upper.y-hatch_center.y+.65)
@@ -170,30 +183,41 @@ func toggle_hatch():
 func start(kind: int,t: float,offset: float):
 	route = kind
 	progress = t
-	var width := .24 if kind==STAIRS else HALF_WALK
+	var width := stair_lane() if kind==STAIRS else HALF_WALK
 	lane = clampf(offset,-width,width)
 	if game.angling.equipped:
 		game.angling.put_away(false)
 
 # Enter from the approach side only. Walking across an endpoint or stepping
 # away from it doesn't put someone onto the plank.
+func stair_lane() -> float:
+	return minf(opening_half.x-.16,.68)
+
 func crosses(old: Vector2,delta: Vector2,mouth: Vector2,along: Vector2,reach: float) -> bool:
 	var distance := (old-mouth).dot(along)
-	return delta.dot(along)>.00001 and distance >= -reach and distance <= .23 and distance+delta.dot(along)>=-.025 and absf((old+delta-mouth).dot(along.orthogonal())) <= HALF_WALK
+	return delta.dot(along)>.00001 and distance >= -reach and distance <= .23 and distance+delta.dot(along)>=-.025 and absf((old+delta-mouth).dot(along.orthogonal())) <= stair_lane()+.035
 
 func try_enter(delta: Vector2) -> bool:
 	if route!=FREE or game.in_aft_cabin():
 		return false
 	if game.tied and not game.below:
-		if game.ashore:
-			if crosses(game.foot,delta,pier_end,Vector2.RIGHT,.30):
-				start(GANGWAY,1.,(game.foot.y-pier_end.y)*cos(game.heading-bearing()))
-				return true
-		else:
-			var side := signf(rail_end.x-deck_end.x)
-			if crosses(game.deck,delta,deck_end,Vector2(side,0),.30):
-				start(GANGWAY,0.,game.deck.y-ramp_z)
-				return true
+		var shore:bool=game.ashore
+		var mouth:=pier_end if shore else deck_end
+		var old:Vector2=game.foot if shore else game.deck
+		var along:=Vector2.RIGHT if shore else Vector2(signf(rail_end.x-deck_end.x),0)
+		var after:=old+delta-mouth
+		var before:=old-mouth
+		var depth:=after.dot(along)
+		var width:=HALF_WALK+.10
+		var from_end:=delta.dot(along)>.00001 and before.dot(along)<=.16 and depth>=-.025
+		var from_side:=absf(before.y)>HALF_WALK and absf(after.y)<absf(before.y) and depth>.075
+		if depth<=.75 and absf(after.y)<=width and (from_end or (absf(after.y)<=HALF_WALK and from_side)):
+			var pts:=gangway_points()
+			var total:=pts[0].distance_to(pts[1])+pts[1].distance_to(pts[2])
+			var reach:=pts[2]-pts[1] if shore else pts[1]-pts[0]
+			var fraction:=maxf(0.,depth)*reach.length()/maxf(.01,Vector2(reach.x,reach.z).length())/total
+			start(GANGWAY,clampf(1.-fraction if shore else fraction,0.,1.),after.y*(cos(game.heading-bearing()) if shore else 1.))
+			return true
 	if hatch_open and not game.ashore and door_rig.hatch_angle > 1.15:
 		var point: Vector2 = game.below_at if game.below else game.deck
 		var mouth := lower if game.below else upper
@@ -202,6 +226,36 @@ func try_enter(delta: Vector2) -> bool:
 			start(STAIRS,1. if game.below else 0.,point.x-mouth.x)
 			return true
 	return false
+
+func leave_gangway(shore:bool,at:Vector2):
+	var old_frame:=bearing() if game.ashore else float(game.heading)
+	game.ashore=shore
+	game.yaw=wrapf(game.yaw+old_frame-(bearing() if shore else game.heading),-PI,PI)
+	if shore:game.foot=at
+	else:game.deck=at
+	route=FREE
+
+func step_off_side(offset:float)->bool:
+	var pts:=gangway_points()
+	var first:=pts[0].distance_to(pts[1])
+	var second:=pts[1].distance_to(pts[2])
+	var distance:float=progress*(first+second)
+	var floor_pos:=pts[0].lerp(pts[1],distance/first) if distance<=first else pts[1].lerp(pts[2],(distance-first)/second)
+	floor_pos+=game.vessel.global_basis.z*offset
+	var harbor=game.ocean.harbors.get(game.last_port)
+	var pier:Vector2=game.atlas.local_at(game.last_port,Vector2(floor_pos.x+game.chart_origin.x,floor_pos.z+game.chart_origin.z))
+	if harbor and harbor.on_pier(pier) and absf(floor_pos.y-1.44)<.49:
+		leave_gangway(true,pier)
+		return true
+	var local:Vector3=game.vessel.to_local(floor_pos)
+	var dest:=Vector2(local.x,local.z)
+	var from_deck:=Vector2(deck_end.x,dest.y)
+	var rig=game.vessel.cargo_rig if game.vessel.cargo_rig else (game.vessel.sloop if game.vessel.sloop else game.vessel.shallop)
+	var step_height:=.70 if game.vessel.shallop else .43
+	if absf(local.y-game.stow.deck_top(dest.y,dest.x))>step_height or rig.deck_step(from_deck,dest-from_deck,game.vessel.loose).distance_to(dest)>.035:return false
+	if game.stow.blocks_walk(from_deck,dest,false) or game.galley.blocks_walk(from_deck,dest) or (hatch_open and on_opening(dest)):return false
+	leave_gangway(false,dest)
+	return true
 
 func step(direction: Vector2,dt: float):
 	var axis := Vector2.UP
@@ -213,6 +267,12 @@ func step(direction: Vector2,dt: float):
 	else:
 		length = upper_floor().distance_to(lower_floor())
 	var speed := 1.7 if route==STAIRS else 2.55
+	if route==GANGWAY:
+		var offset:=lane+direction.y*(cos(game.heading-bearing()) if game.ashore else 1.)*speed*dt
+		if absf(offset)>HALF_WALK and step_off_side(offset):return
+		lane=clampf(offset,-HALF_WALK,HALF_WALK)
+	else:
+		lane=clampf(lane+direction.x*speed*dt,-stair_lane(),stair_lane())
 	var travel := direction.dot(axis)*speed*dt/maxf(.5,length)
 	if is_zero_approx(travel):
 		return
@@ -228,13 +288,8 @@ func step(direction: Vector2,dt: float):
 			progress=clampf(next,.02,.98)
 			return
 	if route==GANGWAY:
-		var old_bearing: float = bearing() if game.ashore else game.heading
-		game.ashore=far
-		game.yaw=wrapf(game.yaw+old_bearing-(bearing() if far else game.heading),-PI,PI)
-		if far:
-			game.foot=pier_end+Vector2(0,lane*cos(game.heading-bearing()))
-		else:
-			game.deck=deck_end+Vector2(0,lane)
+		var at:=pier_end+Vector2(0,lane*cos(game.heading-bearing())) if far else deck_end+Vector2(0,lane)
+		leave_gangway(far,at)
 	else:
 		game.below=far
 		if far:
@@ -265,4 +320,5 @@ func restore(c: ConfigFile):
 	if route not in [STAIRS,GANGWAY] or (route==STAIRS and (not hatch_open or game.ashore)) or (route==GANGWAY and (not game.tied or game.below)) or game.helm:
 		route=FREE
 	progress = clampf(float(c.get_value("ship","walk_progress",0.)),0.,1.)
-	lane = clampf(float(c.get_value("ship","walk_lane",0.)),-HALF_WALK,HALF_WALK)
+	var width := stair_lane() if route==STAIRS else HALF_WALK
+	lane = clampf(float(c.get_value("ship","walk_lane",0.)),-width,width)

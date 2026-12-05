@@ -37,10 +37,9 @@ func run():
 	g=load("res://voyage.tscn").instantiate();root.add_child(g);g.new_game(1,0,0);g.muted=true
 	await physics_frame;await physics_frame
 	g.go_ashore();g.foot=g.atlas.service_at(1,"shop");tap(KEY_F)
-	for b in g.desk.list.get_children():
-		if b is Button and b.text.begins_with("Fishing pole"):b.pressed.emit();break
-	for b in g.desk.list.get_children():
-		if b is Button and b.text.begins_with("Bait"):b.pressed.emit();break
+	g.desk.quantities.pole.value=1
+	g.desk.quantities.bait.value=4
+	g.desk.check.pressed.emit()
 	check(g.econ.gear.pole and g.econ.gear.bait==4,"Provisions sells working pole and bait")
 	tap(KEY_ESCAPE);tap(KEY_B);check(not g.angling.equipped and g.econ.gear.bait==4,"shop interior blocks casting without losing bait")
 	g.foot=g.Harbor.PIER;g._process(.02);tap(KEY_I);g.inventory.choose("pole");g.inventory.perform("pole")
@@ -84,6 +83,23 @@ func run():
 		check(g.econ.rod.get("phase","")=="fight" and g.angling.panel.visible,"waiting naturally produces bite and both in-world HUD gauges")
 		g.write_save();g.read_save()
 		check(g.angling.equipped and g.econ.rod.get("phase","")=="fight","continue resumes hooked fish")
+		var fight:Dictionary=g.econ.rod
+		fight.tension=30.;fight.progress=25.;fight.age=5.;fight.pulse=.01
+		fight.power=1.48;fight.pattern="warning";fight.run_out=true
+		fight.species="Mahi-mahi";fight.force=0.;fight.goal_force=0.;fight.stamina=1.;fight.stroke=0.;fight.remainder=0.
+		var seeded:=RandomNumberGenerator.new();seeded.seed=24;fight.random_state=seeded.state
+		event(MOUSE_BUTTON_LEFT,true,true)
+		var advancing:=true
+		for n in 900:
+			var before:float=fight.progress
+			stepper(1./60.)
+			advancing=advancing and fight.progress>before
+			if fight.tension>=70.:break
+		event(MOUSE_BUTTON_LEFT,true,false)
+		g._process(.016)
+		print("Mouse test tension ",fight.tension," displayed ",g.angling.distance_label.text)
+		check(fight.tension>=70. and advancing and g.angling.distance_bar.value>25.,"held mouse advances the in-game retrieval gauge from 30 to 70 tension")
+		g.read_save()
 		var held:=false
 		for i in 3000:
 			if g.econ.rod.get("phase","")!="fight":break

@@ -14,6 +14,8 @@ import tempfile
 from urllib.request import Request, urlopen
 from zipfile import ZipFile
 
+import forge_pack
+
 ROOT = Path(__file__).resolve().parents[1]
 GAME = ROOT / "game"
 LAYOUT = json.loads((ROOT / "release/layout.json").read_text(encoding="utf-8"))
@@ -66,9 +68,14 @@ def prepare_music(cache, existing_pack):
         list(pool.map(acquire, songs.items()))
 
 
-def write_pack(target, cache):
+def write_pack(target, cache, weather_files):
     sources = LAYOUT["sources"]
     present = {p.relative_to(GAME).as_posix(): p for p in GAME.rglob("*") if p.is_file() and not any(part.startswith(".") for part in p.relative_to(GAME).parts) and p.suffix != ".uid"}
+    present.update(weather_files)
+    overrides = ROOT / "tools/forge_overrides"
+    for patch in overrides.rglob("*"):
+        if patch.is_file():
+            present["addons/atmosphere_forge/" + patch.relative_to(overrides).as_posix()] = patch
     changed = {name for name, p in present.items() if name not in sources or digest(p) != sources[name]}
     missing = sources.keys() - present.keys()
     if "project.godot" in missing:
@@ -121,7 +128,10 @@ def main():
     parser.add_argument("--out", type=Path, default=ROOT / "build/windows")
     parser.add_argument("--cache", type=Path, default=ROOT / ".cache/music")
     parser.add_argument("--music-from", type=Path, help="Read the recordings from an existing 0.4.28 pack.")
+    parser.add_argument("--forge-from", type=Path, help="Use a local copy of the pinned Atmosphere Forge 1.3.0 ZIP.")
+    parser.add_argument("--godot", default="godot", help="Godot 4.7.2 stable executable for texture imports.")
     args = parser.parse_args()
+    weather_files = forge_pack.prepare(ROOT, args.forge_from, args.godot)
     out = args.out.resolve()
     if out == ROOT or out in ROOT.parents or out.is_relative_to(GAME) or out.is_relative_to(ROOT / "runtime"):
         parser.error("Choose a separate output directory.")
@@ -131,12 +141,16 @@ def main():
         stage = Path(staging)
         pack = stage / "PortRoyalAtlantic.pck"
         with pack.open("wb") as stream:
-            changes = write_pack(stream, args.cache)
+            changes = write_pack(stream, args.cache, weather_files)
         if not changes and digest(pack) != LAYOUT["gamepack_sha256"]:
             raise ValueError("Baseline game pack checksum mismatch; check Git status for edited runtime assets.")
         with ZipFile(ROOT / "runtime/windows/godot-template.zip") as template:
             (stage / "PortRoyalAtlantic.exe").write_bytes(template.read("PortRoyalAtlantic.exe"))
         shutil.copytree(ROOT / "windows", stage, dirs_exist_ok=True)
+        notices = stage / "Licenses" / "Atmosphere-Forge"
+        notices.mkdir(parents=True, exist_ok=True)
+        for name in ["CREDITS.md", "Godot-Licenses.txt"]:
+            shutil.copyfile(weather_files["addons/atmosphere_forge/" + name], notices / name)
         for path in stage.rglob("*"):
             if path.is_file():
                 dest = out / path.relative_to(stage)

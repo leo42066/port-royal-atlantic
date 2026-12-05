@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled;
+global uniform vec3 chart_origin;
 #include "res://shaders/rain_surface.gdshaderinc"
 
 uniform sampler2D color_map : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -18,7 +19,7 @@ varying vec3 geometric_up;
 
 void vertex() {
 	harbor_local = VERTEX.xz;
-	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz+chart_origin.xyz;
 	geometric_up = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 }
 
@@ -57,6 +58,6 @@ void fragment() {
 	// standing water, and ripples still come from the game's weather fields.
 	float retention = water_retention * clamp(1.0 + (0.5 - surface.b) * 1.15, 0.55, 1.45);
 	float pool = wet_ground(world_position, normalize(geometric_up), retention,
-		CAMERA_POSITION_WORLD, mat3(VIEW_MATRIX), ALBEDO, ROUGHNESS, SPECULAR, NORMAL);
+		(CAMERA_POSITION_WORLD+chart_origin), mat3(VIEW_MATRIX), ALBEDO, ROUGHNESS, SPECULAR, NORMAL);
 	AO = mix(AO, 1.0, pool);
 }

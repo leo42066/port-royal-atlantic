@@ -1,10 +1,28 @@
 # Port Royal Atlantic
 
-Version `0.4.31` adds a walkable gangplank at working berths and walkable steps under the open cargo hatch. Version `0.4.30` makes the sea and bow wash easier to hear underway and brings up the water alongside the quay. The Audio settings preview follows the same levels. The tag `v0.4.29` identifies the Passage Fort sailing and ship timber playtest. The tag `v0.4.28` identifies the Windows x64 playtest baseline. Its 21 installation files can be checked against `release/windows-0.4.28.sha256`.
+Version `0.4.42` adds live chart routing, the rope hook and timed charcoal, with changes to traffic, coastlines, whales and ship fittings. [Read the playtest record](windows/Review/Voyage-0.4.42.md).
+
+Version `0.4.41` restores the v0.4.28 fishing fight and adds visible, audible water barrel spills, a two-pane chest and new charcoal art. [Read the tests and limitations](windows/Review/Stores-0.4.41.md). Keep the original fishing behavior in future changes.
+
+**Picking this project up in a new chat?** Read the [development handoff and recovery guide](HANDOFF.md) for the working branch, the tested game tag, and instructions for rebuilding offline.
+
+Version `0.4.40` addresses the December voyage report, including hold jitter, storm transitions, sea patterns, traffic hulls and masonry under porches. [Read the measurements and open issues](windows/Review/Critical-0.4.40.md). The full Windows build includes Measure-Trip.cmd for checking frame times on the RX 580.
+
+Version `0.4.39` widens the trading ketch, restores the original fishing controls, and adds free storage chests, spillable drinking-water barrels, charcoal and a quantity-based provisions counter. The [Voyage #2 review](windows/Review/Voyage-2-0.4.39.md) lists controls, measured results and remaining playtest questions.
+
+Version `0.4.38` raises the trading ketch’s mizzen and the foot of its forward course for a clearer view from the tiller. Existing careers pick up the rig change on Continue.
+
+Version `0.4.37` lights both sides of each working berth and the walk along its pier. Shore and player-ship lanterns use the approved 4× light output. The open cargo steps on the ketch and sloop now connect the deck to the hold.
+
+Version `0.4.36` adds mountable candle lanterns at Provisions along with distant stern lights on merchant traffic and a phase-aware lunar reflection on the sea. Walk aboard with empty hands, choose a lantern in Inventory and aim at ship timber. Left click hangs it, right click cancels, and F takes it down again.
+
+Version `0.4.35` integrates Atmosphere Forge 1.3.0 into the game’s voyage clock, sail forces, sky, sea and wet surfaces. F12 saves a weather record alongside each in-voyage screenshot.
+
+Version `0.4.34` corrects the rear window texture inside provisions shops. Version `0.4.33` restores lateral movement across the gangplank, clears the planted edges of the port streets and replaces the display pottery in every provisions shop. Version `0.4.32` adds hand-plotted routes and remaining distance, wind-driven sea states, draft-aware NPC shipping, grouped fish and adjustable fishing-line grip. It corrects waterfront buildings and rain previews. Version `0.4.31` adds a walkable gangplank at working berths and walkable steps under the open cargo hatch. Version `0.4.30` makes the sea and bow wash easier to hear underway and brings up the water alongside the quay. The Audio settings preview follows the same levels. The tag `v0.4.29` identifies the Passage Fort sailing and ship timber playtest. The tag `v0.4.28` identifies the Windows x64 playtest baseline. Its 21 installation files can be checked against `release/windows-0.4.28.sha256`.
 
 ## Build and play on Windows
 
-Install Python 3.11 or newer. From the repository root run:
+Install Python 3.11 or newer and Godot 4.7.2 stable. Put the Godot editor on PATH as `godot`, or pass `--godot PATH`. The build restores the pinned weather ZIP from the v0.4.35 release. For an offline build, pass `--forge-from PATH` and use the populated soundtrack cache. From the repository root run:
 
 ```powershell
 py -3 tools/build.py

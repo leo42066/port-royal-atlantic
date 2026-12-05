@@ -40,14 +40,14 @@ func clear_events():
 	for b in bells:
 		b.player.stop();b.hit=-INF
 
-func tick(t:float,enabled:bool,gain:float,bus:StringName,solar:float):
-	var city_time:=t+50976.
+func tick(t:float,enabled:bool,gain:float,bus:StringName,solar:float,civil_offset:=50976.):
+	var city_time:=t+civil_offset
 	var hour:=floori(city_time/3600.)
 	var second:=fposmod(city_time,3600.)
 	if has_node("SignalLanterns"):get_node("SignalLanterns").illumination(solar,t)
 	if not enabled or last_time>t or t-last_time>3.:
 		clear_events()
-	elif floori((last_time+50976.)/3600.)!=hour and second<3.0:
+	elif floori((last_time+civil_offset)/3600.)!=hour and second<3.0:
 		order.clear()
 		# Day zero is Monday in the voyage calendar.
 		pealing=posmod(floori(city_time/86400.),7)==6 and posmod(hour,24)==10

@@ -7,26 +7,22 @@ var coast:=preload("res://terrain/atlantic_coast.gd").new()
 var passage:=preload("res://art/passage/landscape.gd").new()
 var last_tile:=Vector2i(-9999,-9999)
 var lightning:=preload("res://storm_lightning.gd").new()
+var wind_sea=preload("res://wind_sea.gd").new()
 var wind_bearing:=deg_to_rad(80.)
 var wind_speed_mps:=6.3
-var bank_direction:=Vector2.RIGHT
 var bank_strength:=0.
-var smoothed_bank:=Vector2.RIGHT
-var smoothed_strength:=0.
 var shelter_at:=Vector2.ZERO
 var grass:=preload("res://art/field/herbs.gd").new()
-var cloud_layer:=preload("res://weather/cloud_layer.gd").new()
+var atmosphere:=AtmosphereForge.new()
 var scrub_mesh:Mesh
 var outcrop_mesh:Mesh
 var foliage:Mesh
 var water:MeshInstance3D
 var water_mat:ShaderMaterial
-var sky_mat:ShaderMaterial
 var canopy_leaves:=preload("res://addons/cosmo_tree_gen/materials/leaves_01.tres")
-var last_sky_weather:float=-1.0
 var sun:DirectionalLight3D
 var environment:Environment
-var surface_weather=preload("res://weather/surface_weather.gd").new()
+var surface_weather
 var rain:=preload("res://weather/rain_field.gd").new()
 var sound:=preload("res://weather/coastal_audio.gd").new()
 var ambience:Array[AudioStreamPlayer]=[]
@@ -37,13 +33,8 @@ var solid_buildings:Array[Rect2]=[]
 
 func wave(p:Vector2, t:float, storm:float)->float:
 	var calm := .22+.78*smoothstep(22,150,p.distance_to(shelter_at))
-	var carrier=p.dot(Vector2(.043,.029))+t*.72
-	var bend=.77*sin(p.dot(Vector2(.010,-.013))+t*.115)+.34*sin(p.dot(Vector2(-.018,.012))-t*.092)
-	var swell=sin(carrier+bend)
-	var cross=sin(p.dot(Vector2(-.059,.088))+t*.97+.41*sin(carrier*.53))
-	var steep=swell+.16*(2.*swell*swell-1.)
 	var depth_factor:=smoothstep(-.12,3.5,-float(atlas.mapped_height(p)))
-	return calm*depth_factor*((.21+.85*storm)*steep+(.12+.42*storm)*cross+(.075+.18*storm)*sin(p.dot(Vector2(.126,-.078))+t*1.18+bend*.8)+(.036+.10*storm)*sin(p.dot(Vector2(.166,.13))+t*1.49+.7*cross))
+	return calm*depth_factor*wind_sea.displacement(p,t)
 
 func ready_world():
 	surface_weather.initialize(atlas)
@@ -52,11 +43,6 @@ func ready_world():
 	environment.background_mode=Environment.BG_SKY
 	environment.sky=Sky.new()
 	environment.sky.radiance_size=Sky.RADIANCE_SIZE_256
-	sky_mat=ShaderMaterial.new()
-	sky_mat.shader=preload("res://shaders/sky.gdshader")
-	sky_mat.set_shader_parameter("fair",preload("res://assets/clear.hdr"))
-	sky_mat.set_shader_parameter("storm",preload("res://assets/storm.hdr"))
-	environment.sky.sky_material=sky_mat
 	environment.ambient_light_source=Environment.AMBIENT_SOURCE_SKY
 	environment.ambient_light_sky_contribution=.55
 	environment.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
@@ -91,8 +77,6 @@ func ready_world():
 	water_mat.set_shader_parameter("flow_map",preload("res://art/ocean/Water_UV.png"))
 	water_mat.set_shader_parameter("foam_map",preload("res://art/ocean/Foam.png"))
 	water_mat.set_shader_parameter("caustics",preload("res://art/ocean/Caustic.png"))
-	water_mat.set_shader_parameter("fair_light",preload("res://assets/clear.hdr"))
-	water_mat.set_shader_parameter("storm_light",preload("res://assets/storm.hdr"))
 	water.material_override=water_mat
 	water.extra_cull_margin=8
 	add_child(water)
@@ -105,14 +89,53 @@ func ready_world():
 	add_child(lightning)
 	add_child(grass)
 	add_child(passage);add_child(stands);stands.rocks=outcrop_mesh
-	add_child(cloud_layer)
-	cloud_layer.attach(world,sun,lightning.light)
-	sky_mat.set_shader_parameter("volume_sky",cloud_layer.effect!=null)
+	atmosphere.host_space=world
+	atmosphere.host_sun=sun
+	atmosphere.audio_enabled=false
+	atmosphere.voyage=surface_weather.world
+	add_child(atmosphere)
+	atmosphere.set_process(false)
+	environment=atmosphere.env
 	sound.attach(self)
 	add_child(life);life.setup(atlas,sound.weather_bus)
 	ambience=sound.voices
 	lightning.weather_bus=sound.weather_bus
 	add_child(rain)
+
+func reset_presentation():
+	atmosphere.reset_cell()
+	lightning.reset()
+	atmosphere.flash_event.clear()
+	atmosphere.flash_id=""
+	atmosphere.grid_clock=-100000.
+	atmosphere.lightning.bolt.hide()
+
+func observe(eye:Vector3,live:bool,sheltered:bool,muted:bool,dt:float):
+	var chart_eye:=Vector2(eye.x,eye.z)
+	var physical:Vector2=surface_weather.chart.chart_metres(chart_eye)
+	atmosphere.set_observer(physical,eye+global_position)
+	surface_weather.update_ground(chart_eye)
+	var local:Dictionary=surface_weather.sampled(chart_eye)
+	var frozen:bool=local.precipitation_type in ["Sleet","Snow"]
+	atmosphere.precipitation.visible=frozen and not sheltered
+	rain.visible=not frozen and not sheltered
+	if live and surface_weather.world.seconds-surface_weather.ear.cursor>=.25:
+		var events:Dictionary=surface_weather.ear.poll(surface_weather.world,physical,eye.y)
+		for strike in events.strikes:
+			if surface_weather.world.seconds-strike.time<.85:atmosphere.present_strike(strike)
+		if not muted:
+			for sound_event in events.thunder:
+				lightning.play_thunder(atmosphere.host_geometry(sound_event.source),sound_event.distance_m,sound_event.seed)
+	var recent:Dictionary=surface_weather.ear.last_flash
+	if not recent.is_empty() and recent.id!=atmosphere.flash_id and surface_weather.world.seconds-float(recent.time)<.85:
+		atmosphere.present_strike(recent)
+	atmosphere._update_frame(dt)
+	# Keep the silhouette of nearby timber readable on a moonless watch.
+	# Forge supplies a fresh sky irradiance each frame, including lunar and cloud changes.
+	var dark := 1.-smoothstep(-.24,-.05,float(atmosphere.celestial.sun.y))
+	environment.ambient_light_sky_contribution=1.-.64*dark
+	environment.ambient_light_color=Color("#667a91")
+	environment.ambient_light_energy=lerpf(environment.ambient_light_energy,maxf(.39,environment.ambient_light_energy),dark)
 
 func water_grid()->ArrayMesh:
 	var vertices:=PackedVector3Array()
@@ -168,59 +191,59 @@ func stream_at(p:Vector2):
 
 func update_world(t:float,w:float,boat:Vector3,hd:float,speed:float,eye:Vector3,quiet:bool,sailing:=true,inland:=0.,inside:=false,delta:=-1.):
 	water.position=Vector3(roundf(eye.x/2)*2,0,roundf(eye.z/2)*2)
+	water_mat.set_shader_parameter("wind_chop",wind_sea.chop)
+	water_mat.set_shader_parameter("wind_swell",wind_sea.swell)
 	water_mat.set_shader_parameter("clock",t);water_mat.set_shader_parameter("weather",w)
 	water_mat.set_shader_parameter("vessel",Vector2(boat.x,boat.z));water_mat.set_shader_parameter("aft",Vector2(-sin(hd),cos(hd)));water_mat.set_shader_parameter("way",speed)
-	if absf(last_sky_weather-w)>.025:
-		sky_mat.set_shader_parameter("weather",w);last_sky_weather=w
-	sun.light_energy=lerpf(1.72,.38,w);environment.ambient_light_energy=lerpf(.67,.48,w);sun.light_color=Color("#ffebc7").lerp(Color("#abb8c6"),w);environment.ambient_light_color=Color("#d1dce3").lerp(Color("#99aec3"),w)
-	environment.fog_density=lerpf(.000065,.0014,w);environment.fog_light_color=Color("#a9c2c9").lerp(Color("#747f83"),w)
 	var upwind:=Vector3(sin(wind_bearing),0.,-cos(wind_bearing))
 	var local_fall:float=surface_weather.sample(Vector2(eye.x,eye.z)).x
-	var solar:=sin((fposmod(t,86400.)/86400.+.34)*TAU)
-	var nearest_wick:Node3D
-	var near_lamp_dist:=1600.
+	var solar:float=atmosphere.celestial.sun.y
+	var nearest_harbor: Node3D
+	var nearest_berth := {}
+	var nearest_distance := 1600.
 	RenderingServer.global_shader_parameter_set("harbor_dusk",1.-smoothstep(-.095,.085,solar))
 	for h in harbors.values():
 		h.lamps.illumination(solar,t)
-		var wick:OmniLight3D=h.lamps.wharf_wick
-		var ds:=wick.global_position.distance_squared_to(eye)
-		if ds<near_lamp_dist:
-			near_lamp_dist=ds;nearest_wick=h
-		if h.position.distance_to(eye)<(700. if h.id==0 else 210.):h.animate(t,eye)
-	if nearest_wick:
-		var h=nearest_wick
-		var flame:OmniLight3D=h.lamps.wharf_wick
-		var corner:Vector3=h.to_global(Vector3(-2.25,1.4425,-12.2))
-		water_mat.set_shader_parameter("wick_world",flame.global_position)
-		water_mat.set_shader_parameter("pier_outer_corner",Vector2(corner.x,corner.z))
-		water_mat.set_shader_parameter("pier_outward",Vector2(h.global_basis.x.x,h.global_basis.x.z))
-		water_mat.set_shader_parameter("pier_end",-Vector2(h.global_basis.z.x,h.global_basis.z.z))
-		water_mat.set_shader_parameter("wick_energy",flame.light_energy)
-	else:
-		water_mat.set_shader_parameter("wick_energy",0.)
+		for berth in h.lamps.berths:
+			for wick: OmniLight3D in berth.lights:
+				var ds := wick.global_position.distance_squared_to(eye+global_position)
+				if ds < nearest_distance:
+					nearest_distance=ds
+					nearest_berth=berth
+					nearest_harbor=h
+		if h.position.distance_to(eye)<(700. if h.id==0 else 210.):h.animate(t,eye+global_position)
+	if nearest_harbor:
+		var wicks := PackedVector4Array()
+		var corners := PackedVector2Array()
+		for i in 2:
+			var lamp: OmniLight3D = nearest_berth.lights[i]
+			var pos := lamp.global_position-global_position
+			wicks.append(Vector4(pos.x,pos.y,pos.z,lamp.light_energy))
+			var corner := nearest_harbor.to_global(nearest_berth.corners[i])-global_position
+			corners.append(Vector2(corner.x,corner.z))
+		water_mat.set_shader_parameter("berth_wicks",wicks)
+		water_mat.set_shader_parameter("pier_corners",corners)
+		water_mat.set_shader_parameter("pier_outward",Vector2(nearest_harbor.global_basis.x.x,nearest_harbor.global_basis.x.z))
+		water_mat.set_shader_parameter("pier_end",-Vector2(nearest_harbor.global_basis.z.x,nearest_harbor.global_basis.z.z))
+	water_mat.set_shader_parameter("berth_lit",nearest_harbor!=null and solar<.085)
 	life.update(self,t,delta,eye,hd,sailing,inside,local_fall,solar,quiet)
 	var p=Vector2(boat.x,boat.z)
 	water_mat.set_shader_parameter("berth",shelter_at)
-	smoothed_bank=Vector2.RIGHT.rotated(lerp_angle(smoothed_bank.angle(),bank_direction.angle(),clampf(get_process_delta_time()*.28,0,1)))
-	smoothed_strength=move_toward(smoothed_strength,bank_strength,get_process_delta_time()*.23)
-	var direction=smoothed_bank
-	sky_mat.set_shader_parameter("front_dir",direction);sky_mat.set_shader_parameter("bank_strength",smoothed_strength)
-	var flash:=lightning.intensity
-	var aim:=lightning.source-eye
-	sky_mat.set_shader_parameter("flash_direction",aim.normalized() if aim.length_squared()>.01 else Vector3.UP)
-	water_mat.set_shader_parameter("flash_source",lightning.source)
+	var flash:=atmosphere.lightning.radiance
+	water_mat.set_shader_parameter("flash_source",atmosphere.lightning.strike_point-global_position)
 	water_mat.set_shader_parameter("flash_power",flash)
 	var light:=lerpf(.042,1.,smoothstep(-.14,.22,solar))
-	sun.rotation_degrees=Vector3(-solar*57.,-43.+fposmod(t,86400.)/240.,0)
-	sun.light_energy*=smoothstep(-.025,.14,solar)
-	sun.light_color=sun.light_color.lerp(Color("#f5af77"),(1.-smoothstep(.0,.28,solar))*(1.-w*.75))
-	environment.fog_light_color=environment.fog_light_color.lerp(Color("#192b40"),1.-light)
 	rain.sample_at(eye,t,local_fall,-upwind*wind_speed_mps,light)
 	water_mat.set_shader_parameter("daylight",light)
 	water_mat.set_shader_parameter("sun_height",solar)
 	water_mat.set_shader_parameter("sun_dir",sun.global_transform.basis.z)
+	# Use the same timed celestial sample and lunar light that illuminate the vessel.
+	var moon_direction:Vector3=atmosphere.celestial.moon
+	var cloud:float=atmosphere.local_weather.cloud_cover
+	var transmission:float=(1.-smoothstep(.32,.99,cloud))*(1.-clampf(local_fall,0.,1.))
+	var moon_energy:float=atmosphere.moon.light_energy*transmission*smoothstep(0.,.035,moon_direction.y)
+	water_mat.set_shader_parameter("moon_light",Vector4(moon_direction.x,moon_direction.y,moon_direction.z,moon_energy))
 	water_mat.set_shader_parameter("airflow",Vector2(-upwind.x,-upwind.z))
-	cloud_layer.update_layer(w,light,-upwind,wind_speed_mps)
 	var breeze=get_node_or_null("/root/SimpleGrass")
 	if breeze:
 		breeze.wind_direction=-upwind;breeze.wind_strength=clampf(wind_speed_mps*.026,.015,.65)
@@ -228,8 +251,6 @@ func update_world(t:float,w:float,boat:Vector3,hd:float,speed:float,eye:Vector3,
 	canopy_leaves.set_shader_parameter("wind_direction",-upwind)
 	canopy_leaves.set_shader_parameter("wind_strength",clampf(wind_speed_mps*.012,.015,.29))
 	canopy_leaves.set_shader_parameter("wind_speed",clampf(wind_speed_mps*.20,.32,3.65))
-	environment.ambient_light_energy=environment.ambient_light_energy*maxf(.29,light)+flash*.23
-	sky_mat.set_shader_parameter("daylight",light);sky_mat.set_shader_parameter("lightning",flash)
 	sound.mix_audio(get_process_delta_time() if delta<0. else delta,sailing,inland,inside,speed,wind_speed_mps,local_fall,quiet)
 
 func _exit_tree():

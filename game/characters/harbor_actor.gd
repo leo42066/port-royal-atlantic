@@ -11,6 +11,7 @@ var rest := {}
 var height_ratio := 1.0
 var home := Vector3.ZERO
 var station_yaw := 0.0
+var dwell:=1.38
 var travel_span := 7.0
 var walking_speed := 1.05
 var next_pose := -1.0
@@ -115,7 +116,7 @@ func palm(side:String,direction:Vector3,across:Vector3):
 
 func route_motion(t:float):
 	var leg_time=travel_span/walking_speed
-	var turn_time=1.38
+	var turn_time=dwell
 	var cycle=fposmod(t+seed_phase*2.3,2*(leg_time+turn_time))
 	var reverse=cycle>=leg_time+turn_time;var seg=fmod(cycle,leg_time+turn_time)
 	var u=clampf(seg/leg_time,0,1);var ramp=.075
@@ -151,7 +152,7 @@ func update_actor(t:float,viewer:Vector3,force:=false):
 	last_sample=t;next_pose=t+(.0 if distance<11 else .045 if distance<28 else .13)
 	if duty in ["walk","carry"]:
 		var offset=to_local(viewer)
-		if not force and distance<1.15 and offset.z>0 and absf(offset.x)<.47:
+		if not force and distance<2.1 and offset.z>0 and absf(offset.x)<.85:
 			clock_offset+=dt
 		route_motion(t-clock_offset)
 	var eye=to_local(viewer);var near_visitor=eye.z>-.30 and distance<(3.0 if visitor_present else 2.5)

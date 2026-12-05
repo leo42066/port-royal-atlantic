@@ -83,6 +83,19 @@ func request_capture() -> void:
 		notification.hide()
 		tools_row.hide()
 		await RenderingServer.frame_post_draw
+		var game=get_parent()
+		if game.active:
+			var captured:=false
+			for candidate in folders():
+				var result:=ForgeVoyageCapture.save_frame(game.ocean.atmosphere,game.eye,candidate,
+					{"chart_origin_xyz":[game.chart_origin.x,0.,game.chart_origin.z],"destination":game.atlas.ports[game.dest].name,"heading_deg":fposmod(rad_to_deg(game.heading),360.),"speed_kn":game.speed*1.943844})
+				if result.has("png"):
+					folder=candidate
+					announce("Screenshot saved   •   "+result.png)
+					captured=true
+					break
+			if not captured:announce("Could not save the voyage screenshot and weather record.")
+			continue
 		var shot := get_viewport().get_texture().get_image()
 		if shot == null or shot.is_empty():
 			announce("Could not read the game window.")

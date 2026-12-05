@@ -25,6 +25,22 @@ var held_key := ""
 var extents := {}
 var paused_space:=false
 var hand_layer:=0
+var hand_distance:=1.26
+var poses:={}
+var quiet_time:={}
+# Resting friction for a loaded stack. New handling or a hard heel breaks
+# the contact lock for the compartment, including everything on top.
+func disturb(place:String):
+	for key in bodies:
+		if visuals[key].get_meta("place","")!=place:continue
+		var body:RigidBody3D=bodies[key]
+		if body.freeze:body.freeze=false
+		body.sleeping=false
+		quiet_time[key]=0.
+
+var acceleration_field:Area3D
+var wake_tilt:=Vector2.ZERO
+const Supplies=preload("res://provisions.gd")
 
 func setup(owner_game):
 	game=owner_game
@@ -39,6 +55,8 @@ func reset_ship():
 		if is_instance_valid(n): n.free()
 	visuals.clear()
 	bodies.clear()
+	poses.clear()
+	quiet_time.clear()
 	if is_instance_valid(space): space.free()
 	space=Node3D.new()
 	pocket.add_child(space)
@@ -47,6 +65,15 @@ func reset_ship():
 	marked_port=-1
 	legacy_mass_kg=0.
 	create_floors()
+	acceleration_field=Area3D.new()
+	acceleration_field.gravity_space_override=Area3D.SPACE_OVERRIDE_REPLACE
+	var volume:=CollisionShape3D.new()
+	var hull_space:=BoxShape3D.new()
+	hull_space.size=Vector3(120,200,160)
+	volume.shape=hull_space
+	acceleration_field.add_child(volume)
+	space.add_child(acceleration_field)
+	wake_tilt=Vector2.ZERO
 	mass_fraction=0.
 	list_angle=0.
 	trim_angle=0.
@@ -82,7 +109,8 @@ func half_width(z: float) -> float:
 		return maxf(.04,rig.merchant.beam(z)-.08)
 	for i in range(1,stations.size()):
 		if z<=stations[i]:
-			return maxf(.04,lerpf(widths[i-1],widths[i],clampf(inverse_lerp(stations[i-1],stations[i],z),0.,1.))-.07)
+			var beam:=lerpf(widths[i-1],widths[i],clampf(inverse_lerp(stations[i-1],stations[i],z),0.,1.))
+			return maxf(.04,(rig.ketch.Beam.outward(beam) if rig.ketch else beam)-.07)
 	return maxf(.04,float(widths.back())-.07)
 
 func surface_block(at: Vector3,size: Vector3,rotation:=Vector3.ZERO) -> void:
@@ -144,7 +172,7 @@ func create_floors():
 		space.add_child(mast)
 		mast.position=Vector3(site.x,deck_top(site.y,site.x)+1.8,site.y)
 	if game.vessel.sloop:
-		for bounds:Rect2 in [game.vessel.sloop.WINDLASS,game.vessel.sloop.BINNACLE]:
+		for bounds:Rect2 in [game.vessel.sloop.WINDLASS]:
 			var mid:=bounds.get_center()
 			surface_block(Vector3(mid.x,deck_top(mid.y,mid.x)+.21,mid.y),Vector3(bounds.size.x,.42,bounds.size.y))
 	if game.vessel.sloop:
@@ -153,16 +181,51 @@ func create_floors():
 	var depth:float=game.interior.length
 	var hold_center:=HOLD_OFFSET+Vector3.BACK*hold_center_z()
 	surface_block(hold_center-Vector3.UP*.12,Vector3(width,.24,depth))
+	if game.vessel.ketch:
+		# Open at the companionway. A three-high stack cannot go through the deckhead.
+		for side in [-1.,1.]:
+			surface_block(HOLD_OFFSET+Vector3(side*(width*.25+.36),2.16,hold_center_z()),Vector3(width*.5-.72,.14,depth))
+		surface_block(HOLD_OFFSET+Vector3(0,2.16,-2.74),Vector3(1.44,.14,3.26))
+		surface_block(HOLD_OFFSET+Vector3(0,2.16,3.34),Vector3(1.44,.14,4.49))
 	for side in [-1.,1.]:
-		surface_block(hold_center+Vector3(side*width*.48,1,0),Vector3(.12,2.1,depth))
+		if game.vessel.ketch:
+			var start_z:=hold_center_z()-depth*.5
+			for j in 12:
+				var a:=start_z+j*depth/12.
+				var b:=a+depth/12.
+				var x0:float=game.interior.working_half_width(a)
+				var x1:float=game.interior.working_half_width(b)
+				surface_block(HOLD_OFFSET+Vector3(side*(x0+x1)*.5,1.,(a+b)*.5),Vector3(.09,2.1,Vector2(x1-x0,b-a).length()+.015),Vector3(0,atan2(side*(x1-x0),b-a),0))
+			surface_block(HOLD_OFFSET+Vector3(side*1.06,1.,3.14),Vector3(1.23,2.0,.11))
+		else:
+			surface_block(hold_center+Vector3(side*width*.48,1,0),Vector3(.12,2.1,depth))
 		surface_block(hold_center+Vector3(0,1,side*depth*.48),Vector3(width,2.1,.12))
 
 func size_of(box: Dictionary) -> Vector3:
+	if box.kind=="Lantern":return Vector3(.18,.36,.18)
+	if box.kind=="Candle":return Vector3(.05,.12,.05)
+	if box.get("equipment","")=="chest":return Vector3(.82,.48,.50)
+	if box.get("equipment","")=="cask":return Vector3(.57,.79,.57)
 	var scale_factor:=clampf(pow(float(box.lb)/65.,.28),.75,1.24)
 	return (Vector3(.55,.73,.55) if box.kind=="Barrel" else Vector3(.63,.48,.53))*scale_factor
 
 func geometry(box: Dictionary) -> Node3D:
 	var root:=Node3D.new()
+	if box.kind=="Chest":return make_chest()
+	if box.kind=="Candle":
+		var wax:=CylinderMesh.new()
+		wax.top_radius=.024;wax.bottom_radius=.025;wax.height=.12
+		var mat:=StandardMaterial3D.new();mat.albedo_color=Color("#dbc79a")
+		var stick:=MeshInstance3D.new();stick.mesh=wax;stick.material_override=mat;root.add_child(stick)
+		var wick:=StandardMaterial3D.new();wick.albedo_color=Color("#37322c")
+		chest_board(root,Vector3(.004,.013,.004),Vector3.UP*.061,wick)
+		return root
+	if box.kind=="Lantern":
+		var fixture=preload("res://weather/lanterns.gd").new()
+		root.add_child(fixture)
+		fixture.candle_fixture(Vector3.DOWN*.025)
+		fixture.illumination(1.,0.)
+		return root
 	var art:Node3D=(CASK if box.kind=="Barrel" else CRATE).instantiate()
 	root.add_child(art)
 	if not extents.has(box.kind):
@@ -186,7 +249,34 @@ func geometry(box: Dictionary) -> Node3D:
 	root.add_child(holder)
 	holder.scale=dims/extent.size.max(Vector3.ONE*.01)
 	holder.position=-extent.get_center()*holder.scale
+	if box.get("equipment","")=="cask":
+		var pour=preload("res://cask_pour.gd").new()
+		pour.configure(game);root.add_child(pour)
 	return root
+
+func make_chest()->Node3D:
+	var chest:=Node3D.new()
+	var wood:=StandardMaterial3D.new()
+	wood.albedo_texture=preload("res://art/merchant/merchant_structure_quartered_oak.jpg")
+	wood.albedo_color=Color("#9e7956")
+	var iron:=StandardMaterial3D.new()
+	iron.albedo_color=Color("#39312d")
+	iron.metallic=.62
+	for pieces in [[Vector3(.81,.37,.49),Vector3(0,-.055,0),wood],[Vector3(.82,.10,.50),Vector3(0,.19,0),wood],[Vector3(.05,.12,.022),Vector3(0,.13,.247),iron]]:
+		chest_board(chest,pieces[0],pieces[1],pieces[2])
+	for x in [-.29,.29]:
+		chest_board(chest,Vector3(.04,.013,.50),Vector3(x,.235,0),iron)
+		for z in [-.246,.246]:chest_board(chest,Vector3(.04,.47,.011),Vector3(x,0,z),iron)
+	return chest
+
+func chest_board(host:Node3D,size:Vector3,at:Vector3,material:Material):
+	var mesh:=BoxMesh.new()
+	mesh.size=size
+	mesh.material=material
+	var part:=MeshInstance3D.new()
+	part.mesh=mesh
+	part.position=at
+	host.add_child(part)
 
 func layer_for(node: Node,layer: int):
 	if node is GeometryInstance3D: node.layers=layer
@@ -214,6 +304,7 @@ func land_old_freight(near_origin:bool) -> int:
 	for box in book.packages.values():
 		if box.where=="shore" and box.port==game.last_port: pier_index += 1
 	for box in book.packages.values():
+		if box.has("equipment"):continue
 		var lot:Dictionary=book.job(box.lot)
 		var home:bool = near_origin and lot.origin == game.last_port
 		if box.where in ["deck","hold"] and not box.has("at"):
@@ -270,14 +361,15 @@ func spawn_box(box: Dictionary):
 	var body:=RigidBody3D.new()
 	body.mass=float(box.lb)*.453592
 	body.continuous_cd=true
-	body.linear_damp=.18
-	body.angular_damp=.26
+	body.linear_damp=.36
+	body.angular_damp=.68
 	body.physics_material_override=PhysicsMaterial.new()
 	body.physics_material_override.friction=.68
 	var coll:=CollisionShape3D.new()
 	coll.shape=package_shape(box)
 	body.add_child(coll)
 	space.add_child(body)
+	disturb(loc)
 	bodies[box.uid]=body
 	body.position=box.at+(HOLD_OFFSET if below else Vector3.ZERO)
 	body.rotation=box.get("angles",Vector3.ZERO)
@@ -285,8 +377,12 @@ func spawn_box(box: Dictionary):
 	body.angular_velocity=box.get("spin",Vector3.ZERO)
 	art.position=box.at
 	art.rotation=body.rotation
+	poses[box.uid]=[art.transform,art.transform]
 
 func remove_visual(uid: String):
+	if bodies.has(uid):disturb(str(visuals[uid].get_meta("place","")))
+	quiet_time.erase(uid)
+	poses.erase(uid)
 	if bodies.has(uid):
 		bodies[uid].free()
 		bodies.erase(uid)
@@ -299,6 +395,15 @@ func sync():
 	for uid in visuals.keys():
 		if not boxes.has(uid) or boxes[uid].where!=visuals[uid].get_meta("place",""): remove_visual(uid)
 	for box in boxes.values():
+		if box.where=="pickup" and game.ashore and box.port==game.last_port and not game.econ.packages.values().any(func(b):return b.get("shop_display",false) and b.where=="shore" and b.port==box.port):
+			var merchant=game.ocean.harbors.get(box.port)
+			if merchant:
+				var site:Vector2=game.atlas.service_at(box.port,"shop")+Vector2(0,1.10)
+				var spot:Vector2=game.atlas.at(box.port,site)
+				box.where="shore"
+				box.shop_display=true
+				box.at=Vector3(spot.x,merchant.floor_at(site)+size_of(box).y*.5,spot.y)
+				box.angles=Vector3(0,-float(game.atlas.ports[box.port].angle),0)
 		if box.where=="shore" and not box.has("at"):
 			box.port=game.last_port
 			var q:Vector2=game.atlas.at(box.port,game.Harbor.PIER+Vector2((box.serial%4)*.55,0.))
@@ -320,12 +425,14 @@ func update_hand():
 		if held_key!="":
 			held_view=geometry(book.packages[held_key])
 			game.eye.add_child(held_view)
-			held_view.position=Vector3(.26,-.28,-1.16)
+			held_view.position=Vector3.FORWARD*hand_distance
 	if held_key!="" and is_instance_valid(held_view):
 		var host:Node3D=game.interior if game.below else game.vessel if not game.ashore else null
 		var yaw:float=book.cargo_turn+game.eye.global_rotation.y
-		var side:float=PI*.5 if book.packages[held_key].get("tipped",false) else 0.
-		var basis:=Basis.from_euler(Vector3(0,yaw-(host.global_rotation.y if host else 0.),side))
+		var cargo:Dictionary=book.packages[held_key]
+		var side:float=cargo.get("roll",PI*.5 if cargo.get("tipped",false) else 0.)
+		held_view.position=Vector3.FORWARD*hand_distance
+		var basis:=Basis.from_euler(Vector3(cargo.get("pitch",0.),yaw-(host.global_rotation.y if host else 0.),side))
 		held_view.global_basis=host.global_basis*basis if host else basis
 		if hand_layer!=(2 if game.below else 1):
 			hand_layer=2 if game.below else 1
@@ -333,6 +440,10 @@ func update_hand():
 
 func grab(box: Dictionary):
 	var orientation:float=visuals[box.uid].global_rotation.y if visuals.has(box.uid) else game.eye.global_rotation.y
+	if visuals.has(box.uid):
+		box["pitch"]=visuals[box.uid].rotation.x
+		box["roll"]=visuals[box.uid].rotation.z
+	box.erase("shop_display")
 	game.econ.move_piece(box,"hand")
 	game.econ.cargo_turn=wrapf(orientation-game.eye.global_rotation.y,-PI,PI)
 	sync()
@@ -341,7 +452,7 @@ func salvage_target() -> Dictionary:
 	if game.ashore or game.helm or game.below: return {}
 	var book=game.econ
 	var candidate:Dictionary=book.packages[book.carry_id] if book.carry_id!="" else pick_target()
-	if candidate.is_empty() or candidate.where not in ["deck","hand"]:return {}
+	if candidate.is_empty() or candidate.has("equipment") or candidate.where not in ["deck","hand"]:return {}
 	return candidate if book.job(candidate.lot).get("salvage",false) else {}
 
 func pick_target(distance:=3.0) -> Dictionary:
@@ -351,45 +462,62 @@ func pick_target(distance:=3.0) -> Dictionary:
 	for uid in visuals:
 		var item:Dictionary=boxes[uid]
 		if (item.where=="hold")!=game.below: continue
-		var offset:Vector3=visuals[uid].global_position-game.eye.global_position
-		var along:=offset.dot(direction)
-		if along<0. or along>best: continue
-		if (offset-direction*along).length() <= size_of(item).length()*.46:
+		var node:Node3D=visuals[uid]
+		var dims:=size_of(item)
+		var hit=AABB(-dims*.5,dims).intersects_ray(node.to_local(game.eye.global_position),node.global_basis.inverse()*direction)
+		if hit==null:continue
+		var along:float=(node.to_global(hit)-game.eye.global_position).dot(direction)
+		if along>=0. and along<=best:
 			best=along
 			found=item
 	return found
 
 func put_down(box: Dictionary) -> String:
-	var pos:Vector3=game.eye.to_global(Vector3(.26,-.28,-1.16))
+	update_hand()
+	var pos:Vector3=held_view.global_position
 	var dst:="deck"
-	var angle:float=game.econ.cargo_turn+game.eye.global_rotation.y
+	var basis:=held_view.global_basis.orthonormalized()
 	var dim:=size_of(box)
-	if box.get("tipped",false): dim=Vector3(dim.y,dim.x,dim.z)
+
 	var ship_pos:Vector3=game.vessel.to_local(pos)
 	var over_deck:bool=absf(ship_pos.z)<length*.44 and absf(ship_pos.x)<half_width(ship_pos.z)
-	var local:Vector2=game.atlas.local_at(game.last_port,Vector2(pos.x,pos.z))
+	var local:Vector2=game.atlas.local_at(game.last_port,Vector2(pos.x+game.chart_origin.x,pos.z+game.chart_origin.z))
 	var harbor=game.ocean.harbors.get(game.last_port)
 	if not game.below and game.tied and not over_deck and harbor and harbor.accessible(local):
 		dst="shore"
-		pos.y=harbor.floor_at(local)+dim.y*.5
+		pos+=game.chart_origin
+		var support:float=harbor.floor_at(local)
+		var release:=Transform3D(basis,pos)*AABB(-dim*.5,dim)
+		for uid in visuals:
+			var other:Dictionary=boxes[uid]
+			if other.where!="shore":continue
+			var other_dim:=size_of(other)
+			var bound: AABB=visuals[uid].transform*AABB(-other_dim*.5,other_dim)
+			if absf(pos.x-bound.get_center().x)>(release.size.x+bound.size.x)*.5 or absf(pos.z-bound.get_center().z)>(release.size.z+bound.size.z)*.5:continue
+			if release.position.y<bound.end.y-.025:return "Lift the package above the one on the dock."
+			support=maxf(support,bound.end.y)
+		pos.y=support+release.size.y*.5
 		box.port=game.last_port
-	elif game.ashore and not over_deck:
+	elif not game.below and not over_deck and (game.ashore or absf(ship_pos.x)>half_width(ship_pos.z)+dim.length()*.45 or absf(ship_pos.z)>length*.53):
 		dst="water"
+		pos+=game.chart_origin
 		box.port=game.last_port
 	elif game.below:
 		dst="hold"
 		pos=game.interior.to_local(pos)
-		if absf(pos.x)>game.interior.width*.48 or absf(pos.z-hold_center_z())>game.interior.length*.48 or pos.y+dim.y*.5>2.05:
+		basis=(game.interior.global_basis.inverse()*basis).orthonormalized()
+		var extent:Vector3=(Transform3D(basis,Vector3.ZERO)*AABB(-dim*.5,dim)).size*.5
+		var hull_limit:float=game.interior.working_half_width(pos.z) if game.vessel.ketch else game.interior.width*.48
+		if absf(pos.x)+extent.x>hull_limit or absf(pos.z-hold_center_z())+extent.z>game.interior.length*.48 or pos.y+extent.y>2.05:
 			return "The package needs clear space inside the hold."
-		pos.y=maxf(pos.y,.025+dim.y*.5)
-		angle-=game.interior.global_rotation.y
+		pos.y=maxf(pos.y,.025+extent.y)
 	else:
 		pos=game.vessel.to_local(pos)
 		pos.y=maxf(pos.y,deck_top(pos.z,pos.x)+dim.y*.5+.04)
-		angle-=game.vessel.global_rotation.y
+		basis=(game.vessel.global_basis.inverse()*basis).orthonormalized()
 	# Refuse an obstructed release. Gravity and the colliders determine where it settles.
 	if dst in ["deck","hold"]:
-		var pose := Transform3D(Basis.from_euler(Vector3(0,angle,PI*.5 if box.get("tipped",false) else 0.)),pos)
+		var pose := Transform3D(basis,pos)
 		var probe:=PhysicsShapeQueryParameters3D.new()
 		probe.shape=package_shape(box)
 		if dst=="hold": pose.origin+=HOLD_OFFSET
@@ -398,7 +526,7 @@ func put_down(box: Dictionary) -> String:
 		if not space.get_world_3d().direct_space_state.intersect_shape(probe,1).is_empty():
 			return "There is something in the way. Lift the package or move it aside."
 	box["at"]=pos
-	box["angles"]=Vector3(0,angle,PI*.5 if box.get("tipped",false) else 0.)
+	box["angles"]=basis.get_euler()
 	box["velocity"]=Vector3.ZERO
 	box["spin"]=Vector3.ZERO
 	game.econ.move_piece(box,dst)
@@ -411,7 +539,7 @@ func handle() -> String:
 	var warehouse:bool=game.ashore and game.foot.distance_to(game.atlas.service_at(game.last_port,"receiving"))<5.
 	if book.carry_id!="":
 		var carried:Dictionary=book.packages[book.carry_id]
-		if warehouse:
+		if warehouse and not carried.has("equipment"):
 			var result:String=book.deliver(carried,game.last_port)
 			sync()
 			return result
@@ -419,7 +547,12 @@ func handle() -> String:
 	var target:=pick_target()
 	if not target.is_empty():
 		grab(target)
-		return "%s · %d lb" % [book.job(target.lot).good.capitalize(),target.lb]
+		return "%s · %d lb" % [Supplies.supply_name(target) if target.has("equipment") else book.job(target.lot).good.capitalize(),target.lb]
+	if game.ashore and game.foot.distance_to(game.atlas.service_at(game.last_port,"shop"))<4.:
+		for item in book.packages.values():
+			if item.get("shop_display",false) and item.where=="shore" and item.port==game.last_port:
+				grab(item)
+				return "Collected "+Supplies.supply_name(item)+"."
 	if warehouse:
 		var harbor=game.ocean.harbors.get(game.last_port)
 		var obj=harbor.look_at_package(game.eye.global_position,-game.eye.global_basis.z) if harbor else null
@@ -440,6 +573,12 @@ func snapshot():
 		box["velocity"]=b.linear_velocity
 		box["spin"]=b.angular_velocity
 
+func spill_tick(view:Node3D,box:Dictionary,up_dot:float,dt:float):
+	if box.get("equipment","")!="cask":return
+	var rate:=Supplies.spill(box,up_dot,dt)
+	var jet=view.get_node_or_null("WaterPour")
+	if jet:jet.flow(rate,box.where)
+
 func step(dt: float):
 	var e=game.econ
 	var kg:=legacy_mass_kg
@@ -448,33 +587,52 @@ func step(dt: float):
 	var tilted:Vector3=game.vessel.global_basis.inverse()*Vector3.DOWN
 	var acceleration:Vector3=Vector3(-game.speed*game.turn,0.,clampf((game.speed-last_speed)/maxf(dt,.001),-2.,2.))
 	last_speed=game.speed
-	var gravity:Vector3=(tilted-Vector3.DOWN)*9.8+acceleration
+	var gravity:Vector3=tilted*9.8+acceleration
+	acceleration_field.gravity_direction=gravity.normalized()
+	acceleration_field.gravity=gravity.length()
+	var lean:=Vector2(tilted.x,tilted.z)
+	var wake:=lean.distance_to(wake_tilt)>.075 or acceleration.distance_to(previous_acceleration)>.32
+	if wake:wake_tilt=lean
 	for uid in bodies.keys():
 		var body:RigidBody3D=bodies[uid]
 		var box:Dictionary=boxes[uid]
 		var hold:bool=box.where=="hold"
 		var local:=body.position-(HOLD_OFFSET if hold else Vector3.ZERO)
 		if not hold and (local.y<deck_top(local.z,local.x)-.9 or absf(local.z)>length*.62):
-			var world:Vector3=game.vessel.to_global(local)
+			var world:Vector3=game.vessel.to_global(local)+game.chart_origin
 			box.at=world
 			box["angles"]=body.rotation
 			box["port"]=game.last_port if game.tied else -1
 			e.move_piece(box,"water")
-			game.ui.message("%s overboard!"%e.job(box.lot).good.capitalize())
+			game.ui.message("%s overboard!"%(Supplies.supply_name(box) if box.has("equipment") else e.job(box.lot).good.capitalize()))
 			remove_visual(uid)
 			spawn_box(box)
 			visuals[uid].set_meta("place","water")
 			continue
-		# Sleeping bodies need waking only when the deck inclination changes appreciably.
-		if not body.sleeping or Vector2(tilted.x,tilted.z).distance_to(last_tilt)>.025 or acceleration.distance_to(previous_acceleration)>.18:
-			body.apply_central_force(gravity*body.mass)
-		var art:Node3D=visuals[uid]
-		art.transform=Transform3D(body.basis,local)
+		# Ignore sub-millimetre solver corrections after a package settles.
+		# Free fall cannot satisfy this dwell test under gravity.
+		var hard:=Vector2(gravity.x,gravity.z).length()>absf(gravity.y)*.31
+		if hard and body.freeze:body.freeze=false
+		if not body.freeze:
+			if wake and body.sleeping:body.sleeping=false
+			var resting:=not hard and body.linear_velocity.length_squared()<.0025 and body.angular_velocity.length_squared()<.0144
+			quiet_time[uid]=float(quiet_time.get(uid,0.))+dt if resting else 0.
+			if quiet_time[uid]>.55:
+				body.linear_velocity=Vector3.ZERO;body.angular_velocity=Vector3.ZERO
+				body.freeze=true
+		var pair:Array=poses[uid]
+		pair[0]=pair[1]
+		pair[1]=Transform3D(body.basis,local)
+		if box.get("equipment","")=="cask":
+			spill_tick(visuals[uid],box,(game.vessel.global_basis*body.basis.y).y,dt)
+			if absf(body.mass-box.lb*.453592)>.05:body.mass=box.lb*.453592
 		kg+=body.mass
 		lateral+=body.mass*local.x
 		longitudinal+=body.mass*local.z
 	last_tilt=Vector2(tilted.x,tilted.z)
 	previous_acceleration=acceleration
+	if e.carry_id!="" and is_instance_valid(held_view):
+		spill_tick(held_view,e.packages[e.carry_id],held_view.global_basis.y.y,dt)
 	if e.carry_id!="" and not game.ashore:
 		var hand_mass:float=e.packages[e.carry_id].lb*.453592
 		kg+=hand_mass
@@ -486,7 +644,9 @@ func step(dt: float):
 	trim_angle=lerpf(trim_angle,clampf(longitudinal/(rated*length*.38)*.22,-.17,.17),1.-exp(-dt*1.5))
 	for uid in visuals.keys():
 		var box:Dictionary=boxes[uid]
+		if box.where=="shore" and box.get("equipment","")=="cask":spill_tick(visuals[uid],box,visuals[uid].basis.y.y,dt)
 		if box.where!="water": continue
+		if box.get("equipment","")=="cask":spill_tick(visuals[uid],box,0.,dt)
 		var world:Vector3=box.at
 		var at:=Vector2(world.x,world.z)
 		if at.distance_to(game.p)>SIGHT_RANGE or (game.tied and box.get("port",-1)!=game.last_port):
@@ -510,7 +670,56 @@ func blocks_walk(here: Vector2, next: Vector2, below: bool) -> bool:
 	for uid in bodies:
 		if boxes[uid].where!=where: continue
 		var p:Vector3=visuals[uid].position
-		var center:=Vector2(p.x,p.z)
-		var limit:=size_of(boxes[uid]).x*.45+.14
-		if next.distance_to(center)<limit and next.distance_squared_to(center)<here.distance_squared_to(center): return true
+		var size:=size_of(boxes[uid])
+		var local:=Transform3D(bodies[uid].basis,p)
+		var bounds:AABB=local*AABB(-size*.5,size)
+		var floor_y:=0. if below else deck_top(next.y,next.x)
+		if bounds.position.y>floor_y+1.68 or bounds.end.y<floor_y+.05:continue
+		var hull:=Rect2(Vector2(bounds.position.x,bounds.position.z),Vector2(bounds.size.x,bounds.size.z)).grow(.14)
+		if hull.has_point(next) and (not hull.has_point(here) or next.distance_squared_to(hull.get_center())<here.distance_squared_to(hull.get_center())):return true
 	return false
+
+
+func draw_cargo():
+	var fraction:=Engine.get_physics_interpolation_fraction()
+	for uid in poses:
+		var pair:Array=poses[uid]
+		visuals[uid].transform=pair[0].interpolate_with(pair[1],fraction)
+	if held_key!="":update_hand()
+
+func turn_held(dt:float,direction:float,pitch_axis:bool,roll_axis:bool):
+	var box:Dictionary=game.econ.packages[game.econ.carry_id]
+	if pitch_axis:box["pitch"]=wrapf(float(box.get("pitch",0.))+direction*dt*2.3,-PI,PI)
+	elif roll_axis:box["roll"]=wrapf(float(box.get("roll",0.))+direction*dt*2.3,-PI,PI)
+	else:game.econ.cargo_turn=wrapf(game.econ.cargo_turn+direction*dt*2.3,-PI,PI)
+
+
+func unpack_supply(id:String)->bool:
+	var e=game.econ
+	if e.carry_id!="" or game.helm or game.station!="" or game.passage.route!=game.passage.FREE or game.angling.equipped:return false
+	var kit:={"equipment":"","lot":-1,"where":"inventory","port":game.last_port}
+	if id=="candle" and e.gear.candles>0:
+		e.gear.candles-=1
+		kit.merge({"kind":"Candle","lb":.18})
+		kit.equipment="candle"
+	elif id.begins_with("lantern/"):
+		var index:=int(id.get_slice("/",1))
+		if index<0 or index>=e.gear.lamps.size() or e.gear.lamps[index].hull!=-1:return false
+		e.gear.lamps[index].hull=-3
+		kit.merge({"kind":"Lantern","lb":2.,"lamp":index})
+		kit.equipment="lantern"
+	else:return false
+	e.serial+=1
+	kit.uid="supply-"+str(e.serial)
+	kit.serial=e.serial
+	e.packages[kit.uid]=kit
+	grab(kit)
+	return true
+
+func pack_supply(kit:Dictionary):
+	if kit.equipment=="candle":game.econ.gear.candles+=1
+	elif kit.equipment=="lantern":game.econ.gear.lamps[kit.lamp].hull=-1
+	else:return
+	game.econ.packages.erase(kit.uid)
+	remove_visual(kit.uid)
+	sync()

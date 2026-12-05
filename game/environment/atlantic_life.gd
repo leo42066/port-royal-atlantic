@@ -3,6 +3,7 @@ extends Node3D
 const BIRDS={"gull":preload("res://environment/gull.glb"),"pigeon":preload("res://environment/pigeon.glb"),"crow":preload("res://environment/crow.glb")}
 const DOLPHIN=preload("res://environment/dolphin.glb")
 const WHALE=preload("res://environment/whale.glb")
+var whale_motion=preload("res://environment/whale_motion.gd").new()
 const STATION=preload("res://environment/boston-light.glb")
 const LIGHT_SITE=Vector2(11268.,-58752.)
 var beacon:Node3D
@@ -96,7 +97,7 @@ func cue(key:String,at:Vector3,gain:float,reach:float,local:=false):
 			sample_cache[key] = load("res://environment/sounds/"+key+".wav")
 	for v in voices:
 		if v.playing:continue
-		v.stream=sample_cache[key];v.global_position=at;v.unit_size=minf(10.,reach*.22);v.max_distance=reach;v.volume_linear=gain
+		v.stream=sample_cache[key];v.global_position=at+global_position;v.unit_size=minf(10.,reach*.22);v.max_distance=reach;v.volume_linear=gain
 		var channel:="Ship & gear"
 		if key.begins_with("gull") or key.begins_with("crow") or key.begins_with("pigeon"):channel="Birds"
 		elif key=="blow0":channel="Ocean & surf"
@@ -120,8 +121,8 @@ func roof_perch(h, building:String, fraction:float) -> Vector3:
 			if hit!=null and hit.y>surface.y:surface=hit
 		if surface.y<=below.y:continue
 		var basis:=Basis(Vector3.UP,-row[3]).scaled_local(Vector3(row[4],row[6],row[5]))
-		return h.to_global(basis*surface+Vector3(row[1],row[7],row[2]))
-	return h.to_global(Vector3(-4.75,1.4425,8.))
+		return h.transform * (basis*surface+Vector3(row[1],row[7],row[2]))
+	return h.transform * (Vector3(-4.75,1.4425,8.))
 
 const GULL_NEAR = preload("res://environment/gull-near.scn")
 const GULL_FAR = preload("res://environment/gull-far.scn")
@@ -139,7 +140,7 @@ func cache_gull_meshes():
 
 func update_gull_detail(b: Dictionary, observer: Vector3, zoom_factor: float):
 	if not observer.is_finite():return
-	var dist:float=b.node.global_position.distance_to(observer)*zoom_factor
+	var dist:float=(b.node.global_position-global_position).distance_to(observer)*zoom_factor
 	var current:int=b.get("lod",1)
 	var next:=current
 	if dist<(10. if current==0 else 8.):next=0
@@ -163,7 +164,7 @@ func select_birds(h):
 		add_child(n)
 		var perches:Array[Vector3]=[]
 		if kind=="gull":
-			perches=[h.to_global(Vector3(-5.08,1.4425,-10.+i*9.7)),h.to_global(Vector3(-float(h.plan.L)-4.1,1.437,25.-i*18.))]
+			perches=[h.transform * (Vector3(-5.08,1.4425,-10.+i*9.7)),h.transform * (Vector3(-float(h.plan.L)-4.1,1.437,25.-i*18.))]
 		else:
 			var roofs:=["shop","office","receiving","yard"]
 			perches=[roof_perch(h,roofs[i-3],-.19+i*.024),roof_perch(h,roofs[(i-1)%4],.21-i*.022)]
@@ -186,7 +187,7 @@ func animate_birds(h,t:float,day:float,wet:float,observer:=Vector3.INF):
 		b.clock=t
 		var sheltered:=day<-.11 or wet>.84
 		var was_resting:=fposmod(b.age,duration)<duration*rest
-		if was_resting and b.facing and b.settle>.8 and dt>0. and observer.distance_squared_to(n.global_position+Vector3.UP*.20)<7.84:
+		if was_resting and b.facing and b.settle>.8 and dt>0. and observer.distance_squared_to(n.global_position-global_position+Vector3.UP*.20)<7.84:
 			b.age=float(floori(b.age/duration))*duration+duration*rest+dt
 		elif not (sheltered and was_resting):b.age+=dt
 		var cycle:=floori(b.age/duration)
@@ -202,7 +203,7 @@ func animate_birds(h,t:float,day:float,wet:float,observer:=Vector3.INF):
 		var u:float=(k-ramp*.5)/(1.-ramp)
 		if k<ramp:u=k*k/(2.*ramp*(1.-ramp))
 		elif k>1.-ramp:u=1.-pow(1.-k,2.)/(2.*ramp*(1.-ramp))
-		n.global_position=a.bezier_interpolate(c,d,end,u)
+		n.global_position=a.bezier_interpolate(c,d,end,u)+global_position
 		var tangent:=a.bezier_derivative(c,d,end,u)
 		var yaw:=atan2(-tangent.x,-tangent.z)
 		if not b.facing:n.rotation.y=yaw
@@ -246,6 +247,7 @@ func begin_encounter(atlas,where:Vector2,forward:Vector2,whale:bool)->bool:
 	for i in count:
 		var animal:Node3D=(WHALE if whale else DOLPHIN).instantiate();add_child(animal)
 		animal.position=Vector3(anchor.x,-6.,anchor.y);marine.append(animal)
+		if whale:whale_motion.bind(animal,rng.randf()<.10)
 	return true
 
 func animate_sea(atlas,dt:float,where:Vector2,heading:float,sailing:bool,harbor_dist:float,weather:float,t:float,world):
@@ -274,9 +276,10 @@ func animate_sea(atlas,dt:float,where:Vector2,heading:float,sailing:bool,harbor_
 		n.position=Vector3(p.x,world.wave(p,t,weather)+y,p.y)
 		n.rotation=Vector3((.065 if whale else .22)*cos(phase)*gate,atan2(-course.x,-course.y),.035*sin(phase*.5))
 		var tail:=n.find_child("Flukes",true,false) as Node3D
-		if tail:tail.rotation.x=.026*sin(phase+.5)
+		if tail and not whale:tail.rotation.x=.026*sin(phase+.5)
 		if whale:
-			var breath:=u-4.8
+			whale_motion.update(n,u,atan2(-course.x,-course.y),world,t,weather)
+			var breath:=u-(19.1 if u>15. and not whale_motion.breach else 4.8)
 			spout.visible=breath>0. and breath<1.65
 			if spout.visible:
 				spout.global_position=n.to_global(Vector3(0,1.49,-2.42))+Vector3(sin(world.wind_bearing),0,-cos(world.wind_bearing))*(-.21*breath*breath)
@@ -301,8 +304,8 @@ func update(world,t:float,delta:float,eye:Vector3,heading:float,sailing:bool,ins
 	lantern.visible=dusk>.06;candle_light.visible=lantern.visible and dist_light<110.
 	range_glow.visible=dusk>.06 and dist_light>48.
 	range_glow.pixel_size=clampf(dist_light*.00067,.065,2.65)
-	var wick:Vector3=beacon.global_position+Vector3.UP*16.04
-	range_glow.global_position=wick+(eye-wick).normalized()*1.64
+	var wick:Vector3=beacon.position+Vector3.UP*16.04
+	range_glow.global_position=global_position+wick+(eye-wick).normalized()*1.64
 	range_glow.modulate.a=dusk*smoothstep(48.,95.,dist_light)*(1.-smoothstep(3200.,5550.,dist_light))*(1.-wet*.76)
 	quiet=muted
 	var dt:=clampf(t-last_t,0.,1.) if running else 0.
@@ -310,7 +313,9 @@ func update(world,t:float,delta:float,eye:Vector3,heading:float,sailing:bool,ins
 		for v in voices:
 			if v.playing:v.stop()
 	for harbor in world.harbors.values():
-		if harbor.bell_tower:harbor.bell_tower.tick(t,running and harbor.position.distance_to(eye)<1470.,0. if muted else bell_gain, &"Atlantic Church bells outside",solar)
+		if harbor.bell_tower:
+			var offset:float=50976.+5.*3600.+float(world.surface_weather.chart.anchors[harbor.id][4])*240.
+			harbor.bell_tower.tick(t,running and harbor.position.distance_to(eye)<1470.,0. if muted else bell_gain, &"Atlantic Church bells outside",solar,offset)
 	if t<last_t or t-last_t>4.:last_step=Vector3.INF;step_distance=0.
 	last_t=t
 	if not running:return
@@ -322,13 +327,13 @@ func update(world,t:float,delta:float,eye:Vector3,heading:float,sailing:bool,ins
 			var b=birds[rng.randi_range(0,birds.size()-1)]
 			if b.kind=="gull":
 				last_gull_clip=posmod(last_gull_clip+1+rng.randi_range(0,3),5)
-				cue("gull"+str(last_gull_clip),b.node.global_position,.43,100.)
-			else:cue(b.kind+str(rng.randi_range(0,1)),b.node.global_position,.30,75.)
+				cue("gull"+str(last_gull_clip),(b.node.global_position-global_position),.43,100.)
+			else:cue(b.kind+str(rng.randi_range(0,1)),(b.node.global_position-global_position),.30,75.)
 	if acoustic_t>=next_work:
 		next_work=acoustic_t+rng.randf_range(13.,30.)
 		if h and distance<230. and solar>.1:
 			var x:Vector2=h.service("yard")
-			cue("hammer"+str(rng.randi_range(0,1)),h.to_global(Vector3(x.x,2.6,x.y)),.40,78.)
+			cue("hammer"+str(rng.randi_range(0,1)),h.transform * (Vector3(x.x,2.6,x.y)),.40,78.)
 	if acoustic_t>=next_hull:
 		next_hull=acoustic_t+rng.randf_range(17.,42.)
 		if sailing:cue("hull"+str(rng.randi_range(0,1)),eye+Vector3(1,-1.,-.8),.115 if inside else .063,12.,inside)

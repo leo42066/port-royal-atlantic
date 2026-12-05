@@ -20,7 +20,8 @@ func build():
 	var hull:=HULL.instantiate()
 	add_child(hull)
 	add_child(sheet_pivot)
-	sheet_pivot.position.z=MAST_Z
+	sheet_pivot.position=Vector3(0,1.50,MAST_Z)
+	sheet_pivot.scale.y=.75
 	sprit=hull.find_child("DiagonalSprit",true,false)
 	sprit.reparent(sheet_pivot,false)
 	sprit.position=SPRIT_HEEL
@@ -30,6 +31,10 @@ func build():
 	for name_on_plan in ["SpritMain","Staysail"]:
 		var panel:MeshInstance3D=canvas.find_child(name_on_plan,true,false)
 		if name_on_plan=="SpritMain":panel.reparent(sheet_pivot,false)
+		else:
+			var peak:=Vector3(0,5.991,-1.086)
+			panel.scale=Vector3(1.,.75,.75)
+			panel.position+=peak*(Vector3.ONE-panel.scale)
 		panel.extra_cull_margin=5.
 		for surface in panel.mesh.get_surface_count():
 			var src=panel.mesh.surface_get_material(surface)
@@ -83,9 +88,12 @@ func animate(dt:float,trim:float,wind:float,hoist:float,t:float,helm:float):
 	lead(2,horse,clew)
 	lead(3,clew+Vector3(.016,.019,0),Vector3(.657,1.02,2.77))
 	var jib_clew=Vector3(jib_side,1.687,-1.410)
+	var jib_peak:=Vector3(0,5.991,-1.086)
+	jib_clew=jib_peak+(jib_clew-jib_peak)*Vector3(1.,.75,.75)
 	lead(4,jib_clew,Vector3(-1.141,.880,-.36))
 	lead(5,jib_clew,Vector3(1.141,.880,-.36))
 	var jib_head=Vector3(0,1.325,-3.867).lerp(Vector3(0,5.991,-1.086),lerpf(.024,1.,hoist))
+	jib_head=jib_peak+(jib_head-jib_peak)*Vector3(1.,.75,.75)
 	lead(6,jib_head,STAY_HEAD)
 	lead(7,STAY_HEAD+Vector3.LEFT*.022,Vector3(-1.139,.896,-.59))
 	helm_angle=lerp_angle(helm_angle,clampf(helm,-1.,1.)*.49,1.-exp(-dt*4.2))

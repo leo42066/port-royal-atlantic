@@ -1,0 +1,91 @@
+#version 450
+// @common
+layout(set=0,binding=5) uniform sampler2D clouds;
+layout(set=0,binding=6) uniform sampler2D guide_tex;
+layout(set=0,binding=7) uniform sampler2D shadow_map;
+layout(set=0,binding=8,rgba16f) uniform image2D scene;
+layout(set=0,binding=9) uniform sampler2D near_map;
+void main(){
+	ivec2 id=ivec2(gl_GlobalInvocationID.xy),sz=imageSize(scene);
+	if(any(greaterThanEqual(id,sz)))return;
+	vec2 uv=(vec2(id)+.5)/vec2(sz);
+	float depth=textureLod(depth_tex,uv,0.).r;
+	vec3 p=world_point(uv,max(1e-7,depth));
+	float z=depth<1e-7?10000.:min(s.quality.z,length(p-camera_km()));
+	vec2 size=vec2(textureSize(clouds,0)),loc=uv*size-.5,f=fract(loc);
+	vec4 layer=vec4(0.);float total=0.;
+	for(int j=0;j<2;j++)for(int i=0;i<2;i++){
+		ivec2 tap=clamp(ivec2(floor(loc))+ivec2(i,j),ivec2(0),ivec2(size)-1);
+		float d=texelFetch(guide_tex,tap,0).g;
+		float w=(i==0?1.-f.x:f.x)*(j==0?1.-f.y:f.y);
+		w*=exp(-abs(d-z)/max(.03,z*.08));
+		layer+=w*texelFetch(clouds,tap,0);total+=w;
+	}
+	layer=total>.0001?layer/total:vec4(0.,0.,0.,1.);
+	vec4 bg=imageLoad(scene,id);
+    if(depth>1e-7 && s.receiver.z<.5 && s.sun.y>.018){
+        float h=p.y+s.origin.z;
+        vec2 projected=p.xz-s.sun.xz*(h-s.shadow.w)/s.sun.y-s.shadow.xy;
+        vec2 inner=projected/s.receiver.x,outer=projected/s.shadow.z;
+        float close=1.-smoothstep(.37,.49,max(abs(inner.x),abs(inner.y)));
+        float edge=1.-smoothstep(.43,.50,max(abs(outer.x),abs(outer.y)));
+        vec4 t=mix(textureLod(shadow_map,outer+.5,0.),textureLod(near_map,inner+.5,0.),close);
+        vec3 bands=clamp(vec3(3.*(h-s.layers.x)/s.layers.y)-vec3(0.,1.,2.),0.,1.);
+        float direct=mix(mix(mix(t.r,t.g,bands.x),t.b,bands.y),t.a,bands.z);
+        direct=mix(direct,1.,smoothstep(s.layers.z,s.layers.z+s.layers.w,h));
+        float shaded=edge*(1.-direct)*s.receiver.y*smoothstep(.018,.075,s.sun.y);
+        // General opaque hosts retain an approximation of diffuse skylight.
+        bg.rgb*=mix(vec3(1.),vec3(.29,.37,.49),shaded);
+    }
+	// The maritime shelf already integrates air to the first cloud. Reusing the
+	// unattenuated sky here would leak the solar disc through an opaque bank.
+	if(depth<1e-7){
+		float cloud_range=textureLod(guide_tex,uv,0.).r;
+		float horizon_scatter=(1.-exp(-max(0.,cloud_range-9.)*.035))*mix(.34,s.storm.z>1.5?0.:.07,s.storm.z>.5?s.transition.x:0.);
+		layer.rgb=mix(layer.rgb,bg.rgb*(1.-layer.a),horizon_scatter);
+	}
+	// The opt-in laboratory ocean uses the opaque surface depth and a reflection
+	// ray projected into the actual cloud buffer. Near-horizon rays remain
+	// coherent across the water while shorter waves break up the bright path.
+	if(s.storm.z>.5 && s.storm.w>.5 && depth>1e-7 && abs(p.y+s.origin.z)<.0035){
+		vec3 eye_pos=camera_km(),to_surface=normalize(p-eye_pos);
+		float metres=length(p-eye_pos)*1000.,tm=s.channel_meta.w;
+		vec2 wave_pos=p.xz*1000.;
+		float u=dot(wave_pos,vec2(.82,.57)),v=dot(wave_pos,vec2(-.43,.90));
+		float slope=.020*cos(.036*u-tm*.72)+.014*cos(.068*v+tm*.86)+.007*cos(.14*u+.12*v-tm*1.12);
+		float crosswave=.013*cos(.048*v-tm*.66)+.012*cos(.075*u+tm*.78);
+		vec3 normal=normalize(vec3(crosswave,1.,slope));
+		vec3 reflected=reflect(to_surface,normal);
+		float distance_km=length((s.storm.xy+s.wind.xy*.38)-(p.xz+s.origin.xy));
+		vec3 target=p+reflected*max(1.,distance_km);
+		vec4 clip=inverse(s.inv_proj)*vec4(transpose(mat3(s.camera))*(target-eye_pos),1.);
+		vec2 uv_ref=clip.xy/max(.001,clip.w)*.5+.5;
+		float mask=smoothstep(.003,.027,min(uv_ref.x,1.-uv_ref.x))*smoothstep(.003,.027,min(uv_ref.y,1.-uv_ref.y));
+		vec4 refl=textureLod(clouds,clamp(uv_ref,0.,1.),0.);
+		float amount=(1.-refl.a)*mask*.78*smoothstep(-.018,.014,reflected.y);
+		float fresnel=.27+.70*pow(1.-abs(dot(normal,to_surface)),3.);
+		vec3 cloud_light=refl.rgb/max(.012,1.-refl.a);
+		bg.rgb=mix(bg.rgb,cloud_light*vec3(.69,.77,.86),amount*fresnel*(s.storm.z>1.5?.54:1.));
+	}
+	vec3 result=bg.rgb*layer.a+layer.rgb;
+	if(s.storm.z>1.5 && s.storm.w>.5 && depth>1e-7 && abs(p.y+s.origin.z)<.0035 && s.sun.y>.018){
+		vec2 footprint=(p.xz-s.shadow.xy)/s.shadow.z+.5;
+		float in_cache=1.-smoothstep(.45,.5,max(abs(footprint.x-.5),abs(footprint.y-.5)));
+		float direct=mix(1.,textureLod(shadow_map,clamp(footprint,0.,1.),0.).r,in_cache);
+		result=mix(result,result*vec3(.43,.46,.53),.71*(1.-direct));
+	}
+	vec3 eye=camera_km();
+	vec3 ray=camera_ray(uv);
+	float distance_km=depth<1e-7?65.:min(65.,length(p-eye));
+	// Integrated exponential ground layer. Height is relative to the local sea/valley floor.
+	float above=max(0.,eye.y+s.origin.z-s.receiver.w);
+	float falloff=6.5, slope=ray.y*falloff;
+	float ground_dist=ray.y<-.00001?min(distance_km,above/-ray.y):distance_km;
+	float integral=abs(slope)<.0001?ground_dist:((1.-exp(clamp(-slope*ground_dist,-30.,30.)))/slope);
+	integral=exp(-above*falloff)*integral+max(0.,distance_km-ground_dist);
+	float fog_ext=s.climate.y*s.climate.y*3.6;
+	float haze=1.-exp(-max(0.,integral)*fog_ext);
+	vec3 fog_light=s.ambient.rgb*1.29+s.solar_rgb.rgb*s.sun.w*.17;
+	result=mix(result,fog_light,haze);
+	imageStore(scene,id,vec4(result,bg.a));
+}

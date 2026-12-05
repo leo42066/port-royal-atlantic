@@ -3,7 +3,9 @@ const SPOTTING_DISTANCE=560.
 const CANDLE_SECONDS=8.*3600.
 var game
 var cask:Node3D
-func setup(voyage):game=voyage
+var hook=preload("res://rope_hook.gd").new()
+func setup(voyage):
+	game=voyage;add_child(hook);hook.setup(self)
 
 func at_target(world: Vector3,reach: float,angle: float) -> bool:
 	var offset:Vector3=world-game.eye.global_position
@@ -44,16 +46,17 @@ func candle_input(code: Key) -> bool:
 func spawn_drift():
 	var book=game.econ
 	var forward:=Vector2(sin(game.heading),-cos(game.heading))
-	var xy:Vector2=game.p+forward*book.dice.randf_range(105,165)+forward.orthogonal()*book.dice.randf_range(-55,55)
-	if game.atlas.height_at(xy)>-7.: return
+	var xy:Vector2=game.p+forward*book.dice.randf_range(68,110)+forward.orthogonal()*book.dice.randf_range(-25,25)
+	if game.atlas.height_at(xy)>-2.5: return
 	var roll:int=book.dice.randi_range(0,99)
 	var item:="food" if roll<32 else "water" if roll<66 else "bait" if roll<95 else "silver"
 	var amount:int=book.dice.randi_range(1,10) if item=="silver" else book.dice.randi_range(2,5) if item in ["water","bait"] else book.dice.randi_range(1,3)
 	book.drift={"at":xy,"item":item,"amount":amount,"age":0.}
 
-func recover() -> String:
+func recover(hooked:=false) -> String:
 	var book=game.econ
-	if absf(game.speed)>=1.: return "Slow to less than 2 kn and bring the barrel alongside."
+	if game.econ.drift.is_empty():return "No barrel alongside."
+	if not hooked and absf(game.speed)>=1.: return "Slow to less than 2 kn and bring the barrel alongside."
 	if not book.carry_id.is_empty(): return "Set down the package in your hands first."
 	book.take_drift_cask()
 	game.stow.sync()
@@ -66,6 +69,10 @@ func clear_cask():
 
 func step(dt: float):
 	var book=game.econ
+	for lamp in book.gear.lamps:
+		if lamp.lit and lamp.hull==book.hull:
+			lamp.wax=maxf(0.,lamp.wax-100.*dt/CANDLE_SECONDS)
+			if lamp.wax<=0.:lamp.lit=false
 	if book.gear.lit:
 		book.gear.wax=maxf(0.,float(book.gear.wax)-100.*dt/CANDLE_SECONDS)
 		if book.gear.wax<=0.: book.gear.lit=false
@@ -77,13 +84,16 @@ func step(dt: float):
 		else:
 			book.drift.age+=dt
 			book.drift.at+=Vector2(-sin(game.from),cos(game.from))*.09*dt
-	if not game.ashore and not game.tied and absf(game.speed)>.65 and port_distance>1300. and game.atlas.height_at(game.p)<-8.:
+	if not game.ashore and not game.tied and absf(game.speed)>.65 and port_distance>420. and game.atlas.height_at(game.p)<-3.:
 		book.sea_time+=dt
 		if book.sea_time>=book.next_drift and book.drift.is_empty():
 			spawn_drift()
-			book.next_drift=book.sea_time+(book.dice.randf_range(2400,10800) if not book.drift.is_empty() else 60.)
+			book.next_drift=book.sea_time+((480.-1750.*log(maxf(.01,book.dice.randf()))) if not book.drift.is_empty() else 60.)
+
+	hook.step(dt)
 
 func draw(t: float):
+	hook.draw()
 	var book=game.econ
 	if book.drift.is_empty():
 		clear_cask()
@@ -92,5 +102,7 @@ func draw(t: float):
 			cask=game.stow.geometry({"kind":"Barrel","lb":65})
 			add_child(cask)
 		var at:Vector2=book.drift.at
-		cask.position=Vector3(at.x,game.ocean.wave(at,t,game.storm)+.09-minf(1.,maxf(0.,3.-book.drift.age)),at.y)
-		cask.rotation=Vector3(.14+.1*sin(t*.8),.59,.94+.12*sin(t*1.1))
+		cask.position=Vector3(at.x,game.ocean.wave(at,t,game.storm)+.14-minf(1.,maxf(0.,3.-book.drift.age)),at.y)
+		var h:float=game.ocean.wave(at,t,game.storm)
+		var slope:=Vector3(h-game.ocean.wave(at+Vector2.RIGHT,t,game.storm),1.,h-game.ocean.wave(at+Vector2.DOWN,t,game.storm)).normalized()
+		cask.basis=Basis(Quaternion(Vector3.UP,slope))*Basis.from_euler(Vector3(.14,.59,1.14))

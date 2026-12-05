@@ -1,5 +1,10 @@
 extends Control
 signal selected(id:int)
+signal edited
+var marks:=PackedVector2Array()
+var moving_mark:=-1
+var has_view:=false
+var shorelines:Dictionary
 var atlas
 var vessel:=Vector2.ZERO
 var heading=0.
@@ -13,12 +18,26 @@ const GOLD=Color("#f1c879")
 const PAPER=Color("#f1e4c5")
 func project(p:Vector2)->Vector2:return size*.5+(p-focus_point)*zoom
 func _ready():
+	shorelines=JSON.parse_string(FileAccess.get_file_as_string("res://data/chart_shores.json"))
 	clip_contents=true;mouse_filter=Control.MOUSE_FILTER_STOP
 func _gui_input(e):
 	if e is InputEventMouseButton:
+		var world:Vector2=focus_point+(e.position-size*.5)/zoom
+		var index:=-1
+		for j in marks.size():
+			if project(marks[j]).distance_to(e.position)<=11.:index=j;break
+		if e.pressed and e.button_index==MOUSE_BUTTON_RIGHT and index>=0:
+			marks.remove_at(index);edited.emit();queue_redraw();accept_event();return
+		if e.button_index==MOUSE_BUTTON_LEFT:
+			if e.pressed and e.shift_pressed:
+				marks.append(world);moving_mark=marks.size()-1;dragged=true;edited.emit();accept_event();return
+			if e.pressed and index>=0:
+				moving_mark=index;dragged=true;accept_event();return
+			if not e.pressed and moving_mark>=0:
+				moving_mark=-1;edited.emit();accept_event();return
 		if e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 			var anchor=focus_point+(e.position-size*.5)/zoom
-			zoom=clampf(zoom*(1.45 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1./1.45),.004,.70)
+			zoom=clampf(zoom*(1.45 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1./1.45),.004,1.4)
 			focus_point=anchor-(e.position-size*.5)/zoom;queue_redraw()
 		if e.button_index==MOUSE_BUTTON_LEFT:
 			if e.pressed:dragged=false
@@ -29,6 +48,8 @@ func _gui_input(e):
 					if d<dist:closest=i;dist=d
 				if closest>=0:selected.emit(closest)
 	if e is InputEventMouseMotion and (e.button_mask&MOUSE_BUTTON_MASK_LEFT):
+		if moving_mark>=0 and moving_mark<marks.size():
+			marks[moving_mark]=focus_point+(e.position-size*.5)/zoom;edited.emit();queue_redraw();return
 		if e.relative.length()>.2:dragged=true
 		focus_point-=e.relative/zoom;queue_redraw()
 func show_region():
@@ -41,6 +62,19 @@ func _draw():
 	draw_rect(Rect2(Vector2.ZERO,size),Color("#274448"))
 	if atlas==null:return
 	draw_texture_rect(preload("res://data/chart.png"),Rect2(project(atlas.origins),atlas.extent*zoom),false)
+	if zoom>.055:
+		var visible_area:=Rect2(focus_point-size/(2.*zoom),size/zoom)
+		for tile in shorelines:
+			var origin:=Vector2(tile.get_slice(",",0).to_float(),tile.get_slice(",",1).to_float())
+			if not visible_area.intersects(Rect2(origin,Vector2.ONE*6144.)):continue
+			for line in shorelines[tile]:
+				var pixels:=PackedVector2Array()
+				for k in range(0,line.size(),2):pixels.append(project(origin+Vector2(line[k],line[k+1])))
+				draw_polyline(pixels,Color("#485f56"),1.25,true)
+	for j in marks.size():
+		var where:=project(marks[j])
+		draw_arc(where,5,0,TAU,16,GOLD,2,true)
+		draw_string(ThemeDB.fallback_font,where+Vector2(7,-5),str(j+1),HORIZONTAL_ALIGNMENT_LEFT,-1,14,PAPER)
 	var spacing=1000. if zoom>.08 else 5000.
 	var start=focus_point-size*.5/zoom
 	var grid=Color("#e4dac326")

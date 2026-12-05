@@ -16,7 +16,7 @@ func attach(host:Node):
 func mix_audio(delta:float,sailing:bool,inland:float,sheltered:bool,way:float,wind:float,rain:float,mute:bool):
 	super.mix_audio(delta,sailing,inland,sheltered,way,wind,rain,mute)
 	var intensity:=smoothstep(.012,.80,rain) if sailing and not sheltered and not mute else 0.
-	var target:=db_to_linear(-17.5)*intensity
+	var target:=db_to_linear(-4.)*intensity
 	var blend:=1.-exp(-maxf(0.,delta)*2.7)
 	# The deck recording contains its own outdoor ambience. Back the wash down
 	# aboard, and retain the original muffled rain and dedicated roof layer indoors.

@@ -5,7 +5,8 @@ var pantry=preload("res://galley/pantry.gd").new()
 const WHARF_BOARD_LIFE = 2700.0
 var offers_by_port := {}
 var packages: Dictionary = {}
-const INITIAL_GEAR = {"pole":false, "bait":0, "candles":0, "wax":100.0, "lit":false, "pole_out":false}
+const LANTERN_PRICE = 6
+const INITIAL_GEAR = {"hook":false,"charcoal":0,"lamps":[], "ketch_lantern_received":false, "pole":false, "bait":0, "candles":0, "wax":100.0, "lit":false, "pole_out":false}
 var gear:Dictionary = INITIAL_GEAR.duplicate(true)
 var drift := {}
 var next_drift := 0.0
@@ -21,12 +22,12 @@ var cargo_notice := ""
 func initialize(a):
 	super.initialize(a)
 	dice.randomize()
-	next_drift = dice.randf_range(1800, 7800)
+	next_drift = dice.randf_range(600, 3900)
 
 func state() -> Dictionary:
 	var result := super.state()
 	result["health"]=health
-	result["seafaring"] = {"pantry":pantry.data(),"freight_layout":2, "offers":offers_by_port, "packages":packages, "gear":gear, "drift":drift, "next_drift":next_drift, "sea_time":sea_time, "rod":rod, "dice":dice.state, "carry_id":carry_id, "cargo_turn":cargo_turn}
+	result["seafaring"] = {"pantry":pantry.data(),"freight_layout":2, "offers":offers_by_port, "packages":packages, "gear":gear, "drift":drift, "drift_v2":true,"next_drift":next_drift, "sea_time":sea_time, "rod":rod, "dice":dice.state, "carry_id":carry_id, "cargo_turn":cargo_turn}
 	return result
 
 func restore(snapshot: Dictionary):
@@ -42,6 +43,7 @@ func restore(snapshot: Dictionary):
 	drift = extension.get("drift", {}).duplicate(true)
 	next_drift = extension.get("next_drift", next_drift)
 	sea_time = extension.get("sea_time", 0.0)
+	if not extension.has("drift_v2"):next_drift=sea_time+maxf(0.,next_drift-sea_time)*.4
 	rod = extension.get("rod", {}).duplicate(true)
 	pantry=preload("res://galley/pantry.gd").new()
 	pantry.restore(extension.get("pantry",{}),gear.get("fish",{}))
@@ -169,8 +171,8 @@ func move_piece(box: Dictionary, location: String):
 	box.where=location
 	if location=="hand":
 		carry_id=box.uid
-		chosen=box.lot
-	recount(job(box.lot))
+		if not box.has("equipment"):chosen=box.lot
+	if not box.has("equipment"):recount(job(box.lot))
 
 func retire_if_complete(lot: Dictionary):
 	if lot.done+lot.get("lost",0)<lot.qty: return
@@ -179,6 +181,9 @@ func retire_if_complete(lot: Dictionary):
 	lots.erase(lot)
 
 func lose_piece(box: Dictionary):
+	if box.has("equipment"):
+		packages.erase(box.uid)
+		return
 	var lot: Dictionary = job(box.lot)
 	move_piece(box,"lost")
 	retire_if_complete(lot)
@@ -238,12 +243,24 @@ func open_drift_cask(box: Dictionary) -> String:
 	retire_if_complete(lot)
 	return "Opened the barrel · %d %s."%[reward.amount,{"food":"rations","water":"drinks","bait":"bait","silver":"silver"}[reward.item]]
 
+func new_lantern()->Dictionary:
+	return {"hull":-1,"wax":100.0,"lit":false}
+
+func pack_lanterns():
+	for lamp in gear.lamps:
+		if lamp.has("chest"):continue
+		lamp.hull=-1
+		lamp.lit=false
+
 func trade_gear(item: String) -> String:
-	var prices = {"pole":12,"bait":2,"candles":1}
+	var prices = {"pole":12,"bait":2,"candles":1,"lantern":LANTERN_PRICE}
 	if not prices.has(item) or money<prices[item]: return "Insufficient silver."
 	if item=="pole" and gear.pole: return "You already own a pole."
 	money-=prices[item]
 	match item:
+		"lantern":
+			gear.lamps.append(new_lantern())
+			return "Ship lantern purchased. Open Inventory aboard to hang it."
 		"pole":
 			gear.pole=true
 			return "Pole purchased. Equip it in Inventory and face open water."

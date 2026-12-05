@@ -155,7 +155,7 @@ func play_thunder(at: Vector3, distance: float, event_seed: int):
 	voice.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
 	voice.max_distance = 0.0
 	var far:= clampf(distance / AUDIO_RADIUS, 0.0, 1.0)
-	voice.volume_db = clampf(-1.0 - 15.0 * log(1.0 + distance / 520.0) / log(10.0) - 15.0 * far, -50.0, -1.0)
+	voice.volume_db = clampf(-1.0 - 11.0 * log(1.0 + distance / 520.0) / log(10.0) - 7.0 * far, -43.0, -1.0)
 	voice.set_meta("natural_gain", voice.volume_db)
 	voice.attenuation_filter_cutoff_hz = lerpf(11000.0, 700.0, sqrt(far))
 	voice.attenuation_filter_db = -16.0

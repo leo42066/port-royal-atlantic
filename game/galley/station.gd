@@ -6,6 +6,8 @@ var frame:=PanelContainer.new()
 var supplies:=OptionButton.new()
 var cards:=GridContainer.new()
 var slots:Array=[]
+var match_button:=Button.new()
+var fuel_button:=Button.new()
 var note:Label
 var seen_revision:=-1
 var selected:=""
@@ -24,6 +26,15 @@ func setup(owner_game):
 	var row:=HBoxContainer.new();col.add_child(row)
 	game.ui.label(row,"From your bag",15,game.ui.SOFT);supplies.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(supplies)
 	supplies.item_selected.connect(func(index):selected=str(supplies.get_item_metadata(index));update_menu())
+	col.add_child(match_button)
+	match_button.text="Light charcoal"
+	match_button.pressed.connect(func():game.econ.pantry.ignite();game.write_save())
+	col.add_child(fuel_button)
+	fuel_button.pressed.connect(func():
+		if game.page=="grill" and game.econ.gear.charcoal>0 and game.econ.pantry.refuel():
+			game.econ.gear.charcoal-=1
+			game.write_save()
+			update_menu())
 	col.add_child(cards);cards.add_theme_constant_override("h_separation",12)
 	note=game.ui.label(col,"",14,game.ui.GOLD)
 	var close:Button=game.ui.button(col,"Return to deck   [Esc]","");close.pressed.connect(game.resume)
@@ -35,7 +46,7 @@ func fit_ship():
 	game.vessel.add_child(rig);rig.name="ShipsCharcoalGrill"
 	rig.setup(game.econ.pantry.capacity)
 	var z:float=game.stow.length*.082
-	var x:float=game.stow.half_width(z)-rig.half_size.x-.20
+	var x:float=game.stow.half_width(z)-rig.half_size.x-float([.30,.55,.55,1.45,1.45,1.75,1.45][game.econ.hull])
 	rig.position=Vector3(x,game.stow.deck_top(z,x)+.008,z)
 	game.stow.surface_block(rig.position+Vector3.UP*.20,Vector3(rig.half_size.x*2.,.40,rig.half_size.y*2.))
 	scan_time=0.
@@ -95,6 +106,10 @@ func transfer(i:int,action:String):
 func update_menu():
 	if not frame.visible:return
 	var p=game.econ.pantry
+	match_button.visible=not p.lit and p.fuel_seconds>0.
+	var secs:=ceili(float(p.fuel_seconds))
+	fuel_button.text="%s %02d:%02d   ·   Add %d min   ·   %d in bag"%["Burning" if p.lit else "Cold",secs/60,secs%60,int(p.MEASURE_SECONDS)/60,game.econ.gear.charcoal]
+	fuel_button.disabled=game.econ.gear.charcoal<=0 or p.fuel_seconds>p.BURN_SECONDS*.75+.00001
 	if seen_revision!=p.revision:
 		seen_revision=p.revision
 		var counts:Dictionary={}
@@ -117,7 +132,7 @@ func update_menu():
 		var blocked:bool=waiting and not p.can_cook(slot)
 		var item:Dictionary=slot.input.front() if waiting else {}
 		var seconds:float=p.duration(item) if waiting else 0.
-		widgets.title.text="Grate %d   ·   "%(i+1)+("Collect output to resume" if blocked else "%ds remaining"%ceili(seconds-slot.elapsed) if waiting else "Ready")
+		widgets.title.text="Grate %d   ·   "%(i+1)+("Collect output to resume" if blocked else "Add charcoal to resume" if waiting and p.fuel_seconds<=0. else "%ds remaining"%ceili(seconds-slot.elapsed) if waiting else "Ready")
 		widgets.input.text="Raw   ·   %s × %d"%[item.species,slot.input.size()] if waiting else "Raw   ·   Empty"
 		widgets.output.text="Cooked   ·   %s × %d/%d"%[slot.output[0].species,slot.output.size(),p.output_limit] if not slot.output.is_empty() else "Cooked   ·   Empty"
 		widgets.bar.value=100.*slot.elapsed/seconds if waiting else 0.
