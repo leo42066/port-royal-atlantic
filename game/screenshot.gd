@@ -88,7 +88,7 @@ func request_capture() -> void:
 			var captured:=false
 			for candidate in folders():
 				var result:=ForgeVoyageCapture.save_frame(game.ocean.atmosphere,game.eye,candidate,
-					{"destination":game.atlas.ports[game.dest].name,"heading_deg":fposmod(rad_to_deg(game.heading),360.),"speed_kn":game.speed*1.943844})
+					{"chart_origin_xyz":[game.chart_origin.x,0.,game.chart_origin.z],"destination":game.atlas.ports[game.dest].name,"heading_deg":fposmod(rad_to_deg(game.heading),360.),"speed_kn":game.speed*1.943844})
 				if result.has("png"):
 					folder=candidate
 					announce("Screenshot saved   •   "+result.png)

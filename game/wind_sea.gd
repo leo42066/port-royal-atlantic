@@ -29,6 +29,9 @@ func snapshot()->Dictionary:
 	return {"chop":chop,"swell":swell}
 
 func displacement(p:Vector2,t:float)->float:
+	var u:=sin(p.dot(Vector2(.023,-.019)))
+	var v:=sin(p.dot(Vector2(.015,.027)))
+	p+=Vector2(13.*u+7.*v,11.*v-6.*u)
 	var a:=p.dot(Vector2(.095,.031))
 	var b:=p.dot(Vector2(-.028,.112))
 	var c:=p.dot(Vector2(.041,.012))

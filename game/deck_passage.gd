@@ -126,7 +126,7 @@ func gangway_points() -> PackedVector3Array:
 	var rail_y:float=.95+.12*pow(ramp_z/4.,2.) if game.vessel.shallop else game.stow.deck_top(rail_end.y,rail_end.x)+.72
 	var rail: Vector3 = game.vessel.to_global(Vector3(rail_end.x,rail_y,rail_end.y))
 	var dock: Vector2 = game.atlas.at(game.last_port,pier_end)
-	return PackedVector3Array([inner,rail,Vector3(dock.x,1.46,dock.y)])
+	return PackedVector3Array([inner,rail,Vector3(dock.x,1.46,dock.y)-game.chart_origin])
 
 func near_hatch() -> bool:
 	return door_rig != null and not game.ashore and not game.helm and not game.in_aft_cabin() and game.station=="" and (game.below_at if game.below else game.deck).distance_to(hatch_center)<maxf(2.6,upper.y-hatch_center.y+.65)
@@ -236,7 +236,7 @@ func step_off_side(offset:float)->bool:
 	var floor_pos:=pts[0].lerp(pts[1],distance/first) if distance<=first else pts[1].lerp(pts[2],(distance-first)/second)
 	floor_pos+=game.vessel.global_basis.z*offset
 	var harbor=game.ocean.harbors.get(game.last_port)
-	var pier:Vector2=game.atlas.local_at(game.last_port,Vector2(floor_pos.x,floor_pos.z))
+	var pier:Vector2=game.atlas.local_at(game.last_port,Vector2(floor_pos.x+game.chart_origin.x,floor_pos.z+game.chart_origin.z))
 	if harbor and harbor.on_pier(pier) and absf(floor_pos.y-1.44)<.49:
 		leave_gangway(true,pier)
 		return true

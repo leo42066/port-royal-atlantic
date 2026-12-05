@@ -90,12 +90,12 @@ func water(at:Vector2) -> bool:
 		var local:Vector2=game.atlas.local_at(port_id,at)
 		if h.on_pier(local) or h.on_apron(local) or is_finite(h.walkway_height(local)) or h.room_at(local)!="":return false
 		if h.bounds.has_point(local) and h.ground(local)>.04:return false
-	var ship:Vector3=game.vessel.to_local(Vector3(at.x,game.vessel.global_position.y,at.y))
+	var ship:Vector3=game.vessel.to_local(Vector3(at.x,game.vessel.global_position.y,at.y)-game.chart_origin)
 	if absf(ship.z)<game.stow.length*.49 and absf(ship.x)<game.stow.half_width(ship.z)+.08:return false
 	return true
 
 func cast_point() -> Vector2:
-	var eye:Vector3=game.eye.global_position
+	var eye:Vector3=game.eye.global_position+game.chart_origin
 	var ray:Vector3=-game.eye.global_basis.z
 	var from:=Vector2(eye.x,eye.z)
 	var direction:=Vector2(ray.x,ray.z).normalized()
@@ -124,7 +124,7 @@ func cast():
 	var depth:float=-game.atlas.height_at(at)
 	var offshore:bool=at.distance_to(game.atlas.ports[port].p)>950. and depth>12.
 	var catch_data:=Catalog.choose(book.dice,port,depth,offshore)
-	var base:=Vector2(game.eye.global_position.x,game.eye.global_position.z)
+	var base:=Vector2(game.eye.global_position.x+game.chart_origin.x,game.eye.global_position.z+game.chart_origin.z)
 	var close_at:=at
 	for i in range(1,10):
 		var spot:=at.lerp(base,i*.1)
@@ -144,7 +144,7 @@ func world_float(r:Dictionary) -> Vector3:
 	return Vector3(p.x,game.ocean.wave(p,game.clock,game.storm)+.04,p.y)
 
 func touch_water(r:Dictionary,cue:String,amount:float):
-	var p:=world_float(r);tackle.splash(p,game.clock,amount);tackle.sound(cue,p,game.muted)
+	var p:Vector3=world_float(r)-game.chart_origin;tackle.splash(p,game.clock,amount);tackle.sound(cue,p,game.muted)
 
 func move_float(r:Dictionary,dt:float):
 	# The cast point initially stays in the water. A moving boat begins towing
@@ -152,7 +152,7 @@ func move_float(r:Dictionary,dt:float):
 	var position:Vector2=r.float_at
 	var anchor:Vector2=r.anchor_at
 	var close:Vector2=r.close_at
-	var viewer:=Vector2(game.eye.global_position.x,game.eye.global_position.z)
+	var viewer:=Vector2(game.eye.global_position.x+game.chart_origin.x,game.eye.global_position.z+game.chart_origin.z)
 	if not r.ashore:
 		var shift:Vector2=game.p-r.world_ship
 		var delta:=viewer-anchor

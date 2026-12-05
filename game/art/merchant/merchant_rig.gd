@@ -124,9 +124,9 @@ func animate(dt:float,trim:float,wind:float,hoist:float,time:float,helm:float):
 
 func ground_tackle(dt:float,anchored:bool,atlas):
 	if anchored and not paid_out:
-		ground_point=to_global(fitting(CAT));ground_point.y=minf(ground_point.y,atlas.height_at(Vector2(ground_point.x,ground_point.z))+1.52)
+		ground_point=to_global(fitting(CAT))+Vector3(atlas.scene_origin);ground_point.y=minf(ground_point.y,atlas.height_at(Vector2(ground_point.x,ground_point.z))+1.52)
 	paid_out=anchored
-	anchor.position=anchor.position.move_toward(to_local(ground_point) if anchored else fitting(CAT),dt*1.92)
+	anchor.position=anchor.position.move_toward(to_local(ground_point-Vector3(atlas.scene_origin)) if anchored else fitting(CAT),dt*1.92)
 	span(ropes.size()-1,fitting(CAT+Vector3.UP*.29),anchor.position)
 
 static func beam(z:float)->float:

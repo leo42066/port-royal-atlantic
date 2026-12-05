@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Port Royal Atlantic"
-config/version="0.4.39"
+config/version="0.4.40"
 run/main_scene="res://voyage.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 
@@ -37,6 +37,10 @@ anti_aliasing/quality/screen_space_aa=1
 lights_and_shadows/directional_shadow/size=2048
 
 [shader_globals]
+chart_origin={
+"type": "vec3",
+"value": Vector3(0,0,0)
+}
 sgt_legacy_renderer={
 			"type": "int",
 			"value": 0

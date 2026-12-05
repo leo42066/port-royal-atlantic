@@ -2,6 +2,7 @@ extends RefCounted
 var ports:Array=[]
 var routes:Dictionary={}
 var goods:Dictionary={}
+var scene_origin:=Vector3.ZERO
 var origins:=Vector2(-22000,-29000)
 var extent:=Vector2(38016,37440)
 var terrain_source := preload("res://terrain/height_field.gd").new()

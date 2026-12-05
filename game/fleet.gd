@@ -47,10 +47,11 @@ func build(id:int,player_detail:=true):
 			traffic_rig=preload("res://art/atlantic_fleet/distant.gd").new()
 			add_child(traffic_rig);traffic_rig.build(KINDS[id])
 		return
-	var mesh:PackedScene=load("res://assets/"+str(KINDS[id])+".glb")
+	var mesh:PackedScene=preload("res://art/merchant/merchant_structure.glb") if id==3 else load("res://assets/"+str(KINDS[id])+".glb")
 	var hull=mesh.instantiate()
 	add_child(hull)
-	preload("res://ship_surface.gd").dress(hull)
+	if id<3:close_stern(hull,id)
+	if id!=3:preload("res://ship_surface.gd").dress(hull)
 	legacy=preload("res://rig.gd").new()
 	add_child(legacy)
 	legacy.ready_rig()
@@ -118,3 +119,54 @@ func display_hold(lots:Array,goods:Dictionary):
 			elif sloop:
 				var cargo_z:float=[-2.36,-.74,1.19,2.16][floori((n-1)/2.)]
 				c.position=Vector3((1. if (n-1)%2 else -1.)*.91,1.085,cargo_z)
+
+# The traffic mesh's flat transom had straight sides between keel and rail.
+# Loft it from the actual aft station of the planking. Cache once per design.
+static var closed_sterns:={}
+func close_stern(hull:Node3D,id:int):
+	var m:MeshInstance3D=hull.find_children("*","MeshInstance3D",true,false)[0]
+	if closed_sterns.has(id):
+		m.mesh=closed_sterns[id]
+		return
+	var old:Mesh=m.mesh
+	var aft:float=-INF
+	var planks:PackedVector3Array=old.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	for point in planks:aft=maxf(aft,point.z)
+	var station:={}
+	var result:=ArrayMesh.new()
+	for i in old.get_surface_count():
+		var arrays:Array=old.surface_get_arrays(i)
+		var v:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+		var indices:PackedInt32Array=arrays[Mesh.ARRAY_INDEX]
+		if i<2:
+			for p in v:
+				if absf(p.z-aft)>.002:continue
+				var row:=roundi(p.y*100.)
+				if absf(p.x)>float(station.get(row,Vector2.ZERO).x):station[row]=Vector2(absf(p.x),p.y)
+			var keep:=PackedInt32Array()
+			for k in range(0,indices.size(),3):
+				var planar:=true
+				for j in 3:
+					if absf(v[indices[k+j]].z-aft)>.002:planar=false
+				if not planar:
+					for j in 3:keep.append(indices[k+j])
+			arrays[Mesh.ARRAY_INDEX]=keep
+		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+		result.surface_set_material(i,old.surface_get_material(i))
+	var rows:=station.keys()
+	if rows.size()<3:return
+	rows.sort()
+	var strip:=SurfaceTool.new()
+	strip.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in range(1,rows.size()):
+		var a:Vector2=station[rows[k-1]]
+		var b:Vector2=station[rows[k]]
+		var corners:=[Vector2(-a.x,a.y),Vector2(-b.x,b.y),b,a]
+		for j in [0,1,2,0,2,3]:
+			var p:Vector2=corners[j]
+			strip.set_normal(Vector3.BACK);strip.set_uv(Vector2(p.x*.4,p.y*.5))
+			strip.add_vertex(Vector3(p.x,p.y,aft))
+	strip.set_material(old.surface_get_material(1))
+	strip.commit(result)
+	m.mesh=result
+	closed_sterns[id]=result

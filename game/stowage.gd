@@ -27,6 +27,17 @@ var paused_space:=false
 var hand_layer:=0
 var hand_distance:=1.26
 var poses:={}
+var quiet_time:={}
+# Resting friction for a loaded stack. New handling or a hard heel breaks
+# the contact lock for the compartment, including everything on top.
+func disturb(place:String):
+	for key in bodies:
+		if visuals[key].get_meta("place","")!=place:continue
+		var body:RigidBody3D=bodies[key]
+		if body.freeze:body.freeze=false
+		body.sleeping=false
+		quiet_time[key]=0.
+
 var acceleration_field:Area3D
 var wake_tilt:=Vector2.ZERO
 const Supplies=preload("res://provisions.gd")
@@ -45,6 +56,7 @@ func reset_ship():
 	visuals.clear()
 	bodies.clear()
 	poses.clear()
+	quiet_time.clear()
 	if is_instance_valid(space): space.free()
 	space=Node3D.new()
 	pocket.add_child(space)
@@ -354,6 +366,7 @@ func spawn_box(box: Dictionary):
 	coll.shape=package_shape(box)
 	body.add_child(coll)
 	space.add_child(body)
+	disturb(loc)
 	bodies[box.uid]=body
 	body.position=box.at+(HOLD_OFFSET if below else Vector3.ZERO)
 	body.rotation=box.get("angles",Vector3.ZERO)
@@ -364,6 +377,8 @@ func spawn_box(box: Dictionary):
 	poses[box.uid]=[art.transform,art.transform]
 
 func remove_visual(uid: String):
+	if bodies.has(uid):disturb(str(visuals[uid].get_meta("place","")))
+	quiet_time.erase(uid)
 	poses.erase(uid)
 	if bodies.has(uid):
 		bodies[uid].free()
@@ -463,10 +478,11 @@ func put_down(box: Dictionary) -> String:
 
 	var ship_pos:Vector3=game.vessel.to_local(pos)
 	var over_deck:bool=absf(ship_pos.z)<length*.44 and absf(ship_pos.x)<half_width(ship_pos.z)
-	var local:Vector2=game.atlas.local_at(game.last_port,Vector2(pos.x,pos.z))
+	var local:Vector2=game.atlas.local_at(game.last_port,Vector2(pos.x+game.chart_origin.x,pos.z+game.chart_origin.z))
 	var harbor=game.ocean.harbors.get(game.last_port)
 	if not game.below and game.tied and not over_deck and harbor and harbor.accessible(local):
 		dst="shore"
+		pos+=game.chart_origin
 		var support:float=harbor.floor_at(local)
 		var release:=Transform3D(basis,pos)*AABB(-dim*.5,dim)
 		for uid in visuals:
@@ -481,6 +497,7 @@ func put_down(box: Dictionary) -> String:
 		box.port=game.last_port
 	elif not game.below and not over_deck and (game.ashore or absf(ship_pos.x)>half_width(ship_pos.z)+dim.length()*.45 or absf(ship_pos.z)>length*.53):
 		dst="water"
+		pos+=game.chart_origin
 		box.port=game.last_port
 	elif game.below:
 		dst="hold"
@@ -573,7 +590,7 @@ func step(dt: float):
 		var hold:bool=box.where=="hold"
 		var local:=body.position-(HOLD_OFFSET if hold else Vector3.ZERO)
 		if not hold and (local.y<deck_top(local.z,local.x)-.9 or absf(local.z)>length*.62):
-			var world:Vector3=game.vessel.to_global(local)
+			var world:Vector3=game.vessel.to_global(local)+game.chart_origin
 			box.at=world
 			box["angles"]=body.rotation
 			box["port"]=game.last_port if game.tied else -1
@@ -583,7 +600,17 @@ func step(dt: float):
 			spawn_box(box)
 			visuals[uid].set_meta("place","water")
 			continue
-		if wake and body.sleeping:body.sleeping=false
+		# Ignore sub-millimetre solver corrections after a package settles.
+		# Free fall cannot satisfy this dwell test under gravity.
+		var hard:=Vector2(gravity.x,gravity.z).length()>absf(gravity.y)*.31
+		if hard and body.freeze:body.freeze=false
+		if not body.freeze:
+			if wake and body.sleeping:body.sleeping=false
+			var resting:=not hard and body.linear_velocity.length_squared()<.0025 and body.angular_velocity.length_squared()<.0144
+			quiet_time[uid]=float(quiet_time.get(uid,0.))+dt if resting else 0.
+			if quiet_time[uid]>.55:
+				body.linear_velocity=Vector3.ZERO;body.angular_velocity=Vector3.ZERO
+				body.freeze=true
 		var pair:Array=poses[uid]
 		pair[0]=pair[1]
 		pair[1]=Transform3D(body.basis,local)

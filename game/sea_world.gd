@@ -103,6 +103,7 @@ func ready_world():
 	add_child(rain)
 
 func reset_presentation():
+	atmosphere.reset_cell()
 	lightning.reset()
 	atmosphere.flash_event.clear()
 	atmosphere.flash_id=""
@@ -112,7 +113,7 @@ func reset_presentation():
 func observe(eye:Vector3,live:bool,sheltered:bool,muted:bool,dt:float):
 	var chart_eye:=Vector2(eye.x,eye.z)
 	var physical:Vector2=surface_weather.chart.chart_metres(chart_eye)
-	atmosphere.set_observer(physical,eye)
+	atmosphere.set_observer(physical,eye+global_position)
 	surface_weather.update_ground(chart_eye)
 	var local:Dictionary=surface_weather.sampled(chart_eye)
 	var frozen:bool=local.precipitation_type in ["Sleet","Snow"]
@@ -205,20 +206,20 @@ func update_world(t:float,w:float,boat:Vector3,hd:float,speed:float,eye:Vector3,
 		h.lamps.illumination(solar,t)
 		for berth in h.lamps.berths:
 			for wick: OmniLight3D in berth.lights:
-				var ds := wick.global_position.distance_squared_to(eye)
+				var ds := wick.global_position.distance_squared_to(eye+global_position)
 				if ds < nearest_distance:
 					nearest_distance=ds
 					nearest_berth=berth
 					nearest_harbor=h
-		if h.position.distance_to(eye)<(700. if h.id==0 else 210.):h.animate(t,eye)
+		if h.position.distance_to(eye)<(700. if h.id==0 else 210.):h.animate(t,eye+global_position)
 	if nearest_harbor:
 		var wicks := PackedVector4Array()
 		var corners := PackedVector2Array()
 		for i in 2:
 			var lamp: OmniLight3D = nearest_berth.lights[i]
-			var pos := lamp.global_position
+			var pos := lamp.global_position-global_position
 			wicks.append(Vector4(pos.x,pos.y,pos.z,lamp.light_energy))
-			var corner := nearest_harbor.to_global(nearest_berth.corners[i])
+			var corner := nearest_harbor.to_global(nearest_berth.corners[i])-global_position
 			corners.append(Vector2(corner.x,corner.z))
 		water_mat.set_shader_parameter("berth_wicks",wicks)
 		water_mat.set_shader_parameter("pier_corners",corners)
@@ -229,7 +230,7 @@ func update_world(t:float,w:float,boat:Vector3,hd:float,speed:float,eye:Vector3,
 	var p=Vector2(boat.x,boat.z)
 	water_mat.set_shader_parameter("berth",shelter_at)
 	var flash:=atmosphere.lightning.radiance
-	water_mat.set_shader_parameter("flash_source",atmosphere.lightning.strike_point)
+	water_mat.set_shader_parameter("flash_source",atmosphere.lightning.strike_point-global_position)
 	water_mat.set_shader_parameter("flash_power",flash)
 	var light:=lerpf(.042,1.,smoothstep(-.14,.22,solar))
 	rain.sample_at(eye,t,local_fall,-upwind*wind_speed_mps,light)

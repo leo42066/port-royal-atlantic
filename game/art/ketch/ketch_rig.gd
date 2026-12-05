@@ -130,10 +130,10 @@ func animate(dt:float,trim:float,wind:float,hoist:float,time:float,helm:float):
 func ground_tackle(dt:float,anchored:bool,atlas):
 	var stowed=Vector3(Beam.outward(-2.14),2.19,-5.12)
 	if anchored and not paid_out:
-		ground_point=to_global(stowed)
+		ground_point=to_global(stowed)+Vector3(atlas.scene_origin)
 		ground_point.y=minf(ground_point.y,atlas.height_at(Vector2(ground_point.x,ground_point.z))+1.35)
 	paid_out=anchored
-	anchor.position=anchor.position.move_toward(to_local(ground_point) if anchored else stowed,dt*1.9)
+	anchor.position=anchor.position.move_toward(to_local(ground_point-Vector3(atlas.scene_origin)) if anchored else stowed,dt*1.9)
 	span(20,Vector3(Beam.outward(-2.14),2.34,-5.12),anchor.position)
 
 static func deck_y(z:float,x:float)->float:

@@ -1,0 +1,38 @@
+# December voyage review · 0.4.40
+
+This is a test build for the eight reported defects. The baseline is the released 0.4.39 pack. Of the 86 image and metadata pairs in the voyage archive, 82 came from 0.4.39. Five small fixtures reproduce recorded weather, including the seed, simulation clock and physical observer position. The original screenshots and full archive are excluded from the distribution.
+
+## Results
+
+| Report | Cause found and change made | Evidence and limits |
+| --- | --- | --- |
+| Cargo and lanterns shaking | At Jamestown, adding centimetre-scale motion to world positions about 46 km from the chart origin lost precision. The camera and its targets rounded differently. Small contact corrections also disturbed resting stacks. Rendering now stays close to a movable origin. Chart coordinates remain stable for navigation and saves. Cargo rests in hull coordinates after settling for 0.55 s and wakes on handling or a strong lean. | In a matched three-crate test the greatest visible excursion from the first settled frame during a turn fell from 8.11 mm to 0.0121 mm. After the bottom crate was picked up, the top crate fell 0.524 m. In the berth test the ketch wick stayed within 0.013 mm of its mount. Normal waves and roll remain enabled. The tests cover selected cargo and mounts. |
+| Storms popping | The renderer changed cloud family directly when a storm changed identity, faded below a strength threshold or crossed the visibility radius. The outgoing formation now blends into the background over 12 simulated seconds. A different incoming formation develops after that. Separate entry and exit thresholds reduce repeated switching at the boundary. The rain slider and underlying weather simulation are retained. | All five saved cell IDs reproduced. At a fixed observer using the voyage seed, the old volume disappeared at about 66,073 simulated seconds. In the upper sky the largest mean absolute difference between adjacent half-second images fell from 21.46 to 1.41 on an 8-bit scale. Transition weights were checked at 30, 60 and 120 Hz. This is a reconstructed transition. The stills do not establish the exact frame of the original pop. |
+| Frame rate | Movement was invalidating the cloud shadow cache in scene coordinates. The cache now tracks physical coordinates. Sky radiance updates incrementally. The ocean computes the wave gradient analytically. | See measurements below. The cause of the reported RX 580 regression and the 60 FPS target remain open. |
+| Ocean grid | Repeated texture samples and a few wave trains produced a conspicuous lattice. Distortion at larger scales and rotated, differently scaled detail break up the pattern. The buoyancy sampler and rendered swell use the same displacement function. | Matched 20-second rough-water views show the dot lattice broken up. The sun, moon, lamp and shoreline reflection paths remain in the shader. Other angles and long voyages warrant retesting. |
+| Sweeping foam | Interpolated height over large wave triangles gated a repeating foam texture. Entire bands brightened together. Foam now uses the local height and slope at each fragment, with irregular small drifting patches that dissipate off the crest. | In the same view, the maximum bright area in the lower image fell from 83.8% to 11.6%. The largest change between adjacent samples fell from 32.8 to 4.6 percentage points. Brightness includes reflections. This is an image comparison, not a direct measurement of foam coverage. |
+| Idle rod | The joint chain and camera accumulated the same precision error as the hold. The idle joint angles themselves were constant. Fishing effects now share the nearby coordinate frame. The original cast and fight curves are preserved. | The maximum camera-relative tip excursion fell from 33.08 mm to 0.020 mm in the moving hold test. The angling suite exercises real casts, bites, catches, slack, breaks and cancellation. |
+| Charleston ship | The berthed merchant used an older hull with an open seam beside the transom. It now uses the merchant structure. Berth selection samples depth across the hull. Three smaller traffic meshes also had straight transoms meeting curved sides. Their transoms now follow the aft planking. | Compared the Charleston stern in game. Reviewed stern and side views of all seven traffic designs at a level waterline. Checked moored merchant placement in 16 harbors. This does not verify every vessel at every sea state. |
+| Floating buildings | Fixed house spans missed sections of porches, and many sites had no masonry under the sill. Footprints now come from the vertices near the bottom of each building model, including porch posts. Plinths extend below the lowest sampled ground. | An independent 11 × 11 grid under each of 6,752 footprints in 17 ports found zero samples below the plinth base. The minimum burial was 0.473 m. Charles Town accounted for 345 buildings. One matched porch view is in the film. Sampling is not a visual inspection of every post. |
+
+## Performance and reproducibility
+
+The runs used Godot 4.7.2 on Linux with the actual game packs. The graphical tests used software Vulkan Forward+ at 640 × 360. The hull inspection used OpenGL. The Windows executable is packaged with the tested data. Windows and an RX 580 were unavailable here. The figures below are short diagnostic samples and cannot predict GPU frame rates. No F12 capture ran during timing. Images for the film were taken in separate runs.
+
+Median elapsed frame time in milliseconds for the recorded upward view, High cloud quality, with a ketch and 12 physical packages. Each warm pass sampled the last 15 of 20 frames. The first three versions used the same fixture. The final driver also reads render timings and adds horizon passes.
+
+| Pass | 0.4.38 | 0.4.39 | 0.4.40 |
+| --- | --- | --- | --- |
+| Dry | 242.4 | 270.7 | 242.7 |
+| Rain particles | 252.1 | 266.5 | 264.8 |
+| Ocean hidden | 248.7 | 260.3 | 228.4 |
+| Cloud compositor off | 204.2 | 211.0 | 143.6 |
+| Cargo stepping paused | 285.3 | 287.3 | 240.6 |
+| Player ship hidden | 173.7 | 174.5 | 141.7 |
+| Dry repeat | 257.0 | 267.8 | 230.6 |
+
+In this view, disabling the compositor or hiding the ship made the largest difference. Pausing cargo had little effect in 0.4.40. The rain pass isolates particles. Wet materials, storm clouds and rain on the water need a separate live storm comparison. First-use stalls persisted. The first horizon pass reached 3.52 seconds on the software renderer. Blending two cloud fields can temporarily add work. Results vary between passes and no single change has been established as the dominant cause on hardware.
+
+For a hardware measurement, close the game, run Measure-Trip.cmd from the extracted folder and let the replay finish. It uses a temporary voyage, blocks career writes and disables screenshot input. It logs the renderer, resolution, median, 95th percentile, maximum, script time and render CPU and GPU times. Values are in milliseconds. The target budget is 16.67 ms. Run once cold and once warm. Keep both text files. Also try a live storm while sailing, with F12 untouched.
+
+Source tests in qa include hold_watch, cloud_watch, structure_watch, visual_watch, traffic_hulls and frame_watch. Launch them with the matching Godot editor binary and the released pack, using an isolated user data directory. For example, run `godot --headless --fixed-fps 60 --main-pack /path/to/PortRoyalAtlantic.pck --script /path/to/qa/hold_watch.gd`. Use a graphical session for captures and set WATCH_DIR to an existing directory. Do not point QA scripts at a live career. Some headless exits reported one resource still in use after assertions. Long-session memory growth has not been measured.

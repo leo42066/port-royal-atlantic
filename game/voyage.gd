@@ -85,7 +85,31 @@ var town_last=-1
 var traffic_t=0.
 var journal_page=""
 const SAVE_FIELDS=["below","below_at","p","foot","deck","heading","yaw","pitch","speed","turn","sail","trim","heel","storm","clock","seed_weather","tied","ashore","helm","anchored","last_port","dest","cursor"]
+# Atlas, saves, and ship simulation use chart metres. Scene global transforms
+# use a nearby origin so small fittings and camera offsets retain precision.
+var chart_origin:=Vector3.ZERO
+var player_frame:=Node3D.new()
+func shift_frame(at:Vector2):
+	var pos:=Vector3(at.x,0.,at.y)
+	if pos.distance_squared_to(chart_origin)<256.*256.:return
+	var old:=chart_origin
+	chart_origin=pos.snapped(Vector3(128.,1.,128.))
+	position=-chart_origin
+	atlas.scene_origin=chart_origin
+	player_frame.position=chart_origin
+	passage.position=chart_origin
+	angling.position=chart_origin
+	angling.tackle.shift_effects(old-chart_origin)
+	RenderingServer.global_shader_parameter_set("chart_origin",chart_origin)
+
+func measure_trip():
+	var driver=preload("res://review/measure.gd").new()
+	await driver.measure(self,180,"res://review/trip_fixture.json",OS.get_environment("PRA_PROFILE_OUTPUT"))
+
 func _ready():
+	if "--measure-trip" in OS.get_cmdline_user_args():call_deferred("measure_trip")
+	RenderingServer.global_shader_parameter_set("chart_origin",chart_origin)
+	add_child(player_frame)
 	ocean.sound=preload("res://weather/sea_rain_mix.gd").new()
 	ocean.surface_weather=weather
 	atlas.setup();econ.initialize(atlas);ocean.atlas=atlas;add_child(ocean);ocean.ready_world();ocean.stream_at(Vector2.ZERO)
@@ -95,7 +119,7 @@ func _ready():
 	add_child(passage);passage.setup(self)
 	ocean.water.layers=4
 	build_ship()
-	add_child(eye);eye.current=true;eye.near=.065;eye.far=15500;eye.fov=73
+	player_frame.add_child(eye);eye.current=true;eye.near=.065;eye.far=15500;eye.fov=73
 	for port in atlas.ports:ui.port_names.append(port.name)
 	add_child(ui);ui.setup();ui.command.connect(menu_cmd)
 	add_child(angling);angling.setup(self)
@@ -978,6 +1002,7 @@ func _process(dt:float):
 	if not active:water_drift.advance(dt,ocean.wind_bearing)
 	ocean.water_mat.set_shader_parameter("surface_drift_metres",water_drift.offset())
 	var t=clock if active else Time.get_ticks_msec()*.001
+	shift_frame(view)
 	var h=ocean.wave(view,t,storm)-minf(.72,.18*stow.mass_fraction)
 	var forward=Vector2(sin(heading),-cos(heading));var right=Vector2(-forward.y,forward.x)
 	var roll_wave=atan((ocean.wave(view+right*1.6,t,storm)-ocean.wave(view-right*1.6,t,storm))/3.2)
@@ -994,7 +1019,7 @@ func _process(dt:float):
 	interior.visible=active and (passage.hatch_open or below)
 	eye.cull_mask=3 if active and below and passage.route==passage.FREE else 7 if interior.visible else 5
 	if not active:
-		var c=atlas.at(0,Vector2(31,24));var aim=atlas.at(0,Vector2(-29,-7));eye.position=Vector3(c.x,6.,c.y);eye.look_at(Vector3(aim.x,4.0,aim.y))
+		var c=atlas.at(0,Vector2(31,24));var aim=atlas.at(0,Vector2(-29,-7));eye.position=Vector3(c.x,6.,c.y)-chart_origin;eye.look_at(Vector3(aim.x,4.0,aim.y)-chart_origin)
 	elif station=="lookout" and lookout.chosen>=0:
 		eye.position=lookout.eye()
 		eye.global_basis=vessel.global_basis*Basis(Vector3.UP,-yaw)*Basis(Vector3.RIGHT,pitch)
@@ -1009,13 +1034,13 @@ func _process(dt:float):
 		eye.position=interior.to_global(Vector3(below_at.x,1.49,below_at.y));eye.rotation=Vector3(pitch,-heading-yaw,roll_wave*.28)
 	elif ashore:
 		var q=atlas.at(last_port,foot);var terrain=ocean.harbors.get(last_port)
-		eye.position=Vector3(q.x,(terrain.floor_at(foot) if terrain else 1.44)+1.69,q.y);eye.rotation=Vector3(pitch,-float(atlas.ports[last_port].angle)-yaw,0)
+		eye.position=Vector3(q.x,(terrain.floor_at(foot) if terrain else 1.44)+1.69,q.y)-chart_origin;eye.rotation=Vector3(pitch,-float(atlas.ports[last_port].angle)-yaw,0)
 	else:
 		eye.position=vessel.to_global(Vector3(deck.x,deck_y()+1.57,deck.y))
 		eye.rotation_order=EULER_ORDER_YXZ;eye.rotation=Vector3(pitch+pitch_wave*(.65 if roll else .12),-heading-yaw,(roll_wave+heel+stow.list_angle)*(.73 if roll else .1))
 	# The camera and a bracket bolted to the ship must share its full rotation.
 	# Keep horizon stabilization when the player selects reduced camera roll.
-	if active and roll and not ashore and passage.route!=passage.GANGWAY:
+	if active and (roll or below) and not ashore and passage.route!=passage.GANGWAY:
 		eye.global_basis=vessel.global_basis*Basis(Vector3.UP,-yaw)*Basis(Vector3.RIGHT,pitch)
 	stow.draw_cargo()
 	if page in ["","grill"] or not active:
@@ -1027,9 +1052,10 @@ func _process(dt:float):
 	var sheltered:bool=active and (below or in_aft_cabin() or (ashore and ((port and port.room_at(foot)!="") or page=="desk" and journal_page in ["clerk","shop","yard"])))
 	var inland:=maxf(0.,-foot.x-float(atlas.ports[last_port].city.L)-3.) if ashore else 0.
 	ocean.life.running=active and page in ["","grill"]
-	ocean.observe(eye.position,active and page in ["","grill"],sheltered,muted,dt)
-	ocean.update_world(t,storm,vessel.position,heading,speed,eye.position,muted,not ashore,inland,sheltered,dt)
-	ocean.life.deck_steps(below_at if below else deck,eye.position,not ashore and not helm)
+	var chart_eye:=eye.global_position+chart_origin
+	ocean.observe(chart_eye,active and page in ["","grill"],sheltered,muted,dt)
+	ocean.update_world(t,storm,vessel.position,heading,speed,chart_eye,muted,not ashore,inland,sheltered,dt)
+	ocean.life.deck_steps(below_at if below else deck,chart_eye,not ashore and not helm)
 	mount_lamps.update(t)
 	ship_lamps.illumination(-1. if active and econ.gear.lit else 1.,t)
 	stow.update_hand()

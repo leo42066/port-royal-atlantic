@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled;
+global uniform vec3 chart_origin;
 #include "res://shaders/rain_surface.gdshaderinc"
 uniform vec2 berth;
 #include "res://terrain/elevation.gdshaderinc"
@@ -32,15 +33,25 @@ uniform vec4 wind_chop;
 uniform vec4 wind_swell;
 uniform float hull_widths[25];
 uniform float hull_length;
-float swell(vec2 p){
-	float a=dot(p,vec2(.095,.031)), b=dot(p,vec2(-.028,.112));
-	float c=dot(p,vec2(.041,.012)), d=dot(p,vec2(-.016,.046));
-	vec4 short_wave=sin(vec4(a-clock*.99,a+clock*.99+.4,b-clock*1.07,b+clock*1.07+.8));
-	vec4 long_wave=sin(vec4(c-clock*.65,c+clock*.65+1.,d-clock*.69,d+clock*.69-.6));
-	return shelter(p)*(.11*sin(c+clock*.56)+.045*sin(b+clock*.94)+.50*dot(wind_chop,short_wave)+.79*dot(wind_swell,long_wave));
+// Refraction of wave trains by slowly varying spatial phase. Return
+// displacement and analytic x/z derivatives together, in chart metres.
+vec3 sea_state(vec2 p){
+	vec2 k=vec2(.023,-.019), l=vec2(.015,.027);
+	float u=dot(p,k), v=dot(p,l);
+	vec2 q=p+vec2(13.*sin(u)+7.*sin(v),11.*sin(v)-6.*sin(u));
+	vec2 A=vec2(.095,.031),B=vec2(-.028,.112),C=vec2(.041,.012),D=vec2(-.016,.046);
+	float a=dot(q,A),b=dot(q,B),c=dot(q,C),d=dot(q,D);
+	vec4 sw=vec4(a-clock*.99,a+clock*.99+.4,b-clock*1.07,b+clock*1.07+.8);
+	vec4 lw=vec4(c-clock*.65,c+clock*.65+1.,d-clock*.69,d+clock*.69-.6);
+	float h=.11*sin(c+clock*.56)+.045*sin(b+clock*.94)+.50*dot(wind_chop,sin(sw))+.79*dot(wind_swell,sin(lw));
+	vec4 x=.50*wind_chop*cos(sw),y=.79*wind_swell*cos(lw);
+	vec2 g=A*(x.x+x.y)+B*(x.z+x.w+.045*cos(b+clock*.94))+C*(y.x+y.y+.11*cos(c+clock*.56))+D*(y.z+y.w);
+	vec2 gradient=g+dot(g,vec2(13.,-6.))*cos(u)*k+dot(g,vec2(7.,11.))*cos(v)*l;
+	return shelter(p)*vec3(h,gradient);
 }
+float swell(vec2 p){return sea_state(p).x;}
 void vertex(){
-    pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+    pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz+chart_origin.xyz;
     VERTEX.y+=swell(pos.xz)*shoaling(chart_height(pos.xz));
     pos.y=VERTEX.y;
 }
@@ -85,13 +96,23 @@ vec3 harbor_reflection(vec3 vp,vec3 ray,vec3 sky,mat4 proj,mat4 ip) {
 	}
 	return result;
 }
+float patch_value(ivec2 tile){
+	uint h=uint(tile.x)*1664525u+uint(tile.y)*1013904223u;
+	h^=h>>16u; h*=2246822519u; h^=h>>13u;
+	return float(h & 65535u)/65535.;
+}
+float patches(vec2 uv){
+	ivec2 tile=ivec2(floor(uv));vec2 f=fract(uv);f=f*f*(3.-2.*f);
+	return mix(mix(patch_value(tile),patch_value(tile+ivec2(1,0)),f.x),
+		mix(patch_value(tile+ivec2(0,1)),patch_value(tile+ivec2(1,1)),f.x),f.y);
+}
 void fragment(){
 	float terrain_height=chart_height(pos.xz);
 	// Test each fragment too. A coarse offshore grid triangle may span a headland.
 	if(terrain_height>=.12){discard;}
 	// Sample the actual walking hull widths in the moving ship frame.
 	if(!open_shallop && hull_length>0. && distance(pos.xz,vessel)<hull_length*.60){
-		vec3 q=(shallop_from_world*vec4(pos,1.)).xyz;
+		vec3 q=(shallop_from_world*vec4(pos-chart_origin,1.)).xyz;
 		float station=(q.z/hull_length+.50)*24.;
 		if(station>=0. && station<24.){
 			int i=int(floor(station));
@@ -101,7 +122,7 @@ void fragment(){
 	}
 	// Keep crests outside the low open sole even when the hull is heeled and laden.
 	if(open_shallop && distance(pos.xz,vessel)<4.5){
-		vec3 q=(shallop_from_world*vec4(pos,1.)).xyz;
+		vec3 q=(shallop_from_world*vec4(pos-chart_origin,1.)).xyz;
 		float z=q.z/4.;
 		if(abs(z)<.98){
 			float k=-.53+.41*pow(abs(z),2.7);
@@ -117,23 +138,26 @@ void fragment(){
 	}
 
 	vec2 p=pos.xz;
-	float distance_to_eye=length(CAMERA_POSITION_WORLD-pos);
+	float distance_to_eye=length((CAMERA_POSITION_WORLD+chart_origin)-pos);
 	// Use fixed world axes. Rotating world positions by the live wind spun
 	// the surface about the chart origin when the wind veered in the channel.
-	vec2 warp=(texture(flow_map,p*.037+clock*.0015).rg-.5)*.19;
-	// Per-axis repeats over a 1000 m phase wrap: 144/210, 330/280 and 310/310.
+	// Incommensurate rotated domains and a low-frequency distortion field.
+	mat2 rot=mat2(vec2(.7986,.6018),vec2(-.6018,.7986));
+	vec2 field=texture(flow_map,rot*p*.0137).rg-.5;
+	vec2 warp=field*.56+(texture(flow_map,p*.037+clock*.0015).rg-.5)*.17;
 	vec2 broad_uv=-p*vec2(.096,.14)+surface_drift_metres*vec2(.144,.21);
-	vec2 detail_uv=(p-surface_drift_metres)*vec2(.33,.28);
+	vec2 detail_uv=(mat2(vec2(.263,.199),vec2(-.169,.224))*(p-surface_drift_metres));
 	vec2 a=texture(normal_a,broad_uv+warp).rg*2.-1.;
-	vec2 b=texture(normal_b,detail_uv+warp).rg*2.-1.;
-	float dx=(swell(p+vec2(.18,0))-swell(p-vec2(.18,0)))/.36;
-	float dz=(swell(p+vec2(0,.18))-swell(p-vec2(0,.18)))/.36;
+	vec2 b=transpose(rot)*(texture(normal_b,detail_uv-warp.yx*1.38).rg*2.-1.);
+	vec3 state=sea_state(p);
+	float dx=state.y;
+	float dz=state.z;
 	vec2 chop=(-a)*(.18+.18*weather)+b*.11;
 	float local_rain=voyage_conditions(p).x;
 	vec2 impacts=rain_slopes(p,local_rain*sky_exposure(p),distance_to_eye);
 	float depth_factor=shoaling(terrain_height);
 	vec3 n=normalize(vec3(-dx*depth_factor+chop.x+impacts.x,1.,-dz*depth_factor+chop.y+impacts.y));
-	vec3 v=normalize(CAMERA_POSITION_WORLD-pos);
+	vec3 v=normalize((CAMERA_POSITION_WORLD+chart_origin)-pos);
 	vec3 reflected=reflect(-v,n);reflected.y=abs(reflected.y);
 	float horizon=smoothstep(.025,.48,reflected.y);
 	vec3 sky=mix(vec3(.45,.59,.70),vec3(.13,.32,.58),horizon);
@@ -153,7 +177,7 @@ void fragment(){
 	vec3 bent=view_position(refracted,d2,INV_PROJECTION_MATRIX);
 	if(d2<.00001 || bent.z>VERTEX.z-.035){refracted=SCREEN_UV;bent=bottom;}
 	float water_path=clamp(length(bent-VERTEX),.0,100.);
-	vec3 bottom_world=(INV_VIEW_MATRIX*vec4(bent,1.)).xyz;
+	vec3 bottom_world=(INV_VIEW_MATRIX*vec4(bent,1.)).xyz+chart_origin;
 	float frame=mod(clock*9.,16.);
 	float caustic=mix(texture(caustics,vec3(bottom_world.xz*.31,floor(frame))).r,texture(caustics,vec3(bottom_world.xz*.31,mod(floor(frame)+1.,16.))).r,fract(frame));
 	vec3 seafloor=textureLod(scene_color,refracted,.0).rgb*(.81+caustic*.60*(1.-weather)*exp(-water_path*.15)*daylight);
@@ -212,7 +236,15 @@ void fragment(){
 	float filaments=texture(foam_map,(p-surface_drift_metres)*.31+warp).r;
 	float shore=(1.-smoothstep(.04,.66,travel))*.55;
 	float energy=dot(wind_chop,vec4(1.));
-	float crests=smoothstep(.24,.78,pos.y/(.65+.5*energy))*smoothstep(.15,1.5,energy)*.68;
+	// Breaking occurs in local packets where a crest has a steep face.
+	// Evaluate at the fragment, independently of the camera-following mesh.
+	vec2 drifted=rot*(p-surface_drift_metres);
+	float packet=patches(drifted*vec2(1.76,.63)+warp)*.72+patches(drifted.yx*2.31+warp)*.28;
+	float height=state.x*depth_factor/(.65+.5*energy);
+	float slope=length(state.yz)*depth_factor;
+	float crests=smoothstep(.18,.62,height)*smoothstep(.009,.047,slope)
+		*smoothstep(.61,.82,packet)*smoothstep(.15,1.5,energy)*.83;
+	crests*=1.-smoothstep(.35,2.8,length(fwidth(p)));
 	float white=clamp((wake+shore+crests)*smoothstep(.27,.76,filaments),0.,.88);
 	water=mix(water,vec3(.67,.77,.73)*mix(.08,1.,daylight),white);
 	vec3 strike=normalize(flash_source-pos);

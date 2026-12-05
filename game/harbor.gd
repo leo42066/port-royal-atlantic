@@ -11,6 +11,8 @@ var people:Array=[]
 var loads:=Node3D.new()
 var models:Dictionary={}
 var cached:Dictionary={}
+var foot_bounds:Dictionary={}
+var plinths:Array=[]
 var label_font=preload("res://assets/title.ttf")
 var town_edge
 var bounds:=Rect2()
@@ -148,6 +150,7 @@ func build_pier(structure,x0:float,x1:float,z:float,width:float):
 func build(port:Dictionary,idx:int,canopy:Mesh):
 	id=idx;plan=port.city;position=Vector3(port.p.x,0,port.p.y);rotation.y=-float(port.angle);add_child(loads)
 	town_edge = preload("res://art/field/town_edge.gd").for_port(idx,plan)
+	var footings=Stonework.new()
 	var structure=preload("res://art/quay_masonry.gd").new();var L=float(plan.L);var batches={};var street_furnishings={}
 	if idx==0:
 		structure.tile_writer=bake_static
@@ -187,12 +190,12 @@ func build(port:Dictionary,idx:int,canopy:Mesh):
 	for v in plan.buildings:
 		var nm:String=v[0];var entry=Vector2(v[1],v[2]);var angle=float(v[3]);var basis=Basis(Vector3.UP,-angle).scaled_local(Vector3(v[4],v[6],v[5]))
 		var tr=Transform3D(basis,position3(entry,v[7]));var center=Vector2(v[10],v[11]);bounds=bounds.expand(center)
-		if id==0 and not structure.baked_shells:foundation(structure,tr,nm)
+		if not nm.begins_with("house"):foundation(footings,tr,nm)
 		if nm.begins_with("house"):
 			var sill:=ground(entry)
 			if absf(tr.origin.y-sill)>.16 or absf(tr.origin.y-ground(center))>.24:
 				tr.origin.y=minf(sill,ground(center)+.09)+.035
-				foundation(structure,tr,nm)
+			foundation(footings,tr,nm)
 			var grid=Vector2i((entry/34.).floor());var key="%s:%s"%[nm,grid]
 			if not batches.has(key):batches[key]=[nm,[]]
 			batches[key][1].append(tr);occupy(center,Vector2(v[8]-.60,v[9]-.50),angle)
@@ -301,6 +304,7 @@ func build(port:Dictionary,idx:int,canopy:Mesh):
 			for off in [Vector3(0,0,1.12),Vector3(.42,0,2.07)]:
 				model("cask",center+off).scale=Vector3.ONE*.78
 	structure.flush(self)
+	footings.flush(self)
 	var garden_trees=[] if id in [0,1] else quayside_gardens(L)
 	if id==1:
 		var flora=preload("res://art/field/flora.gd")
@@ -501,11 +505,12 @@ func berth_merchant(structure):
 			for offset in [-2.,1.5,5.]:
 				var center=Vector2(float(pier[1])+offset,z)
 				var clear=true
-				for x in [-10.,0.,10.]:
-					for dz in [-2.7,2.7]:
+				for x in [-11.8,-9.,-6.,-3.,0.,3.,6.,9.,11.8]:
+					for dz in [-3.5,0.,3.5]:
 						if ground(center+Vector2(x,dz))> -2.55:clear=false
 				if not clear or center.length()<40.:continue
-				var ship=model("merchant",Vector3(center.x,0,center.y))
+				var ship=preload("res://art/merchant/merchant_structure.glb").instantiate()
+				add_child(ship);ship.position=Vector3(center.x,0,center.y)
 				ship.rotation.y=-PI*.5
 				ship.name="BerthedMerchant"
 				moored_hull=Rect2(center-Vector2(11.8,3.35),Vector2(23.6,6.7))
@@ -568,18 +573,29 @@ func quayside_gardens(length:float)->Array:
 	return trees
 
 func foundation(build,tr:Transform3D,kind:String):
-	var spans={"house0":Vector2(6.22,6.24),"house1":Vector2(6.5,8.99),"house2":Vector2(5.96,5.86),"house3":Vector2(5.78,7.78)}
-	var span:Vector2
-	if spans.has(kind):span=spans[kind]
-	else:span=Vector2(plan.rooms[kind][0],plan.rooms[kind][1])
-	# Bed the walls on a level masonry sill, with buried skirts following each corner.
-	var corners=[]
-	for xz in [Vector2(-.5,0),Vector2(.5,0),Vector2(.5,-1),Vector2(-.5,-1)]:
-		corners.append(tr*Vector3(xz.x*(span.x+.09),.058,xz.y*(span.y+.09)+.035))
-	for i in 4:
-		var a:Vector3=corners[i];var b:Vector3=corners[(i+1)%4]
-		var low=minf(minf(ground(Vector2(a.x,a.z)),ground(Vector2(b.x,b.z)))-.50,a.y-.21)
-		build.face("stone",b,a,Vector3(a.x,low,a.z),Vector3(b.x,low,b.z))
+	# Measure actual sill and porch geometry of this port's architectural kit.
+	# Mesh origins sit on the entry, not the footprint centre.
+	if not foot_bounds.has(kind):
+		var mesh:=mesh_for(kind)
+		var bounds_local:=AABB()
+		for i in mesh.get_surface_count():
+			var verts:PackedVector3Array=mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
+			for v in verts:
+				if v.y<.23:bounds_local=bounds_local.expand(v)
+		foot_bounds[kind]=bounds_local
+	var bounds_local:AABB=foot_bounds[kind]
+	var sz:=bounds_local.size*tr.basis.get_scale()
+	var middle:=tr*bounds_local.get_center()
+	var top:=tr.origin.y+.008
+	var base:=top-.28
+	for i in 5:
+		for j in 5:
+			var q:=tr*(bounds_local.position+bounds_local.size*Vector3(i*.25,0,j*.25))
+			base=minf(base,ground(Vector2(q.x,q.z))-.55)
+	middle.y=(base+top)*.5
+	sz.y=top-base
+	build.box("stone",middle,sz,tr.basis.orthonormalized().get_euler().y)
+	plinths.append([tr,bounds_local,base,top])
 
 func royal_lane(build,pts,width:float,material:String):
 	for i in range(1,pts.size()):

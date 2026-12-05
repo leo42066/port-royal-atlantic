@@ -1,4 +1,5 @@
 shader_type spatial;
+global uniform vec3 chart_origin;
 #include "res://terrain/elevation.gdshaderinc"
 uniform sampler2D shore_layers : filter_linear,repeat_disable;
 uniform sampler2D sand : source_color,filter_linear_mipmap_anisotropic,repeat_enable;
@@ -19,7 +20,7 @@ uniform sampler2D region_palette : filter_linear,repeat_disable;
 varying vec3 ground_position;
 varying vec3 geom_up;
 void vertex(){
-	vec2 p=(MODEL_MATRIX*vec4(VERTEX,1.)).xz;
+	vec2 p=(MODEL_MATRIX*vec4(VERTEX,1.)).xz+chart_origin.xz;
 	float h=terrain_elevation(p);
 	float step_size=3.+9.*smoothstep(1000.,2350.,length(p+vec2(2940.,2880.)));
 	vec2 d=vec2(step_size,0.);
@@ -95,5 +96,5 @@ void fragment(){
 	ROUGHNESS=mix(.87,.53,tidal);SPECULAR=.28;
 	vec2 relief=(texture(gravel_normal,q*.38).rg*2.-1.)*.17*gravel_line;
 	NORMAL=normalize(mat3(VIEW_MATRIX)*normalize(up+vec3(relief.x,0.,-relief.y)));
-	wet_ground(p,up,mix(.29,.40,soil),CAMERA_POSITION_WORLD,mat3(VIEW_MATRIX),ALBEDO,ROUGHNESS,SPECULAR,NORMAL);
+	wet_ground(p,up,mix(.29,.40,soil),(CAMERA_POSITION_WORLD+chart_origin),mat3(VIEW_MATRIX),ALBEDO,ROUGHNESS,SPECULAR,NORMAL);
 }

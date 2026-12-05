@@ -116,6 +116,11 @@ func point_cord(start:Vector3,end:Vector3,sag:float):
 	if bait.visible:cord.surface_add_vertex(bait.global_position-start)
 	cord.surface_end()
 
+func shift_effects(delta:Vector3):
+	splash_at+=delta
+	for ring in rings:ring.position+=delta
+	for voice in audio:voice.position+=delta
+
 func draw(game,r:Dictionary,t:float,flight:float,landing:float):
 	show()
 	var phase:String=r.get("phase","idle")
@@ -137,7 +142,7 @@ func draw(game,r:Dictionary,t:float,flight:float,landing:float):
 	var at:Vector2=r.float_at
 	var y:float=game.ocean.wave(at,t,game.storm)
 	wave_y=y
-	var end:=Vector3(at.x,y+.044,at.y)
+	var end:Vector3=Vector3(at.x,y+.044,at.y)-game.chart_origin
 	if phase=="cast":
 		end=start.lerp(end,cast_frac)+Vector3.UP*sin(PI*cast_frac)*1.6
 	elif phase=="fight":
@@ -159,7 +164,7 @@ func draw(game,r:Dictionary,t:float,flight:float,landing:float):
 		if not ring.visible:continue
 		var a:float=t-float(ring.get_meta("birth"));var strength:float=ring.get_meta("amount")
 		if a>1.15 or a<0.:ring.hide();continue
-		var p:=Vector2(ring.position.x,ring.position.z)
+		var p:=Vector2(ring.position.x+game.chart_origin.x,ring.position.z+game.chart_origin.z)
 		ring.position.y=game.ocean.wave(p,t,game.storm)+.019
 		var scale_x:=.08+a*(.74+strength*.55)
 		ring.scale=Vector3(scale_x,.32,scale_x*.93)

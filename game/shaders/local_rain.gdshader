@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded,cull_disabled,shadows_disabled,depth_draw_never;
+global uniform vec3 chart_origin;
 #include "res://shaders/rain_surface.gdshaderinc"
 
 uniform vec3 motion;
@@ -12,7 +13,7 @@ varying float shade;
 void vertex(){
 	vec3 eye=INV_VIEW_MATRIX[3].xyz;
 	vec3 box=vec3(42.,24.,42.);
-	vec3 offset=mod(INSTANCE_CUSTOM.xyz*box+motion-eye+box*.5,box)-box*.5;
+	vec3 offset=mod(INSTANCE_CUSTOM.xyz*box+motion-mod(chart_origin,box)-eye+box*.5,box)-box*.5;
 	vec3 center=eye+offset;
 	float distance_to_eye=length(offset);
 	vec3 direction=normalize(fall_axis);
@@ -23,7 +24,7 @@ void vertex(){
 	vec3 pos=center+side*VERTEX.x*width+direction*VERTEX.y*length_m;
 	POSITION=PROJECTION_MATRIX*VIEW_MATRIX*vec4(pos,1.);
 	opacity=smoothstep(.68,2.,distance_to_eye)*(1.-smoothstep(16.,21.,length(offset.xz)))
-		*(1.-smoothstep(9.,12.,abs(offset.y)))*sky_exposure(center.xz);
+		*(1.-smoothstep(9.,12.,abs(offset.y)))*sky_exposure(center.xz+chart_origin.xz);
 	shade=INSTANCE_CUSTOM.w;
 }
 void fragment(){

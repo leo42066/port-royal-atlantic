@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled;
+global uniform vec3 chart_origin;
 uniform sampler2D baked : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D timber : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D masonry : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -20,7 +21,7 @@ uniform bool port_royal_shell=false;
 varying vec3 local_normal;
 void vertex(){
 	local_pos=VERTEX;
-	household=fract(sin(dot(mod(MODEL_MATRIX[3].xz,vec2(593.0)),vec2(.347,.729)))*1487.0);
+	household=fract(sin(dot(mod(MODEL_MATRIX[3].xz+chart_origin.xz,vec2(593.0)),vec2(.347,.729)))*1487.0);
 	facade_tint=COLOR.rgb;
 	local_normal=NORMAL;
 }

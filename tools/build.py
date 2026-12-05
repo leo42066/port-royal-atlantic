@@ -72,6 +72,10 @@ def write_pack(target, cache, weather_files):
     sources = LAYOUT["sources"]
     present = {p.relative_to(GAME).as_posix(): p for p in GAME.rglob("*") if p.is_file() and not any(part.startswith(".") for part in p.relative_to(GAME).parts) and p.suffix != ".uid"}
     present.update(weather_files)
+    overrides = ROOT / "tools/forge_overrides"
+    for patch in overrides.rglob("*"):
+        if patch.is_file():
+            present["addons/atmosphere_forge/" + patch.relative_to(overrides).as_posix()] = patch
     changed = {name for name, p in present.items() if name not in sources or digest(p) != sources[name]}
     missing = sources.keys() - present.keys()
     if "project.godot" in missing:

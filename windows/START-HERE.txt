@@ -1,3 +1,11 @@
+Port Royal Atlantic 0.4.40 | Windows x64
+
+Extract the full folder to a fresh location. Run PortRoyalAtlantic.exe with its matching PortRoyalAtlantic.pck alongside it. Choose Continue for an existing career. Back up your career before a long test voyage.
+
+The December fixes cover the cargo hold, rod, storm clouds, ocean, merchant stern and town foundations. See Review/Critical-0.4.40.md for measured results and remaining checks. The rain slider is still in Gameplay.
+
+Optional frame test on your own hardware. Close the game, run Measure-Trip.cmd and let it exit. A text report opens in Notepad. Repeat once to distinguish first-use stalls from the warmed run. This test blocks career writes.
+
 Port Royal Atlantic 0.4.39 | Windows x64
 Voyage #2 playtest. The trading ketch has a wider hold and its shelf has been removed. Low sails have been recut across the fleet.
 

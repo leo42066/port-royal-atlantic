@@ -1,5 +1,7 @@
 # Port Royal Atlantic
 
+Version `0.4.40` addresses the December voyage report, including hold jitter, storm transitions, sea patterns, traffic hulls and masonry under porches. [Read the measurements and open issues](windows/Review/Critical-0.4.40.md). The full Windows build includes Measure-Trip.cmd for checking frame times on the RX 580.
+
 Version `0.4.39` widens the trading ketch, restores the original fishing controls, and adds free storage chests, spillable drinking-water barrels, charcoal and a quantity-based provisions counter. The [Voyage #2 review](windows/Review/Voyage-2-0.4.39.md) lists controls, measured results and remaining playtest questions.
 
 Version `0.4.38` raises the trading ketch’s mizzen and the foot of its forward course for a clearer view from the tiller. Existing careers pick up the rig change on Continue.
