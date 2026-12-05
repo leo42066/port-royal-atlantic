@@ -322,3 +322,8 @@ PASS season, wind seed, active time, rain history and listener restore
 Underway 30 min, displacement m=1486.41320800781 final kn=1.99498808599566 longest near-calm minutes=0
 PASS slow sloop makes way under normal game physics
 WEATHER_RESULT 0
+
+ship/candidate/forge_pacific
+
+START (10.70864, -86.52471) position (-20842.4, 13069.6) course -45.0 true wind 1.30053503109932
+FINISH distance 1628.55627441406 true wind 6.22630734973907 ship kn 4.46617601838652 first over 2 kn seconds 930.75 time weak seconds 930.75

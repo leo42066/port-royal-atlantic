@@ -41,6 +41,7 @@ def main():
         run('baseline','forge_resume',profile,True)
         run('candidate','forge_resume',profile)
     run('candidate','forge_world')
+    run('candidate','forge_pacific')
     for version in (['candidate'] if args.candidate_only else ['baseline','candidate']):
         for case in ['forge_cost','americas_air','americas_wind','outbound_tacks','voyage_weather',
                      'americas_passage-1691','americas_passage-17','americas_passage-9821',
