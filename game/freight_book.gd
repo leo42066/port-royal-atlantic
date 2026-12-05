@@ -79,7 +79,11 @@ func restore(snapshot: Dictionary):
 func candidates(id: int) -> Array:
 	var all_ports := []
 	for n in atlas.ports.size():
-		if n != id: all_ports.append(n)
+		if n == id:continue
+		var distance:float=atlas.length_between(n,id)
+		# Retain every overseas destination while favoring regional work.
+		var weight=18 if distance<13000 else (6 if distance<52000 else 1)
+		for j in weight:all_ports.append(n)
 	return all_ports
 
 func make_board(id: int):

@@ -1,7 +1,7 @@
 extends RefCounted
 const TYPES={"receiving":"warehouse","office":"shipping_office","shop":"provision_shop","yard":"shipyard"}
 static func region(town)->String:
-	if town.has("style"):return town.style
+	if town.get("style","") in ["boston","london","cadiz","elmina","zanzibar","muscat","kochi","guangzhou","nagasaki","honolulu","salvador","port_royal"]:return town.style
 	if float(town.lat)>=32.:return "boston"
 	if float(town.lat)<0.:return "salvador" if float(town.lon)>-60. else "cadiz"
 	if float(town.lon)<-84.:return "cadiz"

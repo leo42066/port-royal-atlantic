@@ -12,6 +12,7 @@ var water_drift=preload("res://water_drift.gd").new()
 var econ=Economy.new()
 var dock_contact=preload("res://art/dock_collision.gd").new()
 const SailResponse=preload("res://sail_response.gd")
+var ice=preload("res://world/ice.gd").new()
 var traffic=preload("res://traffic.gd").new()
 var ui=preload("res://interface.gd").new()
 var preferences=preload("res://ui/preferences.gd").new()
@@ -118,7 +119,7 @@ func _ready():
 	ocean.sound=preload("res://weather/sea_rain_mix.gd").new()
 	ocean.surface_weather=weather
 	atlas.setup();econ.initialize(atlas);ocean.atlas=atlas;add_child(ocean);ocean.ready_world();ocean.stream_at(Vector2.ZERO)
-	add_child(traffic);traffic.weather=weather;traffic.setup(atlas,econ)
+	add_child(ice);add_child(traffic);traffic.weather=weather;traffic.setup(atlas,econ)
 	add_child(stow);stow.setup(self)
 	add_child(sea_work);sea_work.setup(self)
 	add_child(passage);passage.setup(self)
@@ -272,6 +273,7 @@ func set_dest(id:int):
 	chart_info.tooltip_text=logtext
 	if chart_note:chart_note.text=logtext
 func advance_marks():
+	if absf(p.x-pilot_origin.x)>360000.:plan_from_ship()
 	if not ui.chart.marks.is_empty():
 		if p.distance_to(atlas.world.near_to(ui.chart.marks[0],p))<16.:
 			ui.chart.marks.remove_at(0);plan_from_ship()
@@ -987,6 +989,8 @@ func advance_boat(to:Vector2,proposed_heading:float=NAN):
 	if panama.blocked(to):
 		stop_at_obstruction("Lock entrance · F to hand over the bow line at the helm");return
 	to=atlas.world.wrap(to)
+	if ice.blocked(p,to):
+		stop_at_obstruction("Ice ahead. Steer clear.");return
 	var outside:bool=to.y<atlas.world.ORIGIN.y+120. or to.y>atlas.world.ORIGIN.y+atlas.world.SIZE.y-120.
 	if outside or atlas.height_at(to)>=-.6:
 		to=p
@@ -1043,6 +1047,7 @@ func _process(dt:float):
 	var sighting:bool=active and page=="" and mount_lamps.selected<0 and not angling.equipped and not sea_work.hook.equipped and not angling.suppress_zoom and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 	eye.fov=lerpf(eye.fov,42. if sighting else 73.,1.-exp(-dt*12.))
 	ocean.coast.eye_height=eye.global_position.y
+	ice.stream(p,atlas)
 	var view=p if active else Vector2.ZERO;closest=atlas.nearest(view);ocean.shelter_at=atlas.ports[closest].p;ocean.stream_at(atlas.at(last_port,foot) if active and ashore else view)
 	if not active:water_drift.advance(dt,ocean.wind_bearing)
 	ocean.water_mat.set_shader_parameter("surface_drift_metres",water_drift.offset())
