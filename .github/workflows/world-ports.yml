@@ -53,5 +53,5 @@ jobs:
             .cache/forge
           key: waterfront-import-3b86bc-1
       - name: Capture player views
-        if: success()
+        if: always()
         run: bash tools/world_review.sh

@@ -60,5 +60,7 @@ func run():
 			walks+=1
 			if bad:failures+=1
 		h.free()
+	g.free()
+	await process_frame
 	print("ROOMS ",walks," variants ",variants.size()," failed ",failures)
 	quit(int(failures!=0 or walks!=ports*4 or variants.size()!=48))

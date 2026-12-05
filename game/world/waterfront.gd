@@ -21,6 +21,7 @@ static func arrange(ports):
 			if role=="yard":xz+=Vector2(-2.,3.)
 			var low:Array=spec.bounds_open_m.min
 			var high:Array=spec.bounds_open_m.max
+			xz.x=minf(xz.x,-float(city.L)-9.5-float(high[2]))
 			var shape:=Rect2(xz+Vector2(low[2],-high[0]),Vector2(float(high[2])-low[2],float(high[0])-low[0]))
 			var desk:=xz+offset(spec.markers.Service)
 			city.services[role]=[desk.x,desk.y]

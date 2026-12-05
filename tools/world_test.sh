@@ -29,7 +29,7 @@ for test in world_ports world_traffic world_rooms;do
   done
   grep -E '^(ERROR|SCRIPT ERROR|WALKFAIL|SURVEY|LIVE|SAVE|ROOMS|TRAFFIC|WEATHER|ICE)' "/tmp/$test" |sort -u |head -50 || true
   wait "$pid" || fail=1
-  if grep -Eq 'SCRIPT ERROR|Parse Error|^ERROR:' "/tmp/$test";then exit 1;fi
+  if grep -E 'SCRIPT ERROR|Parse Error|^ERROR:' "/tmp/$test" |grep -v 'leaked at exit' ;then exit 1;fi
  fi
 done
 

@@ -4,6 +4,9 @@ mkdir -p /tmp/review
 timeout 360 xvfb-run -a -s '-screen 0 960x540x24' godot --rendering-method gl_compatibility --audio-driver Dummy --resolution 960x540 --fixed-fps 60 --main-pack build/windows/PortRoyalAtlantic.pck --script "$PWD/qa/world_review.gd" >/tmp/pictures 2>&1 || { tail -20 /tmp/pictures;exit 1; }
 grep -E '^(ERROR|SCRIPT ERROR|SHADER ERROR)' /tmp/pictures | sort -u | head || true
 test -f /tmp/review/Zanzibar.jpg
+git fetch --depth=1 origin main
+git worktree add --detach /tmp/picture-branch FETCH_HEAD
+cd /tmp/picture-branch
 mkdir -p review-world
 cp /tmp/review/*.jpg review-world/
 git config user.name 'Port Royal Build'; git config user.email 'build@users.noreply.github.com'
