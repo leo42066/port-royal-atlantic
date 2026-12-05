@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   voyage:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - name: Prepare Godot and reference data
@@ -57,12 +57,14 @@ jobs:
         run: bash tools/world_review.sh
       - name: Smoke-test Windows executable under Wine
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends wine64 > /tmp/apt
+          sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends wine wine64 > /tmp/apt
           cd build/windows
-          WINEDEBUG=-all timeout 150 xvfb-run -a /usr/lib/wine/wine64 PortRoyalAtlantic.exe --headless --quit-after 20 > /tmp/windows-log 2>&1
+          WINEDEBUG=-all timeout 150 xvfb-run -a wine PortRoyalAtlantic.exe --headless --quit-after 20 > /tmp/windows-log 2>&1 || { tail -12 /tmp/windows-log;exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|^ERROR:' /tmp/windows-log |grep -v 'leak';then exit 1;fi
           echo 'Windows template startup completed under Wine'
 
+      - name: Import a previous career and test departure, clerk and freight pickup
+        run: bash tools/world_career.sh
       - name: Publish the tested playtest if requested
         if: contains(github.event.head_commit.message, '[world release]')
         env:

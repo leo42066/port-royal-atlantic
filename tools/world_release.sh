@@ -22,6 +22,7 @@ grep -q 'ROOMS 740 variants 48 failed 0' /tmp/world_rooms
  echo "https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
  echo
  grep -hE '^(SURVEY|TRAFFIC|ICE|LIVE|ROOMS|WEATHER)' /tmp/world_ports /tmp/world_traffic /tmp/world_rooms
+ grep '^CAREER' /tmp/world_career
  echo 'Windows template launched under Wine. Linux Godot rendered the review views.'
  echo 'Headless shutdown diagnostics follow.'
  grep -h 'leaked at exit' /tmp/world_rooms /tmp/windows-log | sort -u || :
