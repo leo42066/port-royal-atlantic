@@ -16,6 +16,7 @@ var plinths:Array=[]
 var label_font=preload("res://assets/title.ttf")
 var town_edge
 var bounds:=Rect2()
+var waterfront=preload("res://world/waterfront.gd").new()
 var floor_levels:Dictionary={}
 var signs:Array=[]
 var moored_hull:=Rect2()
@@ -196,6 +197,8 @@ func build(port:Dictionary,idx:int,canopy:Mesh):
 	for v in plan.buildings:
 		var nm:String=v[0];var entry=Vector2(v[1],v[2]);var angle=float(v[3]);var basis=Basis(Vector3.UP,-angle).scaled_local(Vector3(v[4],v[6],v[5]))
 		var tr=Transform3D(basis,position3(entry,v[7]));var center=Vector2(v[10],v[11]);bounds=bounds.expand(center)
+		if plan.waterfront.has(nm):
+			waterfront.add(self,nm,structure);continue
 		if not nm.begins_with("house"):foundation(footings,tr,nm)
 		if nm.begins_with("house"):
 			var sill:=ground(entry)
@@ -388,6 +391,7 @@ func place_lamps():
 		light_approach(dock[0],dock[1],dock[2],dock[3],style)
 	for v in plan.buildings:
 		var key:String=v[0]
+		if plan.waterfront.has(key):continue
 		if key not in ["office","receiving","shop","yard"]:continue
 		# Small landings have a warehouse light and one private lamp by the office.
 		if key=="yard" or key=="shop" and id in [1,2,5,6,12]:continue
@@ -434,7 +438,10 @@ func on_pier(p:Vector2)->bool:
 	return false
 func on_apron(p:Vector2)->bool:return p.x>=-plan.L-11.7 and p.x<=-plan.L-2.45 and absf(p.y)<53.1
 func room_at(p:Vector2)->String:
+	for key in plan.waterfront:
+		if (plan.waterfront[key].shape as Rect2).has_point(p) and p.x<=plan.waterfront[key].front.x+.18:return key
 	for key in plan.rooms:
+		if plan.waterfront.has(key):continue
 		var door:=service(key)+Vector2(1.15,0)
 		var room:Array=plan.rooms[key]
 		if p.x<door.x+.15 and p.x>door.x-room[1] and absf(p.y-door.y)<float(room[0])*.50:return key
@@ -448,6 +455,7 @@ func floor_at(p:Vector2)->float:
 	if room!="":return float(floor_levels[room])
 	return maxf(.25,ground(p))+.08
 func accessible(p:Vector2)->bool:
+	if not waterfront.clear(self,p):return false
 	if on_pier(p) or is_finite(walkway_height(p)):return true
 	if town_edge.inland(p):return false
 	if not bounds.has_point(p) or (not on_apron(p) and ground(p)<.36):return false
@@ -482,7 +490,7 @@ func show_loads(bookings:Array,port:int,goods:Dictionary,ports:Array,packages:Di
 		for j in mini(lot.staged,20-slot):
 			var pkg:Dictionary=waiting[j] if j<waiting.size() else {}
 			if not pkg.is_empty():cask=pkg.kind=="Barrel"
-			var base=Vector3(service("receiving").x-1.4-floori((slot%12)/3.)*.95,float(floor_levels["receiving"])+floori(slot/12.)*.92,service("receiving").y-1.60+slot%3*.91)
+			var base=waterfront.staged(self,slot)
 			var obj:Node3D
 			if stow and not pkg.is_empty():
 				obj=stow.geometry(pkg)

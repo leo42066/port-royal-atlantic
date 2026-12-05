@@ -17,7 +17,7 @@ if [ ! -d .cache/music ];then
 fi
 if [ -s /tmp/music.pck ];then python tools/world_music.py;fi
 python tools/build.py >/tmp/buildlog 2>&1 || { tail -25 /tmp/buildlog; exit 1; }
-find .cache/forge -iname '*voyage*map*.gd' -exec head -80 {} \;
+grep -ril 'class_name ForgeVoyageMap' .cache --include='*.gd' |head -1|xargs -r head -60 || true
 for test in world_ports world_traffic world_rooms;do
  if [ -f qa/$test.gd ];then
   timeout 320 godot --headless --fixed-fps 60 --main-pack build/windows/PortRoyalAtlantic.pck --script "$PWD/qa/$test.gd" >"/tmp/$test" 2>&1 & pid=$!
@@ -25,6 +25,8 @@ for test in world_ports world_traffic world_rooms;do
     if grep -E 'SCRIPT ERROR|Parse Error' "/tmp/$test";then head -60 "/tmp/$test"; kill "$pid";exit 1;fi
     sleep 2
   done
-  cat "/tmp/$test" | head -120; wait "$pid"
+  grep -E '^(ERROR|SCRIPT ERROR|WALKFAIL|SURVEY|LIVE|SAVE|ROOMS|TRAFFIC|WEATHER|ICE)' "/tmp/$test" |sort -u |head -50 || true
+  wait "$pid"
+  if grep -Eq 'SCRIPT ERROR|Parse Error|^ERROR:' "/tmp/$test";then exit 1;fi
  fi
 done

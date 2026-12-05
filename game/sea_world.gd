@@ -206,6 +206,7 @@ func update_world(t:float,w:float,boat:Vector3,hd:float,speed:float,eye:Vector3,
 	RenderingServer.global_shader_parameter_set("harbor_dusk",1.-smoothstep(-.095,.085,solar))
 	for h in harbors.values():
 		h.lamps.illumination(solar,t)
+		h.waterfront.sky(solar)
 		for berth in h.lamps.berths:
 			for wick: OmniLight3D in berth.lights:
 				var ds := wick.global_position.distance_squared_to(eye+global_position)

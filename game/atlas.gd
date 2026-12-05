@@ -50,6 +50,7 @@ func setup():
 	expansion_peaks=JSON.parse_string(FileAccess.get_file_as_string("res://americas/peaks.json"))
 	terrain_source.setup(origins,raster_size,pixel_size)
 	for p in ports:p.p=Vector2(p.p[0],p.p[1])
+	preload("res://world/waterfront.gd").arrange(ports)
 	world.setup(ports.size())
 	terrain_source.setup_globe(ports)
 	for key in data.routes:

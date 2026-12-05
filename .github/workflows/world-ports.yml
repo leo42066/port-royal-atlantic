@@ -31,6 +31,14 @@ jobs:
         with:
           path: game/globe
           key: chart-${{ hashFiles('tools/earth.py','tools/world_calls.csv') }}
+      - uses: actions/cache@v4
+        with:
+          path: |
+            .cache/global/kit
+            .cache/global/waterfront.zip
+            .cache/music
+            .cache/forge
+          key: waterfront-import-3b86bc-1
       - name: Build and verify
         run: |
           if [ -f tools/world_build.sh ]; then bash tools/world_build.sh; fi
