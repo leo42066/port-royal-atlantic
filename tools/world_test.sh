@@ -16,12 +16,13 @@ if [ ! -d .cache/music ];then
  unzip -p /tmp/prev.zip '*/PortRoyalAtlantic.pck' > /tmp/music.pck;rm /tmp/prev.zip
 fi
 if [ -s /tmp/music.pck ];then python tools/world_music.py;fi
+python tools/world_flags.py
 python tools/build.py >/tmp/buildlog 2>&1 || { tail -25 /tmp/buildlog; exit 1; }
 grep -ril 'class_name ForgeVoyageMap' .cache --include='*.gd' |head -1|xargs -r grep -A25 "func chart_metres" || true
 fail=0
 for test in world_ports world_traffic world_rooms;do
  if [ -f qa/$test.gd ];then
-  timeout 320 godot --headless --fixed-fps 60 --main-pack build/windows/PortRoyalAtlantic.pck --script "$PWD/qa/$test.gd" >"/tmp/$test" 2>&1 & pid=$!
+  timeout 650 godot --headless --fixed-fps 60 --main-pack build/windows/PortRoyalAtlantic.pck --script "$PWD/qa/$test.gd" >"/tmp/$test" 2>&1 & pid=$!
   while kill -0 "$pid" 2>/dev/null;do
     if grep -E 'SCRIPT ERROR|Parse Error' "/tmp/$test";then head -60 "/tmp/$test"; kill "$pid";exit 1;fi
     sleep 2

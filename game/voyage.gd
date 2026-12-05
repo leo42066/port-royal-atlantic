@@ -174,6 +174,8 @@ func build_ship():
 	dock_contact.select_hull(econ.hull)
 	if is_instance_valid(vessel):remove_child(vessel);vessel.queue_free()
 	vessel=Fleet.new();add_child(vessel);vessel.build(econ.hull)
+	var yards=preload("res://world/yards.gd")
+	yards.stamp(vessel,yards.CLASSIC[econ.hull] if econ.builder=="" or econ.hull==6 else econ.builder)
 	ship_lamps=preload("res://weather/ship_finish.gd").rig(vessel)
 	if vessel.ocean_rig:
 		interior=preload("res://art/atlantic_fleet/ocean_hold.gd").new()
@@ -637,6 +639,7 @@ func desk_cmd(cmd:String,val:Variant):
 				desk.caption.text="Set your freight ashore before changing ships.";return
 			var old=econ.hull;msg=econ.service(last_port) if cmd=="service" else econ.exchange(val)
 			if old!=econ.hull:
+				if cmd=="hull":econ.builder=preload("res://world/yards.gd").made(atlas.ports[last_port].name,econ.hull)
 				econ.pack_lanterns();econ.pantry.exchange_ship();build_ship();snap_berth()
 		"choose":econ.chosen=val;msg="Selected package for handling."
 	if msg!="":stow.sync();write_save();dirty_loads=true

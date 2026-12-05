@@ -89,6 +89,18 @@ func complete_fleet():
 		ships.append({"a":pair[0],"b":pair[1],"s":a.length_between(pair[0],pair[1])*phase,
 			"pilot":2,"wait":0.,"type":i%7 if i<LANES.size() or i>=37 else [2,3,4,2,5,3,0,2,3,2,4,2,3,4,2][i-LANES.size()],
 			"g":"","n":0})
+		if maxi(pair[0],pair[1])>=49 and i%9!=0:
+			var nearest=""
+			var best=INF
+			var yards=preload("res://world/yards.gd")
+			for n in a.ports.size():
+				var home:String=a.ports[n].name
+				if not yards.HOME.has(home):continue
+				var dist:float=a.length_between(n,pair[i%2])
+				if dist<best:nearest=home;best=dist
+			if nearest!="":
+				ships.back()["builder"]=nearest
+				ships.back()["type"]=yards.stock(nearest)[(i/2)%2]
 		if i in [0,1] or i%9==6:ships.back()["depart_after"]=85.+float((i*19)%120)
 		if i>=LANES.size():cargo(ships.back())
 
@@ -303,6 +315,8 @@ func update(dt:float,p:Vector2,clock:float,world,w:float):
 		if not visuals.has(i):
 			var model=preload("res://fleet.gd").new()
 			model.build(s.type,false);add_child(model);visuals[i]=model
+			var yards=preload("res://world/yards.gd")
+			yards.stamp(model,s.get("builder",yards.CLASSIC[s.type]))
 			var lamp:=Lanterns.new()
 			lamp.name="SternLight";lamp.use_working_light()
 			model.add_child(lamp)

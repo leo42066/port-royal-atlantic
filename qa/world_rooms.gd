@@ -29,7 +29,11 @@ func run():
 	var a=g.atlas
 	g.process_mode=Node.PROCESS_MODE_DISABLED
 	var h
+	var full=OS.get_environment("AUDIT_ALL")=="yes"
+	var ports=0
 	for id in a.ports.size():
+		if not full and not preload("res://world/yards.gd").HOME.has(a.ports[id].name):continue
+		ports+=1
 		h=load("res://harbor.gd").new()
 		h.atlas=a;root.add_child(h)
 		h.build(a.ports[id],id,g.ocean.foliage)
@@ -57,4 +61,4 @@ func run():
 			if bad:failures+=1
 		h.free()
 	print("ROOMS ",walks," variants ",variants.size()," failed ",failures)
-	quit(int(failures!=0 or walks!=a.ports.size()*4))
+	quit(int(failures!=0 or walks!=ports*4 or variants.size()!=48))

@@ -53,12 +53,13 @@ func display(type:String,port:int,e,a):
 		else:merchandise(port,e,a)
 	elif type=="yard":
 		if e.commission.is_empty():line("Trade-in value    %d silver"%floori(float(e.Fleet.PRICES[e.hull])*.6))
-		if port in [0,1,2,6,11,12,13,14,15] and e.tier()==3:control(list,"Return naval escort and recover your ship" if e.hull==6 else "Accept naval escort assignment    ·    64 slots","service",0)
+		if (port in [0,1,2,6,11,12,13,14,15] or a.ports[port].name=="London") and e.tier()==3:control(list,"Return naval escort and recover your ship" if e.hull==6 else "Accept naval escort assignment    ·    64 slots","service",0)
 		if e.hull==6:return
 		if e.hull==0 and not e.coastal:control(list,"Coastal sloop refit    ·    Jamaican coast    ·    60 silver","refit",0)
 		if e.hull==2 and not e.ocean_fit:control(list,"Ocean ketch refit    ·    Atlantic freight    ·    300 silver","refit",0)
-		for i in 6:
-			if i!=e.hull:control(list,"%s    ·    %d slots    ·    %d silver before trade-in"%[e.Fleet.NAMES[i],e.Fleet.SLOTS[i],e.Fleet.PRICES[i]],"hull",i)
+		var yards=preload("res://world/yards.gd")
+		for i in yards.stock(a.ports[port].name):
+			if i!=e.hull:control(list,"%s    ·    %d slots    ·    %d silver before trade-in"%[yards.made(a.ports[port].name,i)+" "+yards.GENERIC[i],e.Fleet.SLOTS[i],e.Fleet.PRICES[i]],"hull",i)
 	elif type=="manifest":
 		if e.lots.is_empty():line("Your hold is clear. Visit the shipping office for freight.")
 		for l in e.lots:

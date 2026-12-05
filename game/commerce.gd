@@ -180,7 +180,7 @@ func exchange(id:int)->String:
 	if net>money:return "The shipyard needs %d more silver."%(net-money)
 	money-=net;hull=id;coastal=false;ocean_fit=false;board_port=-1;return "Papers signed. Your new ship is at the berth."
 func service(port:int)->String:
-	if port not in [0,1,2,6,11,12,13,14,15]:return "Call at an English shipping yard."
+	if port not in [0,1,2,6,11,12,13,14,15] and atlas.ports[port].name!="London":return "Call at an English shipping yard."
 	if commission.is_empty():
 		if tier()<3:return "The escort assignment requires an ocean-ready ship."
 		if occupied()>Fleet.SLOTS[6]:return "Clear freight until 64 slots will hold your bookings."
@@ -205,7 +205,8 @@ func advance(t:float):
 			var spec=atlas.ports[i].market[g];var v=int(stocks[i][g]);var tgt=int(spec[2])
 			if spec[0]=="Export":stocks[i][g]=mini(tgt*3,v+2)
 			elif spec[0]=="Import":stocks[i][g]=maxi(0,v-1)
-const FIELDS=["commission","seen","inbound","stocks","lots","board","board_port","visits","serial","money","hull","coastal","ocean_fit","food","water","hunger","thirst","chosen","last_market"]
+var builder:=""
+const FIELDS=["builder","commission","seen","inbound","stocks","lots","board","board_port","visits","serial","money","hull","coastal","ocean_fit","food","water","hunger","thirst","chosen","last_market"]
 func state()->Dictionary:
 	var d={}
 	for k in FIELDS:d[k]=get(k)
