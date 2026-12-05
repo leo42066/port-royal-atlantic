@@ -53,7 +53,7 @@ void fragment(){
 	beach*=mix(1.,.59,tidal);
 	vec3 upper=mix(litter*vec3(.76,.70,.58),turf*vec3(.66,.75,.56),smoothstep(.21,.77,.55*coarse+.45*field));
 	ALBEDO=mix(mix(beach,upper,soil),stone,escarpment*.94)*mix(.88,1.10,coarse);
-	vec3 region=texture(region_palette,(q-atlas_origin)/(atlas_cells*12.)).rgb;
+	vec3 region=texture(region_palette,(q-atlas_origin)/(vec2(5603.,6818.)*12.)).rgb;
 	vec3 dry_sand=mix(grit*vec3(.88,.72,.48),stone*.83,.16+.22*coarse);
 	float inland=smoothstep(2.1,6.4,p.y);
 	float seep=region.g*(1.-smoothstep(1.4,5.5,p.y))*smoothstep(-.1,.9,p.y);

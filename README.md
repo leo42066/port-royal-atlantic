@@ -1,5 +1,7 @@
 # Port Royal Atlantic
 
+The 0.5.0 Americas playtest is on branch `voyage/americas` and tag `v0.5.0`. See the [playtest guide and results](windows/Review/Americas-0.5.0.md) and the [wind handoff](handoffs/weather/README.md). The original Atlantic career is preserved when continuing in the expansion. For the current source use `git clone --branch voyage/americas https://github.com/leo42066/port-royal-atlantic.git` and run `python tools/build.py`. The earlier records below refer to their own releases.
+
 Version `0.4.42` adds live chart routing, the rope hook and timed charcoal, with changes to traffic, coastlines, whales and ship fittings. [Read the playtest record](windows/Review/Voyage-0.4.42.md).
 
 Version `0.4.41` restores the v0.4.28 fishing fight and adds visible, audible water barrel spills, a two-pane chest and new charcoal art. [Read the tests and limitations](windows/Review/Stores-0.4.41.md). Keep the original fishing behavior in future changes.

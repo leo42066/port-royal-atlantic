@@ -59,6 +59,10 @@ func setup(world_atlas):
 	var keys = JSON.parse_string(FileAccess.get_file_as_string("res://terrain/atlas/land.json"))
 	for item in keys:
 		var xy = item.split(","); occupied[Vector2i(int(xy[0]), int(xy[1]))] = peaks.get(item,730.)
+	for cell in atlas.expansion_peaks:
+		var parts=cell.split(",")
+		var key=Vector2i(int(parts[0]),int(parts[1]))
+		occupied[key]=maxf(occupied.get(key,0.),atlas.expansion_peaks[cell])
 	for step_m in SPACINGS: meshes.append(make_grid(step_m))
 
 func select_streets(point:Vector2):
@@ -66,12 +70,14 @@ func select_streets(point:Vector2):
 	if street_port==id:return
 	street_port=id
 	material.set_shader_parameter("town_has_streets",false)
+	var location=id
+	id=int(atlas.ports[id].get("template",id))
 	if not street_frames.has(str(id)):return
 	var image:=Image.new()
 	if image.load_png_from_buffer(street_archive.read_file("%d.png"%id))!=OK:return
 	image.generate_mipmaps()
 	var f:Array=street_frames[str(id)]
-	var port:Dictionary=atlas.ports[id]
+	var port:Dictionary=atlas.ports[location]
 	material.set_shader_parameter("town_streets",ImageTexture.create_from_image(image))
 	material.set_shader_parameter("street_bounds",Vector4(f[0],f[1],f[2],f[3]))
 	material.set_shader_parameter("street_frame",Vector4(port.p.x,port.p.y,cos(port.angle),sin(port.angle)))

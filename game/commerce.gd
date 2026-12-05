@@ -211,5 +211,7 @@ func state()->Dictionary:
 	for k in FIELDS:d[k]=get(k)
 	return d.duplicate(true)
 func restore(d:Dictionary):
+	var defaults=stocks.duplicate(true)
 	for k in FIELDS:
 		if d.has(k):set(k,d[k])
+	while stocks.size()<defaults.size():stocks.append(defaults[stocks.size()])

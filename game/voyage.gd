@@ -2,7 +2,8 @@ extends Node3D
 const Fleet=preload("res://fleet.gd")
 const Harbor=preload("res://harbor.gd")
 const Economy=preload("res://freight_book.gd")
-const SAVE="user://atlantic-v3.cfg"
+const SAVE="user://americas-v1.cfg"
+const ATLANTIC="user://atlantic-v3.cfg"
 const PREVIOUS="user://atlantic-v2.cfg"
 var inspecting=false
 var atlas=preload("res://atlas.gd").new()
@@ -87,6 +88,8 @@ var journal_page=""
 const SAVE_FIELDS=["below","below_at","p","foot","deck","heading","yaw","pitch","speed","turn","sail","trim","heel","storm","clock","seed_weather","tied","ashore","helm","anchored","last_port","dest","cursor"]
 # Atlas, saves, and ship simulation use chart metres. Scene global transforms
 # use a nearby origin so small fittings and camera offsets retain precision.
+var offshore=preload("res://americas/offshore.gd").new()
+var panama=preload("res://americas/panama.gd").new()
 var chart_origin:=Vector3.ZERO
 var player_frame:=Node3D.new()
 func shift_frame(at:Vector2):
@@ -110,6 +113,7 @@ func _ready():
 	if "--measure-trip" in OS.get_cmdline_user_args():call_deferred("measure_trip")
 	RenderingServer.global_shader_parameter_set("chart_origin",chart_origin)
 	add_child(player_frame)
+	add_child(offshore);add_child(panama);panama.setup(self);ocean.panama=panama
 	ocean.sound=preload("res://weather/sea_rain_mix.gd").new()
 	ocean.surface_weather=weather
 	atlas.setup();econ.initialize(atlas);ocean.atlas=atlas;add_child(ocean);ocean.ready_world();ocean.stream_at(Vector2.ZERO)
@@ -240,7 +244,7 @@ var pilot_origin:=Vector2.INF
 var remaining_nm:=0.
 var pilot_bearing:=0.
 func plan_from_ship():
-	pilot.select(dest,atlas.origins)
+	pilot.select(dest,atlas.origins, p.y>14000 or p.x>19700 or atlas.nearest(p)>=17 or last_port>=17)
 	pilot_origin=p
 	if ui.chart.marks.is_empty():
 		route_points=pilot.route(p,atlas.ports[dest].p,atlas)
@@ -363,6 +367,8 @@ func resume():
 	inventory.hide()
 	page="";charts=false;desk.frame.hide();ui.map_panel.hide();ui.play();Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 func menu_cmd(cmd:String):
+	if cmd.begins_with("begin/"):
+		inspecting=false;new_game(int(cmd.get_slice("/",1)));return
 	if cmd=="environment":
 		menu("environment");return
 	if cmd.begins_with("dusk/"):
@@ -440,6 +446,7 @@ func menu_cmd(cmd:String):
 			if active:write_save()
 			get_tree().quit()
 func new_game(start_port:=0,arrival_climate:=-1,start_hull:=0):
+	panama.reset();offshore.reset()
 	ui.chart.marks.clear()
 	ui.chart.has_view=false
 	saved_song = {}
@@ -456,7 +463,7 @@ func new_game(start_port:=0,arrival_climate:=-1,start_hull:=0):
 	deck_wetness=ocean.surface_weather.sample(p).y
 	below=false;below_at=Vector2.ZERO;town_last=-1;build_ship();snap_berth();set_dest(1 if start_port==0 else 0);resume();angling.saved_equipment();econ.make_board(start_port);econ.remember(start_port,clock);write_save();ui.message("E to leave the helm, then walk the gangplank. Follow the quay signs to the shipping office.")
 func valid_save()->bool:
-	for f in [SAVE,SAVE+".bak",PREVIOUS,PREVIOUS+".bak"]:
+	for f in [SAVE,SAVE+".bak",ATLANTIC,ATLANTIC+".bak",PREVIOUS,PREVIOUS+".bak"]:
 		var cfg=ConfigFile.new()
 		if cfg.load(f)==OK and cfg.get_value("meta","version",0) in [2,3]:return true
 	return false
@@ -465,6 +472,8 @@ func write_save()->bool:
 	stow.snapshot()
 	var c=ConfigFile.new();c.set_value("meta","version",3);c.set_value("meta","wind_model",3)
 	for k in SAVE_FIELDS:c.set_value("ship",k,get(k))
+	c.set_value("world","panama",panama.snapshot())
+	c.set_value("world","offshore",offshore.snapshot())
 	c.set_value("ship","lookout",[lookout.chosen,lookout.progress])
 	c.set_value("ship","hatch_open",passage.hatch_open)
 	c.set_value("ship","walk_passage",passage.route)
@@ -494,7 +503,7 @@ func write_save()->bool:
 func read_save()->bool:
 	sea_work.hook.reset()
 	ocean.life.reset_visit()
-	for path in [SAVE,SAVE+".bak",PREVIOUS,PREVIOUS+".bak"]:
+	for path in [SAVE,SAVE+".bak",ATLANTIC,ATLANTIC+".bak",PREVIOUS,PREVIOUS+".bak"]:
 		var c=ConfigFile.new()
 		if c.load(path)!=OK or c.get_value("meta","version",0) not in [2,3]:continue
 		var recording = c.get_value("audio", "voyage_music", {})
@@ -502,6 +511,8 @@ func read_save()->bool:
 		for k in SAVE_FIELDS:set(k,c.get_value("ship",k,get(k)))
 		econ.now=clock
 		econ.restore(c.get_value("world","trade",{}));traffic.ships=c.get_value("world","traffic",traffic.ships)
+		panama.restore(c.get_value("world","panama",{}))
+		offshore.restore(c.get_value("world","offshore",{}))
 		var migrated=c.get_value("meta","version",0)==2
 		if migrated:migrate_world()
 		traffic.wind_cache.clear();traffic.complete_fleet()
@@ -537,7 +548,7 @@ func read_save()->bool:
 		ui.chart.home=last_port
 		ui.chart.marks=c.get_value("navigation","marks",PackedVector2Array())
 		ui.chart.focus_point=c.get_value("navigation","focus",p)
-		ui.chart.zoom=clampf(c.get_value("navigation","zoom",.024),.004,1.4)
+		ui.chart.zoom=clampf(c.get_value("navigation","zoom",.024),.0008,1.4)
 		ui.chart.has_view=c.get_value("navigation","viewed",false)
 		vessel.tack=c.get_value("ship","sail_tack",0.);set_dest(dest)
 		ocean.stream_at(p);restore_dock_clearance();dirty_loads=true;town_last=-1
@@ -678,6 +689,8 @@ func _input(e:InputEvent):
 			get_viewport().set_input_as_handled();return
 		if passage.route!=passage.FREE and k in [KEY_F,KEY_E,KEY_V,KEY_G,KEY_X]:return
 		if station=="lookout" and k in [KEY_F,KEY_E,KEY_V,KEY_G,KEY_X]:return
+		if k==KEY_F and active and panama.take():return
+		if k==KEY_X and panama.active():return
 		if k==KEY_F and active and lookout.board():return
 		if k==KEY_F and active:
 			var supply:Dictionary=stow.pick_target() if econ.carry_id=="" else {}
@@ -830,7 +843,7 @@ func handle_cargo(_count:int):
 	dirty_loads=true
 	write_save()
 
-func key(k:Key)->float:return 1. if page!="chart" and Input.is_physical_key_pressed(k) else 0.
+func key(k:Key)->float:return 1. if page not in ["chart","inventory","chest"] and Input.is_physical_key_pressed(k) else 0.
 func walk(dt:float):
 	var d=Vector2(key(KEY_D)-key(KEY_A),key(KEY_S)-key(KEY_W)).limit_length().rotated(yaw)
 	if passage.route!=passage.FREE:
@@ -902,7 +915,7 @@ func update_weather(dt:float):
 
 func _physics_process(dt:float):
 	if not active:return
-	if page not in ["","grill","chart"]:
+	if page not in ["","grill","chart"] and not (panama.active() and page in ["inventory","chest"]):
 		angling.pulling=false
 		return
 	econ.pantry.advance(dt)
@@ -926,7 +939,9 @@ func _physics_process(dt:float):
 	if helm or station=="halyard":sail=clampf(sail+(key(KEY_W)-key(KEY_S))*dt*(.43 if econ.coastal else .33),0.,1.)
 	if helm or station=="sheet":trim=clampf(trim+(key(KEY_R)-key(KEY_Q))*dt*.43,0.,1.)
 	update_weather(dt)
-	if not tied:
+	panama.step(dt)
+	offshore.step(p,clock,muted)
+	if not tied and not panama.active():
 		var a=absf(apparent)
 		# A close-hauled sloop's speed polar is measured against true wind.
 		# Boat speed already shifts the apparent wind used for sheet trim and heel.
@@ -965,6 +980,8 @@ func _physics_process(dt:float):
 	econ.hunger=maxf(0,econ.hunger-dt*.011);econ.thirst=maxf(0,econ.thirst-dt*(.016+storm*.002));econ.advance(clock)
 func advance_boat(to:Vector2,proposed_heading:float=NAN):
 	var new_heading:float=heading if is_nan(proposed_heading) else proposed_heading
+	if panama.blocked(to):
+		stop_at_obstruction("Lock entrance · F to hand over the bow line at the helm");return
 	var outside:=not Rect2(atlas.origins+Vector2(120,120),atlas.extent-Vector2(240,240)).has_point(to)
 	if outside or atlas.height_at(to)>=-.6:
 		to=p
@@ -1026,6 +1043,7 @@ func _process(dt:float):
 	ocean.water_mat.set_shader_parameter("surface_drift_metres",water_drift.offset())
 	var t=clock if active else Time.get_ticks_msec()*.001
 	shift_frame(view)
+	panama.draw(view,t,dt)
 	var h=ocean.wave(view,t,storm)-minf(.72,.18*stow.mass_fraction)
 	var forward=Vector2(sin(heading),-cos(heading));var right=Vector2(-forward.y,forward.x)
 	var roll_wave=atan((ocean.wave(view+right*1.6,t,storm)-ocean.wave(view-right*1.6,t,storm))/3.2)
@@ -1174,6 +1192,7 @@ func hud():
 			ui.prompt.text="%s · %s · %d lb · G pick up"%[lot.good.capitalize(),nearby.kind,nearby.lb]
 		elif passage.near_hatch():ui.prompt.text=("Cargo hatch open · Walk the steps · V or click door to close" if passage.hatch_open else "Cargo hatch · V or click door to open")
 		elif tied and not below and not ashore:ui.prompt.text="Walk the gangplank to go ashore  ·  E at the tiller to steer"
+	if (helm or context=="") and panama.notice()!="":ui.prompt.text=panama.notice()
 func _notification(what):
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and angling:angling.pulling=false
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and active:write_save()

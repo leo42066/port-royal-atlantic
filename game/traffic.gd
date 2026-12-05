@@ -10,6 +10,8 @@ var weather
 var distant_material:=ShaderMaterial.new()
 const EXTRA=[[10,11],[11,10],[10,11],[11,12],[12,11],[13,12],[0,15],[15,0],[4,10],[10,4],[6,10],[10,6],[9,16],[16,9],[8,9],[14,15]]
 var survey=preload("res://pilot.gd").new()
+const AMERICAS=[[0,18],[18,17],[17,7],[17,21],[21,22],[22,23],[23,24],[24,25],[25,31],[31,32],[32,33],[33,34],[34,35],[34,36],[36,38],[38,37],[37,30],[30,29],[29,28],[28,27],[27,20],[20,26],[26,19],[19,20],[8,39],[39,40],[40,41],[41,42],[42,43],[43,18],[19,44],[44,45],[45,46],[46,47],[47,48]]
+var expanded_survey=preload("res://pilot.gd").new()
 var motion:Dictionary={}
 var tracks := {}
 func glide(dt:float):
@@ -25,6 +27,7 @@ const Lanterns=preload("res://weather/lanterns.gd")
 func setup(atlas, e):
 	a = atlas
 	survey.select(0,atlas.origins)
+	expanded_survey.select(17,atlas.origins)
 	econ = e
 	wind_cache.clear()
 	distant_material.shader=preload("res://environment/distant-wick.gdshader")
@@ -40,10 +43,16 @@ func setup(atlas, e):
 				points.append(point)
 				lengths.append(distance)
 			tracks[key]={"points":points,"lengths":lengths,"length":distance}
+		for pair in AMERICAS:
+			var lo:=mini(pair[0],pair[1]);var hi:=maxi(pair[0],pair[1])
+			var points:PackedVector2Array=a.route(lo,hi)
+			var lengths:=PackedFloat32Array([0.])
+			for j in range(1,points.size()):lengths.append(lengths[-1]+points[j].distance_to(points[j-1]))
+			for group in 3:tracks["%d-%d/%d"%[lo,hi,group]]={"points":points,"lengths":lengths,"length":lengths[-1]}
 	complete_fleet()
 
 func complete_fleet():
-	var schedules:=LANES+ATLANTIC+EXTRA
+	var schedules:=LANES+ATLANTIC+EXTRA+AMERICAS
 	for i in range(ships.size(),schedules.size()):
 		var pair=schedules[i]
 		var phase:=fmod(.12+i*.361,1.)
@@ -102,13 +111,14 @@ func update(dt:float,p:Vector2,clock:float,world,w:float):
 		var angle:=absf(tangent.angle_to(upwind))
 		var normal:=tangent.orthogonal()
 		if not s.has("check_at") or point.distance_to(s.check_at)>24.:
+			var navi=expanded_survey if maxi(s.a,s.b)>=17 else survey
 			var width:=0.
 			for step in range(1,7):
 				var safe:=true
 				for ahead in [0.,60.,120.]:
 					var center:Vector2=point+tangent*float(ahead)
 					for side in [-1,1]:
-						if survey.direction(survey.cell(center+normal*(step*16.*int(side))))==255:safe=false
+						if navi.direction(navi.cell(center+normal*(step*16.*int(side))))==255:safe=false
 				if not safe:break
 				width=step*16.
 			s.width=width;s.check_at=point

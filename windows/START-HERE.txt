@@ -1,3 +1,11 @@
+Port Royal Atlantic 0.5.0 | Americas playtest | Windows x64
+
+Extract everything into a fresh folder, then run PortRoyalAtlantic.exe. Continue reads your existing Atlantic career the first time. Future progress goes to americas-v1.cfg. New Career lets you start at any of 49 ports and replaces the current Americas career. Your 0.4.42 Atlantic save stays separate.
+
+Try Colón to Panama City. Sail toward the lock and press F at the helm when the keeper offers the line. You can walk while under tow. After the last gate in each flight, return to the helm, press E, then F to take the line back. Raise canvas and sail between the flights. Read Review/Americas-0.5.0.md for the tests and limitations.
+
+Earlier release notes follow.
+
 Port Royal Atlantic 0.4.42 | Windows x64
 
 Extract the whole folder into a fresh location and launch PortRoyalAtlantic.exe. Choose Continue to resume. Back up your career before a long test.

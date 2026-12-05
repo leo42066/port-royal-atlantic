@@ -110,7 +110,7 @@ static func town(port, trees: Array):
 	for row in trees:
 		var pt = Vector2(row[0], row[1])
 		var v = posmod(roundi(row[0] * 37.0 + row[1] * 53.0), 10)
-		var profile = PORTS[port.id]
+		var profile = profile(port.id,port.atlas)
 		var species = profile[7 if v < 4 else (2 if v < 8 else 0)]
 		if not port.town_edge.clear_of_frontages(pt,footprint(species,row[3])):continue
 		if row.size()>5 and row[5] and not port.town_edge.scenery(pt):port.occupy(pt,Vector2(.51,.51),0.)
@@ -125,7 +125,7 @@ static func town(port, trees: Array):
 			split_town_plants(port, species, patch[species], 840., true)
 
 static func yards(port):
-	var rows = JSON.parse_string(FileAccess.get_file_as_string("res://data/arbor_yards.json"))[port.id]
+	var rows = JSON.parse_string(FileAccess.get_file_as_string("res://data/arbor_yards.json"))[int(port.atlas.ports[port.id].get("template",port.id))]
 	var patches = {}
 	for row in rows:
 		var p = Vector2(row[0], row[1])
@@ -138,3 +138,10 @@ static func yards(port):
 		patches[key][species].append(Transform3D(Basis(Vector3.UP, row[4]).scaled_local(Vector3.ONE * row[3]), Vector3(p.x, y -0.01, p.y)))
 	for cell in patches.values():
 		for species in cell: split_town_plants(port, species, cell[species], 68., false)
+
+static func profile(id:int,atlas)->Array:
+	if id<17:return PORTS[id]
+	var port=atlas.ports[id]
+	if port.name in ["Callao","Arica","Puerto Madryn","Valparaíso"]:return DRY
+	if port.lat < -30.:return BOSTON
+	return ISLAND if id%2 else GULF

@@ -1,0 +1,279 @@
+0.5.0 Americas test output | Godot 4.7.2 | Linux
+
+Shutdown allocation warnings are described in the review. Passage seeds are 1691 unless listed otherwise. Wind route samples use seeds 1691, 17 and 9821.
+
+americas_lanes 
+ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+LANES 53771 failures 0 
+
+americas_air 
+ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+AIR 1776 observations. 8 below 2 kn, longest remained below 2 kn for 7 min ([32, 33] seed 9821 day 180.0). Max vector delta 0.464 kn, 0 above 2 per sec, max turn over 4 kn 1.21 degrees, peak 27.29 kn 
+
+americas_ports 
+ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PORT 17 Cartagena valid true track points 3 / 3
+PORT 18 Colón valid true track points 7 / 3
+PORT 19 Panama City valid true track points 10 / 5
+PORT 20 Guayaquil valid true track points 13 / 12
+PORT 21 La Guaira valid true track points 10 / 6
+PORT 22 Georgetown valid true track points 4 / 7
+PORT 23 Paramaribo valid true track points 8 / 5
+PORT 24 Belém valid true track points 12 / 9
+PORT 25 Recife valid true track points 16 / 9
+PORT 26 Buenaventura valid true track points 8 / 7
+PORT 27 Callao valid true track points 5 / 9
+PORT 28 Arica valid true track points 3 / 11
+PORT 29 Valparaíso valid true track points 8 / 9
+PORT 30 Puerto Montt valid true track points 20 / 13
+PORT 31 Salvador valid true track points 10 / 11
+PORT 32 Rio de Janeiro valid true track points 3 / 11
+PORT 33 Rio Grande valid true track points 7 / 10
+PORT 34 Montevideo valid true track points 3 / 12
+PORT 35 Buenos Aires valid true track points 8 / 13
+PORT 36 Puerto Madryn valid true track points 22 / 13
+PORT 37 Punta Arenas valid true track points 13 / 17
+PORT 38 Ushuaia valid true track points 19 / 17
+PORT 39 Belize Town valid true track points 4 / 6
+PORT 40 Livingston valid true track points 3 / 5
+PORT 41 Puerto Cortés valid true track points 11 / 5
+PORT 42 Bluefields valid true track points 2 / 4
+PORT 43 Limón valid true track points 14 / 2
+PORT 44 Puntarenas valid true track points 6 / 11
+PORT 45 Corinto valid true track points 4 / 10
+PORT 46 Acajutla valid true track points 2 / 8
+PORT 47 Puerto Quetzal valid true track points 4 / 8
+PORT 48 Huatulco valid true track points 8 / 8
+PORT FAILURES 0 
+
+americas_wind 
+ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+WIND Port Royal to Colón | 324 samples | min 3.29 median 13.98 max 22.32 | below 2 kn 0 | consecutive 0
+WIND Colón to Cartagena | 162 samples | min 2.11 median 8.04 max 14.05 | below 2 kn 0 | consecutive 0
+WIND Belize Town to Livingston | 102 samples | min 6.07 median 9.47 max 12.43 | below 2 kn 0 | consecutive 0
+WIND Bluefields to Limón | 84 samples | min 4.57 median 9.54 max 15.44 | below 2 kn 0 | consecutive 0
+WIND Puntarenas to Acajutla | 294 samples | min 1.08 median 8.13 max 15.32 | below 2 kn 3 | consecutive 2
+WIND Panama City to Guayaquil | 582 samples | min 0.53 median 8.08 max 14.27 | below 2 kn 1 | consecutive 1
+WIND Guayaquil to Callao | 582 samples | min 2.23 median 6.76 max 17.19 | below 2 kn 0 | consecutive 0
+WIND Arica to Valparaíso | 606 samples | min 0.39 median 9.07 max 15.20 | below 2 kn 6 | consecutive 3
+WIND Puerto Montt to Punta Arenas | 846 samples | min 3.80 median 17.44 max 28.76 | below 2 kn 0 | consecutive 0
+WIND Salvador to Rio de Janeiro | 588 samples | min 2.72 median 8.31 max 15.65 | below 2 kn 0 | consecutive 0
+WIND Montevideo to Buenos Aires | 108 samples | min 2.39 median 10.48 max 13.87 | below 2 kn 0 | consecutive 0
+WIND Punta Arenas to Ushuaia | 366 samples | min 8.63 median 17.73 max 24.18 | below 2 kn 0 | consecutive 0
+WIND Petit-Goave to Jamestown | 810 samples | min 0.03 median 11.72 max 19.95 | below 2 kn 17 | consecutive 5
+SAIL (-7284.0, 14730.0) | wind 11.0 kn from 29 | speed 8.9 kn | covered 105.1 m
+SAIL (-7284.0, 17310.0) | wind 10.7 kn from 27 | speed 8.5 kn | covered 91.7 m
+SAIL (-7184.0, 15810.0) | wind 11.1 kn from 16 | speed 9.1 kn | covered 103.3 m
+SAIL (-7344.0, 16610.0) | wind 10.2 kn from 25 | speed 8.5 kn | covered 97.3 m
+SAIL (3500.0, 12100.0) | wind 10.5 kn from 54 | speed 8.0 kn | covered 90.7 m
+SAIL (-10300.0, 44100.0) | wind 6.8 kn from 215 | speed 6.2 kn | covered 75.8 m
+SAIL (72200.0, 88000.0) | wind 9.3 kn from 50 | speed 7.5 kn | covered 85.2 m
+SAIL (10000.0, 165500.0) | wind 20.1 kn from 297 | speed 13.3 kn | covered 144.6 m
+WIND FAILURES 0 
+
+panama 
+ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+CANAL 1 Gatún { 0: 211, 1: 211, 2: 211 } saved true released (-7295.0, 15397.0)
+CANAL 1 Pedro Miguel { 0: 60 } saved true released (-7295.0, 16425.0)
+CANAL 1 Miraflores { 0: 60, 1: 60 } saved true released (-7295.0, 17041.0)
+CANAL -1 Miraflores { 0: 211, 1: 211 } saved true released (-7273.0, 16791.0)
+CANAL -1 Pedro Miguel { 0: 211 } saved true released (-7273.0, 16251.0)
+CANAL -1 Gatún { 0: 60, 1: 60, 2: 60 } saved true released (-7273.0, 15071.0)
+CANAL FAILURES 0 
+
+americas_keepers 
+ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+TRAFFIC 6 lanes, concurrent true exclusive true arrivals 3
+KEEPERS true 
+
+americas_offshore 
+ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+OFFSHORE true 
+
+outbound_tacks 
+ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+WEATHER seed=1691 seconds=120.0
+PARALLEL leg=1 side=-1 course=112.7 wind=12.88 speed=5.62 travelled=21.3 m contact=false
+MATCH leg=1 side=-1 heading=112.7 TWA=45.3 wind=13.67 speed=6.80
+MATCH leg=1 side=-1 heading=25.4 TWA=-42.0 wind=13.67 speed=5.25
+MATCH leg=1 side=-1 heading=109.4 TWA=42.0 wind=13.67 speed=5.25
+PARALLEL leg=1 side=0 course=112.7 wind=12.92 speed=5.63 travelled=21.3 m contact=false
+MATCH leg=1 side=0 heading=112.7 TWA=45.4 wind=13.61 speed=6.82
+MATCH leg=1 side=0 heading=25.4 TWA=-42.0 wind=13.61 speed=5.23
+MATCH leg=1 side=0 heading=109.4 TWA=42.0 wind=13.61 speed=5.23
+PARALLEL leg=1 side=1 course=112.7 wind=13.08 speed=0.03 travelled=6.3 m contact=true
+MATCH leg=1 side=1 heading=112.7 TWA=45.5 wind=13.54 speed=6.84
+MATCH leg=1 side=1 heading=25.3 TWA=-42.0 wind=13.54 speed=5.21
+MATCH leg=1 side=1 heading=109.3 TWA=42.0 wind=13.54 speed=5.21
+TACK leg=1 degrees=72 from=-1 finished=true minimum=3.45 kn travel=10.2 m
+TACK leg=1 degrees=72 from=1 finished=true minimum=3.44 kn travel=10.2 m
+TACK leg=1 degrees=84 from=-1 finished=true minimum=3.52 kn travel=11.4 m
+TACK leg=1 degrees=84 from=1 finished=true minimum=3.51 kn travel=11.4 m
+PARALLEL leg=2 side=-1 course=152.5 wind=13.48 speed=6.10 travelled=21.1 m contact=false
+MATCH leg=2 side=-1 heading=152.5 TWA=85.7 wind=13.14 speed=8.74
+MATCH leg=2 side=-1 heading=24.9 TWA=-42.0 wind=13.14 speed=5.11
+MATCH leg=2 side=-1 heading=108.9 TWA=42.0 wind=13.14 speed=5.11
+PARALLEL leg=2 side=0 course=152.5 wind=13.90 speed=6.23 travelled=21.5 m contact=false
+MATCH leg=2 side=0 heading=152.5 TWA=85.5 wind=13.53 speed=8.91
+MATCH leg=2 side=0 heading=25.1 TWA=-42.0 wind=13.53 speed=5.21
+MATCH leg=2 side=0 heading=109.1 TWA=42.0 wind=13.53 speed=5.21
+PARALLEL leg=2 side=1 course=152.5 wind=13.90 speed=0.02 travelled=7.2 m contact=true
+MATCH leg=2 side=1 heading=152.5 TWA=85.4 wind=13.59 speed=8.93
+MATCH leg=2 side=1 heading=25.1 TWA=-42.0 wind=13.59 speed=5.23
+MATCH leg=2 side=1 heading=109.1 TWA=42.0 wind=13.59 speed=5.22
+TACK leg=2 degrees=72 from=-1 finished=true minimum=3.44 kn travel=10.2 m
+TACK leg=2 degrees=72 from=1 finished=true minimum=3.45 kn travel=10.2 m
+TACK leg=2 degrees=84 from=-1 finished=true minimum=3.51 kn travel=11.4 m
+TACK leg=2 degrees=84 from=1 finished=true minimum=3.51 kn travel=11.5 m
+WEATHER seed=17 seconds=6420.0
+PARALLEL leg=1 side=-1 course=112.7 wind=12.04 speed=6.81 travelled=26.1 m contact=false
+MATCH leg=1 side=-1 heading=112.7 TWA=51.4 wind=12.11 speed=8.18
+MATCH leg=1 side=-1 heading=19.3 TWA=-42.0 wind=12.11 speed=4.83
+MATCH leg=1 side=-1 heading=103.3 TWA=42.0 wind=12.11 speed=4.83
+PARALLEL leg=1 side=0 course=112.7 wind=12.04 speed=6.82 travelled=26.1 m contact=false
+MATCH leg=1 side=0 heading=112.7 TWA=51.4 wind=12.13 speed=8.19
+MATCH leg=1 side=0 heading=19.3 TWA=-42.0 wind=12.13 speed=4.83
+MATCH leg=1 side=0 heading=103.3 TWA=42.0 wind=12.13 speed=4.83
+PARALLEL leg=1 side=1 course=112.7 wind=11.94 speed=0.03 travelled=6.5 m contact=true
+MATCH leg=1 side=1 heading=112.7 TWA=51.4 wind=12.08 speed=8.17
+MATCH leg=1 side=1 heading=19.3 TWA=-42.0 wind=12.08 speed=4.82
+MATCH leg=1 side=1 heading=103.3 TWA=42.0 wind=12.08 speed=4.82
+TACK leg=1 degrees=72 from=-1 finished=true minimum=3.44 kn travel=10.2 m
+TACK leg=1 degrees=72 from=1 finished=true minimum=3.44 kn travel=10.2 m
+TACK leg=1 degrees=84 from=-1 finished=true minimum=3.49 kn travel=11.4 m
+TACK leg=1 degrees=84 from=1 finished=true minimum=3.49 kn travel=11.4 m
+PARALLEL leg=2 side=-1 course=152.5 wind=12.23 speed=5.24 travelled=18.0 m contact=false
+MATCH leg=2 side=-1 heading=152.5 TWA=91.5 wind=11.99 speed=7.67
+MATCH leg=2 side=-1 heading=19.1 TWA=-42.0 wind=11.99 speed=4.79
+MATCH leg=2 side=-1 heading=103.1 TWA=42.0 wind=11.99 speed=4.79
+PARALLEL leg=2 side=0 course=152.5 wind=12.42 speed=5.25 travelled=18.0 m contact=false
+MATCH leg=2 side=0 heading=152.5 TWA=91.5 wind=11.97 speed=7.65
+MATCH leg=2 side=0 heading=19.0 TWA=-42.0 wind=11.97 speed=4.79
+MATCH leg=2 side=0 heading=103.0 TWA=42.0 wind=11.97 speed=4.79
+PARALLEL leg=2 side=1 course=152.5 wind=12.45 speed=0.02 travelled=7.3 m contact=true
+MATCH leg=2 side=1 heading=152.5 TWA=91.5 wind=11.98 speed=7.66
+MATCH leg=2 side=1 heading=19.0 TWA=-42.0 wind=11.98 speed=4.79
+MATCH leg=2 side=1 heading=103.0 TWA=42.0 wind=11.98 speed=4.79
+TACK leg=2 degrees=72 from=-1 finished=true minimum=3.44 kn travel=10.2 m
+TACK leg=2 degrees=72 from=1 finished=true minimum=3.44 kn travel=10.2 m
+TACK leg=2 degrees=84 from=-1 finished=true minimum=3.48 kn travel=11.4 m
+TACK leg=2 degrees=84 from=1 finished=true minimum=3.49 kn travel=11.4 m
+OUTBOUND RESULT 0 
+
+voyage_weather 
+ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS Jamestown chart anchor
+Wind station chart=(697.4419, -35044.77) geography=(32.67701, -75.85458) longest <=2 kn minutes old/new=[110, 17] minimum kn=[0.02054310533052, 0.57933330664051]
+PASS seed 6 sustained calm regression at the fixed station
+PASS dated sunset found
+PASS solar direction agrees in sky and direct light
+Sky offset 0.0 s, solar elevation -0.10001109570838 energy 0.3789290189743
+PASS solar direction agrees in sky and direct light
+Sky offset 7200.0 s, solar elevation -23.7505756721964 energy 0.0
+PASS sky reaches night two hours after sunset
+PASS actual career reload
+PASS season, wind seed, active time, rain history and listener restore
+Underway 30 min, displacement m=1486.41320800781 final kn=1.99498817029275 longest near-calm minutes=0
+PASS slow sloop makes way under normal game physics
+WEATHER_RESULT 0 
+
+pilot_traffic 
+ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+TRAFFIC tacks 10 offset 93.5633516184143 peak speed 3.40813589096069 heading mismatch 3.66925403487219 calm speed 0.0 
+
+americas_passage 
+ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASSAGE 1 handoffs 3 pos (-7295.0, 17041.0) wind kn 9.02257264709473-13.0191738395691 under sail 278.75 seconds, sailed m 1184.73303561658 elapsed 1977.75 stuck 0.0
+PASSAGE -1 handoffs 3 pos (-7273.0, 15071.0) wind kn 9.24882041931152-12.7373902816772 under sail 467.25 seconds, sailed m 1425.80929233646 elapsed 2165.25 stuck 0.0
+PASSAGE FAILURES 0 
+
+p17 
+ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASSAGE 1 handoffs 3 pos (-7295.0, 17041.0) wind kn 8.20648738861084-12.3822276649475 under sail 268.0 seconds, sailed m 1184.75857644901 elapsed 1966.0 stuck 0.0
+PASSAGE -1 handoffs 3 pos (-7273.0, 15071.0) wind kn 8.68487788009644-12.2204600257874 under sail 296.5 seconds, sailed m 1199.34483386576 elapsed 1996.5 stuck 0.0
+PASSAGE FAILURES 0 
+
+p9821 
+ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASSAGE 1 handoffs 3 pos (-7295.0, 17041.0) wind kn 9.2900715751648-11.7715286865234 under sail 273.25 seconds, sailed m 1184.45601248741 elapsed 1972.25 stuck 0.0
+PASSAGE -1 handoffs 3 pos (-7273.0, 15071.0) wind kn 8.79419376754761-11.558557926178 under sail 329.5 seconds, sailed m 1211.68803168461 elapsed 2029.5 stuck 0.0
+PASSAGE FAILURES 0 
+
+streets3 
+ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Port 0 Port Royal | streets 25 blocked 0 missing paint 0 | doors 4 jars 27
+Port 1 Passage Fort | streets 10 blocked 0 missing paint 0 | doors 4 jars 27
+Port 2 Port Morant | streets 11 blocked 0 missing paint 0 | doors 4 jars 27
+Port 3 Santiago de Cuba | streets 14 blocked 0 missing paint 0 | doors 4 jars 27
+Port 4 Havana | streets 48 blocked 0 missing paint 0 | doors 4 jars 27
+Port 5 Petit-Goave | streets 9 blocked 0 missing paint 0 | doors 4 jars 27
+Port 6 New Providence | streets 10 blocked 0 missing paint 0 | doors 4 jars 27
+Port 7 Willemstad | streets 24 blocked 0 missing paint 0 | doors 4 jars 27
+Port 8 Campeche | streets 13 blocked 0 missing paint 0 | doors 4 jars 27
+Port 9 Veracruz | streets 18 blocked 0 missing paint 0 | doors 4 jars 27
+Port 10 St. Augustine | streets 13 blocked 0 missing paint 0 | doors 4 jars 27
+Port 11 Charles Town | streets 23 blocked 0 missing paint 0 | doors 4 jars 27
+Port 12 Jamestown | streets 7 blocked 0 missing paint 0 | doors 4 jars 27
+Port 13 Philadelphia | streets 18 blocked 0 missing paint 0 | doors 4 jars 27
+Port 14 New York | streets 50 blocked 0 missing paint 0 | doors 4 jars 27
+Port 15 Boston | streets 74 blocked 0 missing paint 0 | doors 4 jars 27
+Port 16 New Orleans | streets 28 blocked 0 missing paint 0 | doors 4 jars 27
+Port 17 Cartagena | streets 13 blocked 0 missing paint 0 | doors 4 jars 27
+Port 18 Colón | streets 11 blocked 0 missing paint 0 | doors 4 jars 27
+Port 19 Panama City | streets 14 blocked 0 missing paint 0 | doors 4 jars 27
+Port 20 Guayaquil | streets 9 blocked 0 missing paint 0 | doors 4 jars 27
+Port 21 La Guaira | streets 14 blocked 0 missing paint 0 | doors 4 jars 27
+Port 22 Georgetown | streets 11 blocked 0 missing paint 0 | doors 4 jars 27
+Port 23 Paramaribo | streets 9 blocked 0 missing paint 0 | doors 4 jars 27
+Port 24 Belém | streets 14 blocked 0 missing paint 0 | doors 4 jars 27
+Port 25 Recife | streets 13 blocked 0 missing paint 0 | doors 4 jars 27
+Retry after residents move at (-82.68, -6.62) accessible true resident false
+Port 26 Buenaventura | streets 11 blocked 0 missing paint 0 | doors 4 jars 27
+Port 27 Callao | streets 13 blocked 0 missing paint 0 | doors 4 jars 27
+Port 28 Arica | streets 24 blocked 0 missing paint 0 | doors 4 jars 27
+Port 29 Valparaíso | streets 14 blocked 0 missing paint 0 | doors 4 jars 27
+Port 30 Puerto Montt | streets 7 blocked 0 missing paint 0 | doors 4 jars 27
+Port 31 Salvador | streets 14 blocked 0 missing paint 0 | doors 4 jars 27
+Port 32 Rio de Janeiro | streets 13 blocked 0 missing paint 0 | doors 4 jars 27
+Port 33 Rio Grande | streets 9 blocked 0 missing paint 0 | doors 4 jars 27
+Port 34 Montevideo | streets 13 blocked 0 missing paint 0 | doors 4 jars 27
+Port 35 Buenos Aires | streets 14 blocked 0 missing paint 0 | doors 4 jars 27
+Port 36 Puerto Madryn | streets 7 blocked 0 missing paint 0 | doors 4 jars 27
+Port 37 Punta Arenas | streets 7 blocked 0 missing paint 0 | doors 4 jars 27
+Port 38 Ushuaia | streets 7 blocked 0 missing paint 0 | doors 4 jars 27
+Port 39 Belize Town | streets 9 blocked 0 missing paint 0 | doors 4 jars 27
+Port 40 Livingston | streets 11 blocked 0 missing paint 0 | doors 4 jars 27
+Port 41 Puerto Cortés | streets 14 blocked 0 missing paint 0 | doors 4 jars 27
+Port 42 Bluefields | streets 11 blocked 0 missing paint 0 | doors 4 jars 27
+Port 43 Limón | streets 9 blocked 0 missing paint 0 | doors 4 jars 27
+Port 44 Puntarenas | streets 11 blocked 0 missing paint 0 | doors 4 jars 27
+Port 45 Corinto | streets 14 blocked 0 missing paint 0 | doors 4 jars 27
+Port 46 Acajutla | streets 13 blocked 0 missing paint 0 | doors 4 jars 27
+Port 47 Puerto Quetzal | streets 9 blocked 0 missing paint 0 | doors 4 jars 27
+Port 48 Huatulco | streets 14 blocked 0 missing paint 0 | doors 4 jars 27
+Port walks: 771 streets, 196 rooms, 209642 metres, 0 failures 
+
+profile 
+ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+LEGACY PROFILE true 
+
+resume 
+ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+LEGACY PRESERVED true 18271.0 (6934.625, -3496.034) 49 
+

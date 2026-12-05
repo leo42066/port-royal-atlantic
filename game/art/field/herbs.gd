@@ -27,7 +27,7 @@ func make_cell(cell: Vector2i, atlas, passage):
 	var city: Dictionary = atlas.ports[port].city
 	var local: Vector2 = atlas.local_at(port, origin)
 	if local.x < 30 and local.x > -float(city.deep) -12 and abs(local.y) < float(city.front) * 0.55 + 10: return null
-	var profile = Flora.PORTS[port]
+	var profile = Flora.profile(port,atlas)
 	var rng = RandomNumberGenerator.new(); rng.seed = hash(Vector3i(cell.x, 717, cell.y))
 	var groups = {}; var backdrop = {}
 	var edge = Flora.Edge.for_port(port,city)

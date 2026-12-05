@@ -29,7 +29,7 @@ func positions(key: Vector2i) -> Dictionary:
 	var rng = RandomNumberGenerator.new()
 	rng.seed = hash(Vector3i(key.x, 1691, key.y))
 	var port: int = atlas.nearest(origin + Vector2.ONE * CELL * 0.5)
-	var profile = Flora.PORTS[port]
+	var profile = Flora.profile(port,atlas)
 	var edge=Flora.Edge.for_port(port,atlas.ports[port].city)
 	var dry = port == 7
 	var delta = port == 16

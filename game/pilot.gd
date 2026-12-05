@@ -3,9 +3,21 @@ var field:=PackedByteArray()
 var destination:=-1
 var size:=Vector2i.ZERO
 var origin:=Vector2.ZERO
-const CELL:=24.
-func select(id:int,offset:Vector2):
-	if id==destination:return
+var CELL:=24.
+var extended:=false
+var packet=ZIPReader.new()
+var packet_ready:=false
+func select(id:int,offset:Vector2,world:=false):
+	var big:=world or id>=17
+	if id==destination and extended==big:return
+	extended=big
+	CELL=48. if big else 24.
+	if big:
+		size=Vector2i(3329,5121);origin=offset
+		if not packet_ready:packet_ready=packet.open("res://americas/routes.zip")==OK
+		field=packet.read_file(str(id)).decompress(size.x*size.y,FileAccess.COMPRESSION_DEFLATE)
+		destination=id
+		return
 	var dim:Array=JSON.parse_string(FileAccess.get_file_as_string("res://data/pilot/grid.json"))
 	size=Vector2i(dim[0],dim[1]);origin=offset
 	field=FileAccess.get_file_as_bytes("res://data/pilot/%d.bin"%id).decompress(size.x*size.y,FileAccess.COMPRESSION_DEFLATE)
@@ -21,7 +33,7 @@ func cell(pos:Vector2)->Vector2i:
 	var v:=(pos-origin)/CELL
 	return Vector2i(nearest(v.x),nearest(v.y))
 func wet(a:Vector2,b:Vector2)->bool:
-	var n:=maxi(1,ceili(a.distance_to(b)/11.))
+	var n:=maxi(1,ceili(a.distance_to(b)/(CELL*.48)))
 	for j in range(n+1):
 		if direction(cell(a.lerp(b,float(j)/n)))==255:return false
 	return true

@@ -79,7 +79,7 @@ func show_menu(kind:String,can_resume:bool,heavy:bool,squall:bool,roll:bool,low:
 	for b in options.get_children():options.remove_child(b);b.queue_free()
 	var first:Button
 	if kind=="start":
-		title.text="Port Royal";subtitle.text="An Atlantic sailing life     •     1680–1730\nYour first coastal sloop lies alongside the Port Royal wharf."
+		title.text="Port Royal";subtitle.text="An Atlantic sailing life     •     1680–1730\nChoose your first wharf from the Americas chart."
 		if can_resume:first=button(options,"Continue saved voyage","continue")
 		var start:=button(options,"Start a new career","charter")
 		if first==null:first=start
@@ -110,8 +110,10 @@ func show_menu(kind:String,can_resume:bool,heavy:bool,squall:bool,roll:bool,low:
 		button(options,"Offshore wildlife from the helm","offshore")
 		button(options,"Back to port visits","inspect")
 	elif kind=="charter":
-		title.text="The first voyage";subtitle.text="Port Royal, Jamaica    •    1691\nYou own a 16-slot sloop and 40 silver. Step ashore to book freight, or cast off and explore. A new career replaces your previous Atlantic save."
-		first=button(options,"Board the coastal sloop","begin");button(options,"Back","back")
+		title.text="The first voyage";subtitle.text="Choose your home port. You begin with a coastal sloop and 40 silver. This replaces the current Americas career. Your original Atlantic career stays separate."
+		var start_port=OptionButton.new();options.add_child(start_port)
+		for name_text in port_names:start_port.add_item(name_text)
+		first=Button.new();options.add_child(first);first.text="Board the coastal sloop";first.pressed.connect(func():command.emit("begin/"+str(start_port.selected)));button(options,"Back","back")
 
 	else:
 		title.text="Ship’s journal";subtitle.text="Voyage paused"

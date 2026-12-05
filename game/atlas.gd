@@ -11,6 +11,8 @@ var pixel_size=12.0
 var tile_origin:=Vector2i.ZERO
 var tilemask:Image
 var tiles:={}
+var expansion_peaks:Dictionary
+var extended_routes=ZIPReader.new()
 var distances:={}
 func setup():
 	var data=JSON.parse_string(FileAccess.get_file_as_string("res://data/atlas.json"))
@@ -22,6 +24,27 @@ func setup():
 	tilemask=preload("res://data/tilemask.png").get_image()
 	var city_plans=JSON.parse_string(FileAccess.get_file_as_string("res://data/cities.json"))
 	for i in ports.size():ports[i].city=city_plans[i]
+	var additions:Array=JSON.parse_string(FileAccess.get_file_as_string("res://americas/ports.json"))
+	for extra in additions:
+		var pattern:=int(extra.template)
+		var town:Dictionary=ports[pattern].duplicate(true)
+		town.merge(extra,true)
+		town.market[extra.export_good]=["Export",42,16]
+		var blocks:Array=[]
+		var radius:float=minf(town.city.front*.5,230.)
+		for row in town.city.buildings:
+			if str(row[0]).begins_with("house"):
+				if absf(row[2])>radius or row[1]<-315.:continue
+				row[5]*=.89+.10*fposmod(sin(float(row[1])+float(row[2])*2.+ports.size()),1.)
+			blocks.append(row)
+		town.city.buildings=blocks
+		town.city.markers=[]
+		ports.append(town)
+	extended_routes.open("res://americas/routes.zip")
+	data.routes.merge(JSON.parse_string(extended_routes.read_file("paths").get_string_from_utf8()))
+	raster_size=Vector2i(13313,20481)
+	extent=Vector2(raster_size)*pixel_size
+	expansion_peaks=JSON.parse_string(FileAccess.get_file_as_string("res://americas/peaks.json"))
 	terrain_source.setup(origins,raster_size,pixel_size)
 	for p in ports:p.p=Vector2(p.p[0],p.p[1])
 	for key in data.routes:
@@ -56,6 +79,7 @@ func height_at(p:Vector2)->float:
 func mapped_height(p:Vector2)->float:
 	return height_at(p)
 func has_land(key:Vector2i)->bool:
+	if expansion_peaks.has("%d,%d"%[key.x,key.y]):return true
 	var cell=key-tile_origin
 	return Rect2i(Vector2i.ZERO,tilemask.get_size()).has_point(cell) and tilemask.get_pixelv(cell).r>.4
 func service_at(id:int,key:String)->Vector2:

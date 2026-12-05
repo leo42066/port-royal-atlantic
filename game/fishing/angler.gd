@@ -123,7 +123,7 @@ func cast():
 	var port:int=game.atlas.nearest(at)
 	var depth:float=-game.atlas.height_at(at)
 	var offshore:bool=at.distance_to(game.atlas.ports[port].p)>950. and depth>12.
-	var catch_data:=Catalog.choose(book.dice,port,depth,offshore)
+	var catch_data:=Catalog.choose(book.dice,port if port<17 else (12 if game.atlas.ports[port].lat < -30. else 0),depth,offshore)
 	var base:=Vector2(game.eye.global_position.x+game.chart_origin.x,game.eye.global_position.z+game.chart_origin.z)
 	var close_at:=at
 	for i in range(1,10):

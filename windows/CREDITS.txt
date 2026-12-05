@@ -117,3 +117,12 @@ https://creativecommons.org/publicdomain/zero/1.0/
 Collection samples seagulls1, 3, 5, 7 and 9. Port Royal Atlantic converts
 them to mono WAV, applies a high-pass filter, and adjusts playback levels.
 The studio models and animates the new harbor birds.
+
+Americas expansion
+Coastal outlines adapted from Natural Earth 1:10m land polygons.
+https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-land/
+Relief adapted from NOAA ETOPO1 Global Relief Model, ice surface, grid registered.
+https://doi.org/10.7289/V5C8276M
+Monthly wind and temperature inputs from NCEP/NCAR Reanalysis 1, 1991–2020 long-term means provided by NOAA PSL.
+https://psl.noaa.gov/data/gridded/data.ncep.reanalysis.html
+Data reprojected and adapted for a compressed fictional world. New stone texture and offshore audio generated for this game.

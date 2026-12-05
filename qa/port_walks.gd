@@ -68,11 +68,13 @@ func run():
 	var archive:=ZIPReader.new();archive.open("res://data/town_streets.zip")
 	var frames:Dictionary=JSON.parse_string(archive.read_file("frames.json").get_string_from_utf8())
 	for id in game.atlas.ports.size():
+		if OS.has_environment("WALK_PORT") and id!=int(OS.get_environment("WALK_PORT")):continue
 		game.last_port=id;game.ocean.stream_at(game.atlas.ports[id].p)
 		var h=game.ocean.harbors[id]
 		var bad:=0;var blank:=0
-		var map:=Image.new();map.load_png_from_buffer(archive.read_file("%d.png"%id))
-		var f:Array=frames[str(id)]
+		var pattern=int(game.atlas.ports[id].get("template",id))
+		var map:=Image.new();map.load_png_from_buffer(archive.read_file("%d.png"%pattern))
+		var f:Array=frames[str(pattern)]
 		for road in h.plan.roads:
 			var pts:Array=road[3];game.foot=Vector2(pts[0][0],pts[0][1]);roads+=1
 			for j in range(1,pts.size()):
@@ -84,6 +86,9 @@ func run():
 					var color:=map.get_pixelv(pixel)
 					if maxf(color.r,color.g)<.36:blank+=1
 				if not leg(h,end):
+					print("Retry after residents move at ",end," accessible ",h.accessible(end)," resident ",h.person_blocks(end,end))
+					h.animate(37.,Vector3(end.x,2.,end.y))
+					if leg(h,end):continue
 					print("Blocked ",id," ",road[0]," at ",game.foot," toward ",end);bad+=1;break
 		var visits:=0
 		for role in ["shop","office","receiving","yard"]:

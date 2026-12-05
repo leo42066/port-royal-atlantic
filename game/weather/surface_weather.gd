@@ -102,9 +102,10 @@ func rain_label(point: Vector2) -> String:
 func select_port(index: int):
 	if roof_index == index: return
 	roof_index = index
-	var b = roof_bounds[index]
+	var pattern=int(atlas.ports[index].get("template",index))
+	var b = roof_bounds[pattern]
 	roof_extent = Rect2(b[0], b[1], b[2], b[3])
-	roof_texture = load("res://weather/exposure/port_%d.png" % index)
+	roof_texture = load("res://weather/exposure/port_%d.png" % pattern)
 	roof_image = roof_texture.get_image()
 	if roof_image.is_compressed(): roof_image.decompress()
 	var port: Dictionary = atlas.ports[index]

@@ -23,6 +23,8 @@ var grid_texture: ImageTexture
 func initialize(host):
 	atlas = host
 	chart.anchors = JSON.parse_string(FileAccess.get_file_as_string("res://voyage/data/chart.json")).ports
+	for id in range(chart.anchors.size(),host.ports.size()):
+		var port=host.ports[id];chart.anchors.append([port.name,port.p.x,port.p.y,port.lat,port.lon,50.])
 	roof_bounds = JSON.parse_string(FileAccess.get_file_as_string("res://data/roof_bounds.json"))
 	configure(1691)
 	select_port(0)

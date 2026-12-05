@@ -336,6 +336,8 @@ func build(port:Dictionary,idx:int,canopy:Mesh):
 		walker.travel_span=absf(far_z-near_z)
 		walker.dwell=5.+(i%3)*3.
 		walker.ground_follow=true
+	for road in plan.roads:
+		for point in road[3]:bounds=bounds.expand(Vector2(point[0],point[1]))
 	bounds=bounds.grow(52)
 	place_town_walkers()
 	add_child(lamps)

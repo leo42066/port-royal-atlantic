@@ -1,5 +1,7 @@
 # Port Royal Atlantic · Start here if the development chat ends
 
+The 0.5.0 Americas playtest is on branch `voyage/americas` and tag `v0.5.0`. See the [playtest guide and results](windows/Review/Americas-0.5.0.md) and the [wind handoff](handoffs/weather/README.md). The original Atlantic career is preserved when continuing in the expansion. For the current source use `git clone --branch voyage/americas https://github.com/leo42066/port-royal-atlantic.git` and run `python tools/build.py`. The earlier records below refer to their own releases.
+
 Version `0.4.41` restores the v0.4.28 fishing fight and adds visible, audible water barrel spills, a two-pane chest and new charcoal art. [Read the tests and limitations](windows/Review/Stores-0.4.41.md). Keep the original fishing behavior in future changes.
 
 The project belongs to Leonard. The earlier offline recovery drill covers [v0.4.40](https://github.com/leo42066/port-royal-atlantic/releases/tag/v0.4.40), commit `e636446825810ce00ff68f0b89061240729deb7b`. Development is on `voyage/playtest-fixes`. At the time of this handoff `main` is older. Check for subsequent tags and read the latest review before choosing a starting point. The handoff and archive utility were added after the game tag. No gameplay changes were made for this handoff.

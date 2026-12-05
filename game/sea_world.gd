@@ -31,7 +31,9 @@ var residents:Array[Node3D]=[]
 var resident_origins:Array[Vector3]=[]
 var solid_buildings:Array[Rect2]=[]
 
+var panama
 func wave(p:Vector2, t:float, storm:float)->float:
+	if panama and p.y>=15120. and p.y<=16992. and absf(p.x-panama.center(p.y))<panama.width(p.y)+18.:return panama.surface(p)
 	var calm := .22+.78*smoothstep(22,150,p.distance_to(shelter_at))
 	var depth_factor:=smoothstep(-.12,3.5,-float(atlas.mapped_height(p)))
 	return calm*depth_factor*wind_sea.displacement(p,t)
