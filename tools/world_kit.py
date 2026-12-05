@@ -6,6 +6,12 @@ project=root/'project'
 base=Path('.cache/global/waterfront.zip')
 def digest(data):return hashlib.sha256(data).hexdigest()
 assert digest(base.read_bytes())=='3b86bc6a1997280919f1a5532bc27743e88c2e118db5c51f92f612f582324192'
+art_root=Path('release/districts')
+proof=None
+if (art_root/'ART-MANIFEST.json').is_file():
+    proof=json.loads((art_root/'ART-MANIFEST.json').read_text())
+    for name,checksum in proof['files'].items():
+        assert name==Path(name).name and digest((art_root/name).read_bytes())==checksum,name
 delta=b''.join(p.read_bytes() for p in sorted(Path('release/districts').glob('*.part')))
 art=root.parent/'Astra-Buildings-by-City.zip'
 art_digest='20ce1d805a31e60d3d2656cce3eb39b4d94e029b2037154c38df3b8207419382'
@@ -46,6 +52,11 @@ if not marker.is_file() or marker.read_text()!=key:
     with open('/tmp/godot-import','w') as out:
         subprocess.run(['godot','--headless','--editor','--path',str(project),'--import'],check=True,stdout=out)
     marker.write_text(key)
+if proof:
+    for name,checksum in proof['resources'].items():
+        p=project/name.removeprefix('Godot/')
+        assert digest(p.read_bytes())==checksum,name
+    print('ART checked',len(proof['resources']),'city resources against',proof['original'])
 index=json.loads((project/'Building-Index.json').read_text())
 entries=[e for t in index.values() for e in t['entries']]
 assert len(entries)==205

@@ -6,7 +6,11 @@ dir=Port-Royal-Atlantic-0.6.3
 src=build/windows
 test -s "$src/PortRoyalAtlantic.exe";test -s "$src/PortRoyalAtlantic.pck";test -s "$src/MUSIC_CREDITS.txt"
 cp WORLD.md "$src/WORLD.md"
-mkdir -p "$src/Licenses/Regional-Buildings"
+mkdir -p "$src/Licenses/Regional-Buildings" "$src/Review/Waterfronts"
+test "$(find /tmp/review -name '*.jpg' | wc -l)" -eq 24
+cp /tmp/review/*.jpg "$src/Review/Waterfronts/"
+cp release/districts/ART-MANIFEST.json "$src/Review/Waterfronts/"
+grep -q 'DISTRICTS 12 failed 0' /tmp/district_cargo
 cp -R .cache/global/kit/Licenses/. "$src/Licenses/Regional-Buildings/"
 cp game/globe/LICENSE.flag "$src/Licenses/Flag-icons.txt"
 python - <<'PY'
@@ -18,7 +22,9 @@ with open('build/windows/PORTS.csv','w',encoding='utf-8-sig',newline='') as f:
 PY
 grep -q 'ROOMS 740 variants 48 failed 0' /tmp/world_rooms
 {
- echo "Port Royal Atlantic world playtest $GITHUB_SHA"
+ echo "Port Royal Atlantic 0.6.3 waterfront districts $GITHUB_SHA"
+ echo "Verified original art resources are listed in Review/Waterfronts/ART-MANIFEST.json."
+ (cd "$src" && sha256sum PortRoyalAtlantic.pck PortRoyalAtlantic.exe)
  echo "https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
  echo
  grep -hE '^(SURVEY|TRAFFIC|ICE|LIVE|ROOMS|WEATHER)' /tmp/world_ports /tmp/world_traffic /tmp/world_rooms
@@ -39,7 +45,9 @@ Twelve ports now use the waterfront studies in the sailing game. The other 173 k
 
 [Player views](https://github.com/$GITHUB_REPOSITORY/tree/review/globe-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/review-world) · [Test run](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) · [Build and playtest guide](https://github.com/$GITHUB_REPOSITORY/blob/$tag/WORLD.md)
 
-This prerelease needs extended sailing and RX 580 testing. Building families and hull designs are shared regionally.
+Boston, Port Royal, Salvador, London, Cádiz, Elmina, Zanzibar, Muscat, Kochi, Guangzhou, Nagasaki and Honolulu have individual layouts with working freight, provision shops and shipyards. The ZIP includes 24 player views in Review/Waterfronts. Back up your career before choosing a new starting port.
+
+Extended sailing and RX 580 performance still need player testing. Headless tests log shutdown allocation warnings in WORLD-TESTS.txt. Building families and hull designs are shared regionally.
 EOF
 export GH_REPO="$GITHUB_REPOSITORY"
 gh release create "$tag" "$zip" SHA256SUMS.txt WORLD-TESTS.txt --target "$GITHUB_SHA" --draft --prerelease --title 'Port Royal Atlantic 0.6.3 · Waterfront districts' --notes-file release.md

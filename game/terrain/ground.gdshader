@@ -31,25 +31,30 @@ void vertex(){
 	geom_up=normalize(vec3(-dx,step_size*2.,-dz));
 	VERTEX.y+=h-coastal_drop(CAMERA_POSITION_WORLD+chart_origin,p);
 	NORMAL=geom_up;
-	ground_position=vec3(p.x,VERTEX.y,p.y);
+	ground_position=vec3(p.x,VERTEX.y,p.y)-chart_origin;
 }
 void fragment(){
-	vec3 p=ground_position;vec2 q=p.xz;vec3 up=normalize(geom_up);
+	vec3 p=ground_position+chart_origin;vec2 q=p.xz;vec3 up=normalize(geom_up);
 	float field=.68*ground_noise(q*.028)+.32*ground_noise(q*.083);
 	float coarse=ground_noise(q*.0063);
 	float escarpment=smoothstep(.15,.5,1.-up.y);
 	float gravel_line=smoothstep(1.45,3.5,p.y+field*1.4+coarse*1.7);
 	float soil=smoothstep(2.65,6.9,p.y+(field-.5)*4.+coarse*1.4);
 	float tidal=1.-smoothstep(.03,.87,p.y+field*.41-.2);
-	vec2 alternate=vec2(.798*q.x-.603*q.y,.603*q.x+.798*q.y);
-	vec3 s=mix(texture(sand,q*.29).rgb,texture(sand,alternate*.231+17.9).rgb,smoothstep(.23,.76,field));
+	// Keep tiled texture derivatives near the player. Preserve world phase when recentering.
+	vec2 detail=ground_position.xz;
+	vec2 base=chart_origin.xz;
+	mat2 turn=mat2(vec2(.798,.603),vec2(-.603,.798));
+	vec2 alternate=turn*detail;
+	vec2 altbase=turn*base;
+	vec3 s=mix(texture(sand,detail*.29+fract(base*.29)).rgb,texture(sand,alternate*.231+fract(altbase*.231+17.9)).rgb,smoothstep(.23,.76,field));
 
-	vec3 grit=mix(texture(gravel,q*.38).rgb,texture(gravel,alternate*.311+37.2).rgb,smoothstep(.26,.74,coarse));
+	vec3 grit=mix(texture(gravel,detail*.38+fract(base*.38)).rgb,texture(gravel,alternate*.311+fract(altbase*.311+37.2)).rgb,smoothstep(.26,.74,coarse));
 	float quartz=dot(grit,vec3(.29,.56,.15));
 	grit=mix(grit,vec3(quartz),.26);
-	vec3 litter=texture(royal_litter,q*.42).rgb;
-	vec3 turf=texture(royal_turf,q*.36).rgb;
-	vec3 stone=texture(rock,vec2(dot(q,vec2(.81,.58)),p.y+q.y*.14)*.21).rgb;
+	vec3 litter=texture(royal_litter,detail*.42+fract(base*.42)).rgb;
+	vec3 turf=texture(royal_turf,detail*.36+fract(base*.36)).rgb;
+	vec3 stone=texture(rock,vec2(dot(detail,vec2(.81,.58)),p.y+detail.y*.14)*.21+fract(vec2(dot(base,vec2(.81,.58)),base.y*.14)*.21)).rgb;
 	vec3 beach=mix(s*vec3(.91,.87,.81),grit*vec3(.85,.80,.70),gravel_line*(.26+.67*field));
 	beach*=mix(1.,.59,tidal);
 	vec3 upper=mix(litter*vec3(.76,.70,.58),turf*vec3(.66,.75,.56),smoothstep(.21,.77,.55*coarse+.45*field));
@@ -88,7 +93,7 @@ void fragment(){
 		ALBEDO=mix(ALBEDO,grit*vec3(.61,.51,.40),layers.a*layers.b*.70);
 	}
 	if(town_has_streets){
-		vec2 offset=q-street_frame.xy;
+		vec2 offset=detail+(base-street_frame.xy);
 		vec2 local=vec2(dot(offset,street_frame.zw),dot(offset,vec2(-street_frame.w,street_frame.z)));
 		vec2 uv=(local-street_bounds.xy)/street_bounds.zw;
 		if(all(greaterThanEqual(uv,vec2(0.))) && all(lessThanEqual(uv,vec2(1.)))){
@@ -100,7 +105,7 @@ void fragment(){
 		}
 	}
 	ROUGHNESS=mix(.87,.53,tidal);SPECULAR=.28;
-	vec2 relief=(texture(gravel_normal,q*.38).rg*2.-1.)*.17*gravel_line;
+	vec2 relief=(texture(gravel_normal,detail*.38+fract(base*.38)).rg*2.-1.)*.17*gravel_line;
 	NORMAL=normalize(mat3(VIEW_MATRIX)*normalize(up+vec3(relief.x,0.,-relief.y)));
 	wet_ground(p,up,mix(.29,.40,soil),(CAMERA_POSITION_WORLD+chart_origin),mat3(VIEW_MATRIX),ALBEDO,ROUGHNESS,SPECULAR,NORMAL);
 }

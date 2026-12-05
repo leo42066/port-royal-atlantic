@@ -39,7 +39,7 @@ jobs:
             .cache/global/waterfront.zip
             .cache/music
             .cache/forge
-          key: waterfront-import-3b86bc-1
+          key: district-import-063-1
       - name: Build and verify
         run: |
           if [ -f tools/world_build.sh ]; then bash tools/world_build.sh; fi
@@ -51,7 +51,7 @@ jobs:
             .cache/global/waterfront.zip
             .cache/music
             .cache/forge
-          key: waterfront-import-3b86bc-1
+          key: district-import-063-1
       - name: Stage the verified ZIP in a draft release
         if: contains(github.event.head_commit.message, '[world release]')
         env:
@@ -70,9 +70,9 @@ jobs:
         run: |
           $ErrorActionPreference='Stop'
           $PSNativeCommandUseErrorActionPreference=$true
-          $tag='v0.6.2'
-          $name='Port-Royal-Atlantic-0.6.2-Full-Windows-x64.zip'
-          $build='Port-Royal-Atlantic-0.6.2'
+          $tag='v0.6.3'
+          $name='Port-Royal-Atlantic-0.6.3-Full-Windows-x64.zip'
+          $build='Port-Royal-Atlantic-0.6.3'
           gh release download $tag -p SHA256SUMS.txt -p $name
           $expected=(Get-Content SHA256SUMS.txt).Split(' ')[0]
           if((Get-FileHash $name).Hash -ne $expected){throw 'Build checksum mismatch'}
