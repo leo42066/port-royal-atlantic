@@ -40,6 +40,7 @@ func setup():
 				row[5]*=.89+.10*fposmod(sin(float(row[1])+float(row[2])*2.+ports.size()),1.)
 			blocks.append(row)
 		town.city.buildings=blocks
+		if ports.size()>=49:town.city.piers=[[-float(town.city.L)-8.,35.,46.,3.8]]
 		town.city.markers=[]
 		ports.append(town)
 	extended_routes.open("res://americas/routes.zip")

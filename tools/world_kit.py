@@ -13,5 +13,7 @@ for sc in (kit/'project').rglob('house.gd'):print(sc,sc.read_text()[:2000])
 for file in kit.iterdir():print('TOP',file.name)
 print(collections.Counter(f.suffix for f in (kit/'project').rglob('*')))
 print('PORT',[(r[0],r[1:8]) for r in json.load(open('game/data/cities.json'))[0]['buildings'] if not r[0].startswith('house')])
+print((kit/'Validation/check_assets.gd').read_text()[:3000])
+(kit/'project/project.godot').write_text('config_version=5\n[application]\nconfig/name="Regional waterfront"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n')
 with open('/tmp/godot-import','w') as out:
  subprocess.run(['godot','--headless','--editor','--path',str(kit/'project'),'--import'],check=True,stdout=out,stderr=out)

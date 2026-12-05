@@ -15,6 +15,7 @@ var expanded_survey=preload("res://pilot.gd").new()
 var motion:Dictionary={}
 var tracks := {}
 var services:={}
+var global_pairs:=[]
 var outside:={}
 var claims:={}
 const SHOW:=1750.
@@ -73,10 +74,12 @@ func setup(atlas, e):
 				if pt.size():distance+=next.distance_to(pt[-1])
 				pt.append(next);ls.append(distance)
 			services[key]={"points":pt,"lengths":ls,"length":distance,"ends":[routes[key][1],routes[key][2]]}
+	global_pairs.clear()
+	for row in a.world.mesh.traffic:global_pairs.append([int(row[0]),int(row[1])])
 	complete_fleet()
 
 func complete_fleet():
-	var schedules:=LANES+ATLANTIC+EXTRA+AMERICAS
+	var schedules:=LANES+ATLANTIC+EXTRA+AMERICAS+global_pairs
 	for i in range(ships.size(),schedules.size()):
 		var pair=schedules[i]
 		var phase:=fmod(.12+i*.361,1.)
@@ -98,6 +101,8 @@ func cargo(s):
 func track(s:Dictionary)->Dictionary:
 	var k:="%d-%d/%d"%[mini(s.a,s.b),maxi(s.a,s.b),int(s.type)]
 	if services.has(k):return services[k]
+	if maxi(s.a,s.b)>=49:
+		services[k]=world_track(mini(s.a,s.b),maxi(s.a,s.b),int(s.type));return services[k]
 	var prefix:="%d-%d/"%[mini(s.a,s.b),maxi(s.a,s.b)]
 	for id in services:
 		if id.begins_with(prefix):return services[id]
@@ -208,7 +213,10 @@ func move_merchant(s:Dictionary,lane:Dictionary,i:int,air:Vector2,dt:float):
 			var safe:=true
 			for step in [0.,60.,110.]:
 				for dir in [1.,-1.]:
-					if navi.direction(navi.cell(center+tangent*float(step)+normal*(16.*j*float(dir))))==255:safe=false
+					var check:=center+tangent*float(step)+normal*(16.*j*float(dir))
+					if maxi(s.a,s.b)>=49:
+						if a.world.tile(check)<0:safe=false
+					elif navi.direction(navi.cell(check))==255:safe=false
 			if not safe:break
 			width=j*16.
 		s.width=width;s.check_at=center
@@ -275,8 +283,8 @@ func update(dt:float,p:Vector2,clock:float,world,w:float):
 					s.distance=0.;s.phase="berthed";s.canvas=0.;s.wait=float(s.depart_after)
 					s.at=position_on(s,lane,0.);s.bow=(s.at-position_on(s,lane,3.)).angle()
 				s.erase("depart_after")
-		var nearby:bool=s.at.distance_to(p)<SHOW
-		var air:=local_wind(i,s.at,clock,nearby)
+		var nearby:bool=a.world.near_to(s.at,p).distance_to(p)<SHOW
+		var air:=local_wind(i,a.world.wrap(s.at),clock,nearby)
 		s.pending=float(s.get("pending",0.))+dt
 		if nearby or float(s.pending)>.8+.05*(i%7):
 			var left:float=s.pending
@@ -286,7 +294,7 @@ func update(dt:float,p:Vector2,clock:float,world,w:float):
 				left-=sub
 			s.pending=0.
 			s.s=s.distance*a.length_between(s.a,s.b)/lane.length
-		var point:Vector2=s.at
+		var point:Vector2=a.world.near_to(s.at,p)
 		var forward:=Vector2.from_angle(s.bow)
 		if not retain(i,point.distance_to(p),dt):
 			if visuals.has(i):
@@ -354,3 +362,37 @@ func update(dt:float,p:Vector2,clock:float,world,w:float):
 			var start:=Vector3(signf(b.x)*FLEET.BEAM[s.type]*.36,boat.deck_height()+.2,FLEET.LENGTH[s.type]*(.23 if span else -.24))
 			rope.position=(start+b)*.5
 			rope.basis=Basis(Quaternion(Vector3.UP,(b-start).normalized())).scaled_local(Vector3(1.,b.distance_to(start),1.))
+
+func landing(id:int,hull:int)->Dictionary:
+	if id<49:
+		for key in services:
+			var ids=key.get_slice("/",0).split("-")
+			if int(ids[1])>=49 or id not in [int(ids[0]),int(ids[1])]:continue
+			var route:Dictionary=services[key]
+			var leg={"a":id,"b":int(ids[1]) if id==int(ids[0]) else int(ids[0])}
+			var dock=berth(leg,route,true).duplicate()
+			dock.path=PackedVector2Array([position_on(leg,route,0.),position_on(leg,route,float(dock.warp))])
+			return dock
+	var width:float=FLEET.BEAM[hull]
+	var start:Vector2=a.at(id,Vector2(15.,43.6-width*.5))
+	var end:Vector2=a.at(id,Vector2(72.,43.6-width*.5))
+	var post:Vector2=a.at(id,Vector2(13.,44.3))
+	return {"warp":start.distance_to(end),"post":[post.x,post.y],"path":PackedVector2Array([start,end])}
+
+func world_track(lo:int,hi:int,hull:int)->Dictionary:
+	var origin=landing(lo,hull)
+	var target=landing(hi,hull)
+	var path:PackedVector2Array=a.route(lo,hi)
+	var front:PackedVector2Array=origin.path
+	var back:PackedVector2Array=target.path
+	var first:=0
+	var last:=path.size()-1
+	while first<last and path[first].distance_to(front[-1])<240. and a.world.small_clear(front[-1],path[first+1],a):first+=1
+	var q:Vector2=a.world.near_to(back[-1],path[-1])
+	while last>=first and last>0 and path[last].distance_to(q)<240. and a.world.small_clear(q,path[last-1] if last>first else front[-1],a):last-=1
+	var pts=front.duplicate()
+	for i in range(first,last+1):pts.append(path[i])
+	pts.append(q);pts.append(a.world.near_to(back[0],q))
+	var lengths:=PackedFloat64Array([0.])
+	for i in range(1,pts.size()):lengths.append(lengths[-1]+pts[i-1].distance_to(pts[i]))
+	return {"points":pts,"lengths":lengths,"length":lengths[-1],"ends":[origin,target]}

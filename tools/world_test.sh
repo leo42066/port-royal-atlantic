@@ -1,5 +1,6 @@
 #!/bin/bash
 set -euo pipefail
+ls .github/workflows
 python - <<'PY'
 import numpy as np,zlib
 from scipy.ndimage import maximum_filter
@@ -16,6 +17,7 @@ if [ ! -d .cache/music ];then
 fi
 if [ -s /tmp/music.pck ];then python tools/world_music.py;fi
 python tools/build.py >/tmp/buildlog 2>&1 || { tail -25 /tmp/buildlog; exit 1; }
+find .cache/forge -iname '*voyage*map*.gd' -exec head -80 {} \;
 for test in world_ports world_traffic world_rooms;do
  if [ -f qa/$test.gd ];then
   timeout 320 godot --headless --fixed-fps 60 --main-pack build/windows/PortRoyalAtlantic.pck --script "$PWD/qa/$test.gd" >"/tmp/$test" 2>&1 & pid=$!

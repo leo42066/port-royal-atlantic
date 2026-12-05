@@ -169,7 +169,7 @@ func build(port:Dictionary,idx:int,canopy:Mesh):
 	structure.quay_edge(front)
 	block_dock(Vector2(-L-6.78,0.),Vector2(9.86,106.))
 	for dock in plan.piers:build_pier(structure,dock[0],dock[1],dock[2],dock[3])
-	berth_merchant(structure)
+	if idx<49:berth_merchant(structure)
 	var new_dock=preload("res://data/merchant_piers.json").data.get(str(idx))
 	if new_dock:
 		build_pier(structure,new_dock[0],new_dock[1],new_dock[2],new_dock[3])
