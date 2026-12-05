@@ -14,6 +14,7 @@ uniform bool town_has_streets=false;
 uniform vec4 street_bounds;
 uniform vec4 street_frame;
 uniform sampler2D town_streets : filter_linear_mipmap, repeat_disable;
+uniform sampler2D cover_map : filter_linear,repeat_disable;
 uniform sampler2D region_palette : filter_linear,repeat_disable;
 #include "res://art/passage/ground.gdshaderinc"
 #include "res://shaders/rain_surface.gdshaderinc"
@@ -54,11 +55,15 @@ void fragment(){
 	vec3 upper=mix(litter*vec3(.76,.70,.58),turf*vec3(.66,.75,.56),smoothstep(.21,.77,.55*coarse+.45*field));
 	ALBEDO=mix(mix(beach,upper,soil),stone,escarpment*.94)*mix(.88,1.10,coarse);
 	vec3 region=texture(region_palette,(q-atlas_origin)/(vec2(5603.,6818.)*12.)).rgb;
+	vec3 land_cover=texture(cover_map,global_cell(q)/vec2(7500.,5250.)).rgb;
+	float far_chart=float(any(lessThan(q,atlas_origin))||any(greaterThan(q,atlas_origin+atlas_cells*12.)));
+	region=mix(region,vec3(land_cover.r,0.,land_cover.b),far_chart);
 	vec3 dry_sand=mix(grit*vec3(.88,.72,.48),stone*.83,.16+.22*coarse);
 	float inland=smoothstep(2.1,6.4,p.y);
 	float seep=region.g*(1.-smoothstep(1.4,5.5,p.y))*smoothstep(-.1,.9,p.y);
 	ALBEDO=mix(ALBEDO,dry_sand,region.r*(.3+.50*inland)*(1.-escarpment));
 	ALBEDO=mix(ALBEDO,mix(litter*vec3(.52,.50,.36),grit*vec3(.54,.49,.40),field),seep*.72);
+	ALBEDO=mix(ALBEDO,vec3(.72,.79,.85)*(.82+.18*coarse),far_chart*land_cover.g*smoothstep(.1,1.3,p.y));
 	float highland=smoothstep(32.,200.,p.y)*region.b;
 	float canopy_break=ground_noise(q*.00094+vec2(9.2,14.6));
 	ALBEDO*=mix(vec3(1.),mix(vec3(.53,.66,.54),vec3(.82,.89,.73),canopy_break),highland*(1.-escarpment));

@@ -31,9 +31,11 @@ func positions(key: Vector2i) -> Dictionary:
 	var port: int = atlas.nearest(origin + Vector2.ONE * CELL * 0.5)
 	var profile = Flora.profile(port,atlas)
 	var edge=Flora.Edge.for_port(port,atlas.ports[port].city)
-	var dry = port == 7
+	var cover:Color=atlas.terrain_source.ground_cover(origin) if port>=49 else Color.BLACK
+	var dry = port == 7 or cover.r>.58
+	if dry and port>=49:profile=Flora.DRY
 	var delta = port == 16
-	for i in 17:
+	for i in int(17*(1.-cover.g)*lerpf(1.,.16,cover.r)):
 		var centre = origin + Vector2(rng.randf(), rng.randf()) * CELL
 		var density = habitat.get_noise_2dv(centre)
 		if density < (-0.32 if not dry else 0.03): continue

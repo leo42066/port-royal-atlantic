@@ -17,6 +17,7 @@ if [ ! -d .cache/music ];then
 fi
 if [ -s /tmp/music.pck ];then python tools/world_music.py;fi
 python tools/world_flags.py
+python tools/world_cover.py
 python tools/build.py >/tmp/buildlog 2>&1 || { tail -25 /tmp/buildlog; exit 1; }
 grep -ril 'class_name ForgeVoyageMap' .cache --include='*.gd' |head -1|xargs -r grep -A25 "func chart_metres" || true
 fail=0

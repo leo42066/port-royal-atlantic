@@ -142,6 +142,11 @@ static func yards(port):
 static func profile(id:int,atlas)->Array:
 	if id<17:return PORTS[id]
 	var port=atlas.ports[id]
+	if id>=49:
+		if absf(port.lat)>43.:return BOSTON
+		if port.style=="muscat":return DRY
+		if absf(port.lat)>31.:return CAROLINA
+		return ISLAND
 	if port.name in ["Callao","Arica","Puerto Madryn","Valparaíso"]:return DRY
 	if port.lat < -30.:return BOSTON
 	return ISLAND if id%2 else GULF

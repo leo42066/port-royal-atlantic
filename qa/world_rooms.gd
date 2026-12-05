@@ -29,7 +29,7 @@ func run():
 	var a=g.atlas
 	g.process_mode=Node.PROCESS_MODE_DISABLED
 	var h
-	var full=OS.get_environment("AUDIT_ALL")=="yes"
+	var full=OS.get_environment("AUDIT_ALL")!="no"
 	var ports=0
 	for id in a.ports.size():
 		if not full and not preload("res://world/yards.gd").HOME.has(a.ports[id].name):continue

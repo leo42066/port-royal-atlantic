@@ -109,6 +109,7 @@ func height_at(p: Vector2) -> float:
 	return lerpf(h,sample_tri(passage,PATCH_SIZE,local/PATCH_INTERVAL),smoothstep(0.,96.,edge))
 
 func bind_material(material: ShaderMaterial):
+	material.set_shader_parameter("cover_map",cover_texture)
 	material.set_shader_parameter("globe",earth_texture)
 	material.set_shader_parameter("town_patch",harbor_texture)
 	material.set_shader_parameter("town_location",loading)
@@ -121,6 +122,8 @@ func bind_material(material: ShaderMaterial):
 	material.set_shader_parameter("atlas_cells",Vector2(dimensions-Vector2i.ONE))
 
 const Sphere=preload("res://world/pilot.gd")
+var cover=Image.new()
+var cover_texture:ImageTexture
 var earth:PackedByteArray
 var earth_texture:ImageTexture
 var harbor_fields:Array[PackedByteArray]=[]
@@ -130,6 +133,8 @@ var loading:=Vector2(1e7,1e7)
 var sectors:Dictionary={}
 var peak:PackedByteArray
 func setup_globe(ports:Array):
+	cover.load_png_from_buffer(FileAccess.get_file_as_bytes("res://globe/cover.map"))
+	cover_texture=ImageTexture.create_from_image(cover)
 	earth=Sphere.raw("relief.bin",7501*5251*2)
 	earth_texture=texture_from(earth,Vector2i(7501,5251))
 	peak=Sphere.raw("peaks.bin",1875*1313*2)
@@ -166,3 +171,8 @@ func set_harbor(point:Vector2):
 	loading=q
 	if key>=0:harbor_texture.update(Image.create_from_data(129,129,false,Image.FORMAT_RH,harbor_fields[key]))
 	for mat in consumers:mat.set_shader_parameter("town_location",loading)
+
+func ground_cover(p:Vector2)->Color:
+	if cover.is_empty():return Color.BLACK
+	var uv=(Sphere.wrap(p)-Sphere.ORIGIN)/Sphere.SIZE
+	return cover.get_pixel(clampi(int(uv.x*1440),0,1439),clampi(int(uv.y*1024),0,1023))
