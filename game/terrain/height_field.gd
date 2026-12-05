@@ -51,6 +51,7 @@ func load_tile(key: Vector2i) -> PackedByteArray:
 	return field
 
 func focus(p: Vector2):
+	set_harbor(p)
 	var tile:=Vector2i(((p-origin)/(spacing*TILE)).floor())
 	if tile==focus_tile:return
 	focus_tile=tile
@@ -93,6 +94,13 @@ func sample_tri(bytes: PackedByteArray, size: Vector2i, point: Vector2) -> float
 	return d+(c-d)*(1.-f.x)+(b-d)*(1.-f.y)
 
 func height_at(p: Vector2) -> float:
+	p=Sphere.wrap(p)
+	var key:=near_harbor(p)
+	if key>=0:
+		return sample_tri(harbor_fields[key],Vector2i(129,129),(p-harbor_centers[key])/12.+Vector2(64,64))
+	if not Rect2(origin,Vector2(dimensions-Vector2i.ONE)*spacing).has_point(p):
+		if earth.is_empty():return -30.
+		return sample_tri(earth,Vector2i(7501,5251),(p-Sphere.ORIGIN)/96.)
 	var local:=p-PATCH_ORIGIN
 	var edge:=minf(minf(local.x,local.y),PATCH_LENGTH-maxf(local.x,local.y))
 	if edge>=96.0:return sample_tri(passage,PATCH_SIZE,local/PATCH_INTERVAL)
@@ -101,6 +109,9 @@ func height_at(p: Vector2) -> float:
 	return lerpf(h,sample_tri(passage,PATCH_SIZE,local/PATCH_INTERVAL),smoothstep(0.,96.,edge))
 
 func bind_material(material: ShaderMaterial):
+	material.set_shader_parameter("globe",earth_texture)
+	material.set_shader_parameter("town_patch",harbor_texture)
+	material.set_shader_parameter("town_location",loading)
 	material.set_shader_parameter("atlantic_field",world_texture)
 	material.set_shader_parameter("fort_field",passage_texture)
 	material.set_shader_parameter("atlas_origin",origin)
@@ -108,3 +119,50 @@ func bind_material(material: ShaderMaterial):
 	material.set_shader_parameter("coast_page",page_texture)
 	material.set_shader_parameter("page_origin",tile_origin)
 	material.set_shader_parameter("atlas_cells",Vector2(dimensions-Vector2i.ONE))
+
+const Sphere=preload("res://world/pilot.gd")
+var earth:PackedByteArray
+var earth_texture:ImageTexture
+var harbor_fields:Array[PackedByteArray]=[]
+var harbor_centers:Array[Vector2]=[]
+var harbor_texture:ImageTexture
+var loading:=Vector2(1e7,1e7)
+var sectors:Dictionary={}
+var peak:PackedByteArray
+func setup_globe(ports:Array):
+	earth=Sphere.raw("relief.bin",7501*5251*2)
+	earth_texture=texture_from(earth,Vector2i(7501,5251))
+	peak=Sphere.raw("peaks.bin",1875*1313*2)
+	var n:=129*129*2
+	var patches:=Sphere.raw("harbors.bin",(ports.size()-49)*n)
+	for id in range(49,ports.size()):
+		var ix:=id-49
+		harbor_fields.append(patches.slice(ix*n,(ix+1)*n))
+		harbor_centers.append(ports[id].p)
+		var k:=Vector2i((harbor_centers[ix]/1000.).floor())
+		for y in range(-1,2):
+			for x in range(-1,2):
+				var cell:=k+Vector2i(x,y)
+				if not sectors.has(cell):sectors[cell]=[]
+				sectors[cell].append(ix)
+	harbor_texture=texture_from(harbor_fields[0],Vector2i(129,129))
+func highest(corner:Vector2)->float:
+	if peak.is_empty():return -30.
+	var q:=Vector2i(((Sphere.wrap(corner)-Sphere.ORIGIN)/384.).floor())
+	if q.y<0 or q.y>=1313:return -30.
+	return peak.decode_half(2*(q.y*1875+q.x))
+func near_harbor(pos:Vector2)->int:
+	var k:=Vector2i((pos/1000.).floor())
+	if not sectors.has(k):return -1
+	var best:=769.;var current:=-1
+	for i:int in sectors[k]:
+		var d:Vector2=(pos-harbor_centers[i]).abs()
+		if maxf(d.x,d.y)<best:best=maxf(d.x,d.y);current=i
+	return current
+func set_harbor(point:Vector2):
+	var key:=near_harbor(point)
+	var q:=Vector2(1e7,1e7) if key<0 else harbor_centers[key]
+	if q==loading:return
+	loading=q
+	if key>=0:harbor_texture.update(Image.create_from_data(129,129,false,Image.FORMAT_RH,harbor_fields[key]))
+	for mat in consumers:mat.set_shader_parameter("town_location",loading)

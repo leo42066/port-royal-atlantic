@@ -1,0 +1,28 @@
+#!/bin/bash
+set -euo pipefail
+python - <<'PY'
+import numpy as np,zlib
+from scipy.ndimage import maximum_filter
+from pathlib import Path
+p=Path('game/globe')
+a=np.frombuffer(zlib.decompress((p/'relief.bin').read_bytes()),'<f2').reshape(5251,7501).astype('f4')
+b=maximum_filter(a,17)[::4,0:7500:4].astype('<f2')
+(p/'peaks.bin').write_bytes(zlib.compress(b.tobytes()))
+PY
+if [ -f tools/world_kit.py ]; then python tools/world_kit.py; fi
+if [ ! -d .cache/music ];then
+ curl -fLsS --retry 3 'https://github.com/leo42066/port-royal-atlantic/releases/download/v0.5.2/Port-Royal-Atlantic-0.5.2-Full-Windows-x64.zip' -o /tmp/prev.zip
+ unzip -p /tmp/prev.zip '*/PortRoyalAtlantic.pck' > /tmp/music.pck;rm /tmp/prev.zip
+fi
+if [ -s /tmp/music.pck ];then python tools/world_music.py;fi
+python tools/build.py >/tmp/buildlog 2>&1 || { tail -25 /tmp/buildlog; exit 1; }
+for test in world_ports world_traffic world_rooms;do
+ if [ -f qa/$test.gd ];then
+  timeout 320 godot --headless --fixed-fps 60 --main-pack build/windows/PortRoyalAtlantic.pck --script "$PWD/qa/$test.gd" >"/tmp/$test" 2>&1 & pid=$!
+  while kill -0 "$pid" 2>/dev/null;do
+    if grep -E 'SCRIPT ERROR|Parse Error' "/tmp/$test";then head -60 "/tmp/$test"; kill "$pid";exit 1;fi
+    sleep 2
+  done
+  cat "/tmp/$test" | head -120; wait "$pid"
+ fi
+done

@@ -97,11 +97,12 @@ func stream_near(point: Vector2):
 	var groups:= {}
 	for z in range(centre.y - 25, centre.y + 26):
 		for x in range(centre.x - 25, centre.x + 26):
-			if not occupied.has(Vector2i(x, z)): continue
+			var peak:float=maxf(occupied.get(Vector2i(x,z),-30.), atlas.terrain_source.highest(Vector2(x*CELL,z*CELL)))
+			if peak<-.8:continue
 			var corner:= Vector2(x * CELL, z * CELL)
 			var d:= camera.distance_to(camera.clamp(corner, corner + Vector2.ONE * CELL))
 			if d > HORIZON: continue
-			if d>3500. and pow(maxf(0.,d-160.-tangent),2.)/254840.>float(occupied[Vector2i(x,z)])+4.:continue
+			if d>3500. and pow(maxf(0.,d-160.-tangent),2.)/254840.>peak+4.:continue
 			var in_fort:= Rect2(-4476 - CELL, -4416 - CELL, 3072 + CELL, 3072 + CELL).has_point(corner)
 			var lod:= 5
 			if in_fort and d < 260.0: lod = 0

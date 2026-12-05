@@ -85,6 +85,7 @@ func height_at(p:Vector2)->float:
 func mapped_height(p:Vector2)->float:
 	return height_at(p)
 func has_land(key:Vector2i)->bool:
+	if terrain_source.highest(Vector2(key)*384.)>=-.8:return true
 	if expansion_peaks.has("%d,%d"%[key.x,key.y]):return true
 	var cell=key-tile_origin
 	return Rect2i(Vector2i.ZERO,tilemask.get_size()).has_point(cell) and tilemask.get_pixelv(cell).r>.4

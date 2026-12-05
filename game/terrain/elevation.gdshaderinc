@@ -1,3 +1,9 @@
+uniform sampler2D globe:filter_linear,repeat_disable;
+uniform sampler2D town_patch:filter_linear,repeat_disable;
+uniform vec2 town_location;
+vec2 global_cell(vec2 p){
+ return vec2(mod(p.x+207684.,720000.),p.y+270540.)/96.;
+}
 uniform sampler2D atlantic_field : filter_linear,repeat_disable;
 uniform sampler2D fort_field : filter_linear,repeat_disable;
 uniform vec2 atlas_origin;
@@ -17,6 +23,9 @@ float grid_tri(sampler2D tex, vec2 p){
 	return d+(c-d)*(1.-f.x)+(b-d)*(1.-f.y);
 }
 float terrain_elevation(vec2 p){
+	vec2 offset=(p-town_location)/12.;
+	if(max(abs(offset.x),abs(offset.y))<64.)return grid_tri(town_patch,offset+64.);
+	if(any(lessThan(p,atlas_origin))||any(greaterThan(p,atlas_origin+atlas_cells*12.)))return grid_tri(globe,global_cell(p));
 	vec2 local=p+vec2(4476.,4416.);
 	float edge=min(min(local.x,local.y),3072.-max(local.x,local.y));
 	if(edge>=96.)return grid_tri(fort_field,local/3.);
@@ -34,6 +43,9 @@ float terrain_elevation(vec2 p){
 }
 
 float normal_elevation(vec2 p){
+	vec2 offset=(p-town_location)/12.;
+	if(max(abs(offset.x),abs(offset.y))<64.)return textureLod(town_patch,(offset+64.5)/129.,0.).r;
+	if(any(lessThan(p,atlas_origin))||any(greaterThan(p,atlas_origin+atlas_cells*12.)))return textureLod(globe,(global_cell(p)+.5)/vec2(7501.,5251.),0.).r;
 	vec2 local=(p+vec2(4476.,4416.))/3.;
 	float near_edge=min(min(local.x,local.y),1024.-max(local.x,local.y));
 	if(near_edge>=32.)return textureLod(fort_field,(local+.5)/1025.,0.).r;
