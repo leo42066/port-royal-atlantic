@@ -52,16 +52,42 @@ jobs:
             .cache/music
             .cache/forge
           key: waterfront-import-3b86bc-1
-      - name: Smoke-test Windows executable under Wine
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends wine wine64 > /tmp/apt
-          cd build/windows
-          WINEDEBUG=-all timeout 150 xvfb-run -a wine PortRoyalAtlantic.exe --headless --quit-after 20 > /tmp/windows-log 2>&1 || { tail -12 /tmp/windows-log;exit 1; }
-          if grep -E 'SCRIPT ERROR|Parse Error|^ERROR:' /tmp/windows-log |grep -v 'leak';then exit 1;fi
-          echo 'Windows template startup completed under Wine'
-
-      - name: Publish the tested playtest if requested
+      - name: Stage the verified ZIP in a draft release
         if: contains(github.event.head_commit.message, '[world release]')
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash tools/world_release.sh
+  windows:
+    needs: voyage
+    if: contains(github.event.head_commit.message, '[world release]')
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Run full package on Windows and publish
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $PSNativeCommandUseErrorActionPreference=$true
+          $tag='v0.6.1'
+          $name='Port-Royal-Atlantic-0.6.1-Full-Windows-x64.zip'
+          $build='Port-Royal-Atlantic-0.6.1'
+          gh release download $tag -p SHA256SUMS.txt -p $name
+          $expected=(Get-Content SHA256SUMS.txt).Split(' ')[0]
+          if((Get-FileHash $name).Hash -ne $expected){throw 'Build checksum mismatch'}
+          tar -xf $name
+          $folder=(Resolve-Path $build).Path
+          $out=Join-Path $folder 'test-output.log'
+          $err=Join-Path $folder 'test-errors.log'
+          $game=Start-Process -FilePath (Join-Path $folder PortRoyalAtlantic.exe) -ArgumentList '--headless','--quit-after','25' -WorkingDirectory $folder -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
+          if(!$game.WaitForExit(100000)){throw 'Windows launch timed out'}
+          $game.WaitForExit()
+          if($game.ExitCode -ne 0){Get-Content $err | Select-Object -Last 20;throw "Game exited $($game.ExitCode)"}
+          $issues=Get-Content $err | Where-Object { ($_ -match 'ERROR:|Parse Error|SCRIPT ERROR') -and ($_ -notmatch 'leak') }
+          if($issues){throw ($issues -join ' ')}
+          Write-Host "Windows native boot passed on $([System.Environment]::OSVersion), engine exit $($game.ExitCode)"
+          gh release edit $tag --draft=false --prerelease
+          curl.exe -fLsS --retry-all-errors --retry 4 "https://github.com/$env:GH_REPO/releases/download/$tag/$name" -o verified.zip
+          if((Get-FileHash verified.zip).Hash -ne $expected){throw 'Public download mismatch'}
+          Write-Host "Public download verified $((Get-Item verified.zip).Length) bytes $expected"

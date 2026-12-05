@@ -23,9 +23,9 @@ grep -q 'ROOMS 740 variants 48 failed 0' /tmp/world_rooms
  echo
  grep -hE '^(SURVEY|TRAFFIC|ICE|LIVE|ROOMS|WEATHER)' /tmp/world_ports /tmp/world_traffic /tmp/world_rooms
  grep '^CAREER' /tmp/world_career
- echo 'Windows template launched under Wine. Linux Godot rendered the review views.'
+ echo 'Linux Godot rendered review views. See the linked workflow for the Windows startup check before publication.'
  echo 'Headless shutdown diagnostics follow.'
- grep -h 'leaked at exit' /tmp/world_rooms /tmp/windows-log | sort -u || :
+ grep -h 'leaked at exit' /tmp/world_rooms | sort -u || :
 } > "$src/WORLD-TESTS.txt"
 cp "$src/WORLD-TESTS.txt" /tmp/
 mv "$src" "/tmp/$dir"
@@ -42,11 +42,3 @@ This prerelease needs extended sailing and RX 580 testing. Building families and
 EOF
 export GH_REPO="$GITHUB_REPOSITORY"
 gh release create "$tag" "$zip" SHA256SUMS.txt WORLD-TESTS.txt --target "$GITHUB_SHA" --draft --prerelease --title 'Port Royal Atlantic 0.6.1 · World playtest' --notes-file release.md
-mkdir /tmp/redownload
-gh release download "$tag" -p "$zip" -D /tmp/redownload
-cmp "$zip" "/tmp/redownload/$zip"
-gh release edit "$tag" --draft=false --prerelease
-rm "/tmp/redownload/$zip"
-curl -fLsS --retry 3 "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$zip" -o "/tmp/redownload/$zip"
-cmp "$zip" "/tmp/redownload/$zip"
-stat -c '%s bytes' "$zip";cat SHA256SUMS.txt;echo 'Public download verified'
