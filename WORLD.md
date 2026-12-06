@@ -1,4 +1,4 @@
-# Port Royal Atlantic 0.6.4 Playtest 4
+# Port Royal Atlantic 0.6.4 Playtest 5
 
 Choose a starting port from the first voyage menu, or continue your existing career. Open the chart with M and choose Full chart. Zoom toward a coast to see smaller ports. Click a port or use the destination list. The pilot plots a course from your current ship and the displayed distance is in playable nautical miles. Freight offices can send you anywhere. Regional work is weighted more heavily, and individual boards remain random.
 
@@ -16,7 +16,7 @@ Extract the entire ZIP into its own folder. Run PortRoyalAtlantic.exe alongside 
 
 ## Rebuild from the repository
 
-Check out tag v0.6.3. The build restores the artist resources from the pinned previous kit and the data in release/districts. It checks all 520 resource hashes against ART-MANIFEST.json. On Ubuntu use Godot 4.7.2 stable on PATH, Bash, Python 3.11 or newer, NumPy, SciPy, Pillow, curl and unzip. Run `bash tools/world_build.sh` from the repository root. The first build downloads the checked NOAA relief archive, the pinned building kit, the Forge addon, the original recordings from the prior Windows release and the additional surface and ensign sources. It imports the building scenes and generates game/globe before building the full executable and pack. To rebake after changing the roster or terrain generator, remove the generated game/globe directory in your local checkout first. The Actions workflow uses content keys for the chart cache. Editable Blender scenes, validation files and licenses are in the [waterfront source kit](https://github.com/leo42066/port-royal-atlantic/releases/tag/waterfront-source).
+Check out tag v0.6.4-playtest.5. The build restores the artist resources from the pinned previous kit and the data in release/districts. It checks all 520 resource hashes against ART-MANIFEST.json. On Ubuntu use Godot 4.7.2 stable on PATH, Bash, Python 3.11 or newer, NumPy, SciPy, Pillow, curl and unzip. Run `bash tools/world_build.sh` from the repository root. The first build downloads the checked NOAA relief archive, the pinned building kit, the Forge addon, the original recordings from the prior Windows release and the additional surface and ensign sources. It imports the building scenes and generates game/globe before building the full executable and pack. To rebake after changing the roster or terrain generator, remove the generated game/globe directory in your local checkout first. The Actions workflow uses content keys for the chart cache. Editable Blender scenes, validation files and licenses are in the [waterfront source kit](https://github.com/leo42066/port-royal-atlantic/releases/tag/waterfront-source).
 
 ## Verification scope
 

@@ -5,7 +5,11 @@ var mats={}
 var baked_shells=false
 var tile_writer=false
 var tiles={}
+static var templates:Dictionary={}
 func _init():
+	if not templates.is_empty():
+		for k in templates:mats[k]=templates[k].duplicate()
+		return
 	var recipes={
 		"stone":["stone","#d3b99a"],"brick":["brick","#e7bd9e"],"wood":["wood","#a99986"],
 		"plank":["deck","#a8a9a5"],"roof":["roof","#bc7960"],"slate":["roof","#666e78"],
@@ -40,6 +44,8 @@ func _init():
 			mat.set_shader_parameter("grain",true);mat.set_shader_parameter("grain_map",source.normal_texture)
 		mats[key]=mat
 	mats["iron"].roughness=.58;mats["iron"].metallic=.52
+
+	for k in mats:templates[k]=mats[k].duplicate()
 
 # Limewashed masonry, glazed panes and fired clay stay distinct at ground level.
 func royal_finishes():

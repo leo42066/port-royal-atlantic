@@ -36,27 +36,22 @@ static func fit_ensign(model,home:String):
 	var code:String=HOME[home][0]
 	var hull:int=model.kind
 	var size:float=clampf(float(model.BEAM[hull])*.17,.52,1.3)
-	var height:float=float(model.deck_height())+float([.63,.62,1.36,4.32,4.54,5.89,4.61][hull])
-	var mount=Vector3(.20*float(model.BEAM[hull]),height,float(model.LENGTH[hull])*.405)
-	var staff=MeshInstance3D.new()
-	staff.name="EnsignStaff"
-	var rod=CylinderMesh.new();rod.top_radius=.021;rod.bottom_radius=.034;rod.height=1.74*size+1.3;rod.radial_segments=8
-	staff.mesh=rod;model.add_child(staff);staff.position=mount+Vector3.UP*(.87*size-.58)
-	var wood=StandardMaterial3D.new();wood.albedo_color=Color("#4b3021");staff.material_override=wood
+	var tops=[Vector2(10.27,-1.305),Vector2(6.513,-1.027),Vector2(14.29,-2.498),Vector2(22.26,.486),Vector2(25.25,.525),Vector2(33.96,.34),Vector2(30.85,.31)]
+	if hull==0 and not model.sloop:tops[0]=Vector2(11.,-1.35)
+	if hull==1 and not model.shallop:tops[1]=Vector2(10.9,-1.4)
+	if hull==2 and not model.ketch:tops[2]=Vector2(17.9,-2.6)
+	var mount=Vector3(.04,tops[hull].x-size*.34,tops[hull].y)
 	if textures.has(code):
 		var flag=MeshInstance3D.new()
 		var mesh=PlaneMesh.new();mesh.orientation=PlaneMesh.FACE_Z;mesh.size=Vector2(size,size/(1.90 if code=="us" else 1.5));mesh.subdivide_width=20;mesh.subdivide_depth=5
 		mesh.center_offset=Vector3(size*.5,0.,0.)
-		flag.name="YardEnsign";flag.mesh=mesh;model.add_child(flag);flag.position=mount+Vector3(0,size*1.32,0)
+		flag.name="YardEnsign";flag.mesh=mesh;model.add_child(flag);flag.position=mount
 		flag.extra_cull_margin=size
 		var cloth=ShaderMaterial.new();cloth.shader=preload("res://world/ensign.gdshader")
 		cloth.set_shader_parameter("flag",textures[code]);cloth.set_shader_parameter("span",size);flag.material_override=cloth
 		for m in model.find_children("*","MeshInstance3D",true,false):
 			if m.get_script()==preload("res://art/atlantic_fleet/ensign.gd"):
-				# Keep the masthead hoist. Match the stern
-				# colors and response, including falling slack in a calm.
-				m.mesh=mesh;m.material_override=cloth
-				m.set_meta("flag_ref",weakref(flag))
+				m.hide()
 static func american()->String:
 	var svg='<svg xmlns="http://www.w3.org/2000/svg" width="570" height="300" viewBox="0 0 741 390">'
 	for k in 13:svg+='<rect x="0" y="%d" width="741" height="30" fill="%s"/>'%[k*30,"#b22234" if k%2==0 else "#ffffff"]

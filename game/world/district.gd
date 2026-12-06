@@ -99,6 +99,7 @@ static func install(h,structure):
 	var shaders={}
 	var groups={}
 	for b in district.models.values():
+		if h.due("district model"):await h.advance
 		var file:String=b.spec.scene
 		if not sheets.has(file):
 			var tmp=load(file).instantiate()
@@ -136,6 +137,7 @@ static func install(h,structure):
 			if not groups.has(key):groups[key]=[part,[]]
 			groups[key][1].append(tr*part[2])
 	for group in groups.values():
+		if h.due("district mesh"):await h.advance
 		var part=group[0]
 		var instance=MultiMeshInstance3D.new()
 		var mesh=MultiMesh.new()

@@ -9,12 +9,12 @@ func check(ok:bool,description:String):
 		failed+=1
 		if failed<12:print("FAIL ",description)
 # Compare actual mesh and material resources from the original hull assembly.
-# The masthead pennant shares its cloth with the selected regional ensign.
+# A single regional flag supersedes the original pennant. Verify every other component.
 func snapshot(model:Node)->Dictionary:
 	var result:={}
 	for part in model.find_children("*","",true,false):
 		var record:Array=[part.get_parent(),part.name]
-		if part is Node3D:record.append_array([part.transform,part.visible])
+		if part is Node3D and part.get_script()!=Pennant:record.append_array([part.transform,part.visible])
 		if part is MeshInstance3D and part.get_script()!=Pennant:
 			record.append_array([part.mesh,part.material_override,part.material_overlay])
 			if part.mesh:
@@ -36,7 +36,7 @@ func run():
 			Yard.fit_ensign(v,home)
 			var flag=v.get_node_or_null("YardEnsign")
 			var staff=v.get_node_or_null("EnsignStaff")
-			check(flag!=null and staff!=null,"missing ensign for "+home)
+			check(flag!=null and staff==null and flag.position.y>5.,"masthead ensign for "+home)
 			var after:=snapshot(v)
 			after.erase(flag);after.erase(staff)
 			check(before==after,"altered hull or added scenery, %d %s"%[i,home])

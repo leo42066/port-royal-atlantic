@@ -27,6 +27,9 @@ var boardwalks:Array=[]
 var bake_static=false
 var bell_tower:Node3D
 var lamps:=preload("res://weather/lanterns.gd").new()
+func _init():
+	add_child(loads)
+	add_child(lamps)
 func model(key:String,pos:Vector3,parent:Node3D=self)->Node3D:
 	if not models.has(key):models[key]=load("res://assets/"+key+".glb")
 	var o:Node3D=models[key].instantiate();parent.add_child(o);o.position=pos
@@ -151,8 +154,52 @@ func build_pier(structure,x0:float,x1:float,z:float,width:float):
 	# The end piles project 0.115 m beyond the first and last boards.
 	block_dock(Vector2((x0+x1)*.5,z),Vector2(x1-x0+.23,width))
 
+signal advance
+var staged_build:=false
+var completed:=false
+var deadline:=0
+var stage:=""
+var tickets:Dictionary={}
+var waiting:Array[String]=[]
+var held:Array[Resource]=[]
+func prepare(port:Dictionary,idx:int):
+	var flora=preload("res://art/field/flora.gd")
+	var profile=flora.profile(idx,atlas)
+	for species in [profile[0],profile[2],profile[7],"coconut-palm"]:
+		for suffix in ["","-mid"]:
+			var path:String="res://art/field/"+species+suffix+".glb"
+			if ResourceLoader.exists(path):request_scene(path)
+	for role in CAST:request_scene("res://characters/"+role+".glb")
+	for room in port.city.waterfront.values():request_scene(room.spec.scene)
+	if port.city.has("district"):
+		for building in port.city.district.models.values():request_scene(building.spec.scene)
+	else:
+		for v in port.city.buildings:
+			if str(v[0]).begins_with("house"):
+				for suffix in ["","_far"]:request_scene("res://architecture/%02d_%s%s.glb"%[int(port.city.palette),v[0],suffix])
+func request_scene(path:String):
+	if path not in waiting:waiting.append(path)
+func collect(wait_now:=false)->bool:
+	for path:String in tickets.keys():
+		var status:=ResourceLoader.load_threaded_get_status(path)
+		if status==ResourceLoader.THREAD_LOAD_IN_PROGRESS and not wait_now:continue
+		if status!=ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			var res:=ResourceLoader.load_threaded_get(path)
+			if res:held.append(res)
+		tickets.erase(path)
+	if tickets.is_empty() and not waiting.is_empty():
+		var path:String=waiting.pop_front()
+		if ResourceLoader.load_threaded_request(path,"PackedScene")==OK:tickets[path]=true
+		if wait_now:return collect(true)
+	return tickets.is_empty() and waiting.is_empty()
+func due(part:String)->bool:
+	stage=part
+	return staged_build and Time.get_ticks_usec()>=deadline
+func _exit_tree():
+	waiting.clear()
+	if not tickets.is_empty():collect(true)
 func build(port:Dictionary,idx:int,canopy:Mesh):
-	id=idx;plan=port.city;position=Vector3(port.p.x,0,port.p.y);rotation.y=-float(port.angle);add_child(loads)
+	id=idx;plan=port.city;position=Vector3(port.p.x,0,port.p.y);rotation.y=-float(port.angle)
 	town_edge = preload("res://art/field/town_edge.gd").for_port(idx,plan)
 	var footings=Stonework.new()
 	var structure=preload("res://art/quay_masonry.gd").new();var L=float(plan.L);var batches={};var street_furnishings={}
@@ -160,6 +207,7 @@ func build(port:Dictionary,idx:int,canopy:Mesh):
 		structure.tile_writer=bake_static
 		structure.baked_shells=not plan.has("district") and not bake_static and ResourceLoader.exists("res://art/royal/fixed_quays.scn")
 		if not structure.baked_shells:structure.royal_finishes()
+	if due("build_pier"):await advance
 	build_pier(structure,-L-8,-3.1,0,4.6);build_pier(structure,-5.75,-2.25,0,24.4)
 	# A continuous level quay with a short way into each of the four working rooms.
 	structure.box("stone",Vector3(-L-7.07,-.47,0),Vector3(9.19,3.55,106))
@@ -167,12 +215,18 @@ func build(port:Dictionary,idx:int,canopy:Mesh):
 	var front:float=-L-2.50
 	structure.register_pier(front,-L-8,-3.1,0.,4.6)
 	for dock in plan.piers:structure.register_pier(front,dock[0],dock[1],dock[2],dock[3])
+	if due("structure.quay_edge"):await advance
 	structure.quay_edge(front)
 	block_dock(Vector2(-L-6.78,0.),Vector2(9.86,106.))
-	for dock in plan.piers:build_pier(structure,dock[0],dock[1],dock[2],dock[3])
+	for dock in plan.piers:
+		if due("pier"):await advance
+		build_pier(structure,dock[0],dock[1],dock[2],dock[3])
+	if due("if idx<49:berth_merchant"):await advance
 	if idx<49:berth_merchant(structure)
+	if due("var new_dock=preload"):await advance
 	var new_dock=preload("res://data/merchant_piers.json").data.get(str(idx))
 	if new_dock:
+		if due("build_pier"):await advance
 		build_pier(structure,new_dock[0],new_dock[1],new_dock[2],new_dock[3])
 	if id==0:
 		for dock in plan.piers:
@@ -190,12 +244,14 @@ func build(port:Dictionary,idx:int,canopy:Mesh):
 		for side in [-1.,1.]:
 			var end=Vector2(-L-8.,side*57.)
 			add_quay_ramp(structure,Vector2(-L-8.,side*52.85),end,3.0,ground(end)+.085)
-	if plan.has("district"):preload("res://world/district.gd").install(self,structure)
+	if due("if plan.has"):await advance
+	if plan.has("district"):await preload("res://world/district.gd").install(self,structure)
 	if idx==0 and not plan.has("district") and not structure.baked_shells:
 		for road in plan.roads:
 			royal_lane(structure,road[3],float(road[1]),"road" if int(road[2]) in [0,2] else "sand")
 	bounds=Rect2(Vector2(-L-64,-80),Vector2(68,160))
 	for v in plan.buildings:
+		if due("var nm:String=v[0];var entry=Vector2"):await advance
 		var nm:String=v[0];var entry=Vector2(v[1],v[2]);var angle=float(v[3]);var basis=Basis(Vector3.UP,-angle).scaled_local(Vector3(v[4],v[6],v[5]))
 		var tr=Transform3D(basis,position3(entry,v[7]));var center=Vector2(v[10],v[11]);bounds=bounds.expand(center)
 		if plan.waterfront.has(nm):
@@ -268,14 +324,18 @@ func build(port:Dictionary,idx:int,canopy:Mesh):
 				var point=entry+staff.rotated(angle)
 				actor(role,{"office":"ledger","shop":"counter","yard":"twine"}[nm],position3(point,float(v[7])+.07),-angle,idx*.63+float(v[2])*.09)
 	for group in batches.values():
+		if due("instanced"):await advance
 		instanced(mesh_for(group[0]),group[1],0,132)
+		if due("instanced"):await advance
 		instanced(mesh_for(group[0]+"_far"),group[1],132,1750)
 	var props={}
 	for group in street_furnishings.values():
 		var k=int(group[0])
 		if not props.has(k):props[k]=Stonework.new().frontage(k)
+		if due("instanced"):await advance
 		instanced(props[k],group[1],0,115)
 	for m in plan.markers:
+		if due("var kind:String=m[1];var pos=Vector2"):await advance
 		var kind:String=m[1];var pos=Vector2(m[2],m[3]);var y=ground(pos);var anchor=position3(pos,maxf(1.2,y));var size=float(m[5])
 		if kind=="signature":
 			var station=preload("res://environment/bell_tower.gd").new()
@@ -297,25 +357,32 @@ func build(port:Dictionary,idx:int,canopy:Mesh):
 			if kind=="plaza":
 				structure.box("stone",anchor+Vector3.UP*.45,Vector3(2.5,.9,2.5));structure.rod("wood",anchor,anchor+Vector3.UP*6.6,.16)
 		if pos.length()<1300:bounds=bounds.expand(pos)
+	if due("var sg=Vector3"):await advance
 	var sg=Vector3(-L-4.7,1.42,-5.2);structure.box("wood",sg+Vector3.UP*1.68,Vector3(.16,.66,4.0))
 	for t in [-1,1]:structure.box("wood",sg+Vector3(0,.78,t*1.59),Vector3(.16,1.6,.16))
 	label_at(port.name.to_upper(),sg+Vector3(.09,1.69,0),PI/2,true)
 	# Fixed cargo-handling gear leaves the strip between gangway and shop doors clear.
 	var shore_side=-L-3.95
+	if due("structure.crane"):await advance
 	structure.crane(Vector3(shore_side,1.42,32 if idx%2==0 else -32),idx)
 	for z in [-44.,-24.,10.,43.]:
 		var point=Vector3(shore_side,1.42,z)
+		if due("structure.bollard"):await advance
 		structure.bollard(point)
 		structure.coil(point+Vector3(0,.035,1.2),.48)
 	for z in [-35.,25.,46.]:
+		if due("var center=Vector3"):await advance
 		var center=Vector3(-L-9.65,1.42,z)
 		var cart=model("handcart",center) if z==25 else model("wooden_crate_01",center)
 		cart.rotation.y=.3+sin(z+idx)*.25;cart.scale=Vector3.ONE*(.77 if z==25 else .93)
 		if z!=25:
 			for off in [Vector3(0,0,1.12),Vector3(.42,0,2.07)]:
 				model("cask",center+off).scale=Vector3.ONE*.78
-	structure.flush(self)
-	footings.flush(self)
+	if due("structure.flush"):await advance
+	await flush_stages(structure)
+	if due("footings.flush"):await advance
+	await flush_stages(footings)
+	if due("var garden_trees=[] if id in [0,1] or plan.has"):await advance
 	var garden_trees=[] if id in [0,1] or plan.has("district") else quayside_gardens(L)
 	if id==1:
 		var flora=preload("res://art/field/flora.gd")
@@ -326,12 +393,15 @@ func build(port:Dictionary,idx:int,canopy:Mesh):
 	if id==0 and not plan.has("district"):
 		planting=preload("res://art/royal/planting.gd").new();add_child(planting);planting.initialize(self)
 	if id!=1:
-		preload("res://art/field/flora.gd").town(self,plan.trees+garden_trees)
-	if id>1:preload("res://art/field/flora.gd").yards(self)
+		if due("preload"):await advance
+		await preload("res://art/field/flora.gd").town(self,plan.trees+garden_trees)
+	if due("if id>1:preload"):await advance
+	if id>1:await preload("res://art/field/flora.gd").yards(self)
 	# Work the wharf in pairs on either side of Receiving. Keep the crossing
 	# from the warehouse to the pier free throughout each walker's route.
 	var receiving_z:=float(plan.services.receiving[1])
 	for i in 6:
+		if due("var sign_z:float=-1. if i<3 else 1."):await advance
 		var sign_z:float=-1. if i<3 else 1.
 		var near_z:=clampf(receiving_z+sign_z*6.,-46.,46.)
 		var far_z:=clampf(near_z+sign_z*(15.+(i%3)*3.),-48.,48.)
@@ -347,9 +417,12 @@ func build(port:Dictionary,idx:int,canopy:Mesh):
 	for road in plan.roads:
 		for point in road[3]:bounds=bounds.expand(Vector2(point[0],point[1]))
 	bounds=bounds.grow(52)
+	if due("place_town_walkers"):await advance
 	place_town_walkers()
-	add_child(lamps)
+	if due("place_lamps"):await advance
 	place_lamps()
+
+	completed=true
 
 func pier_post(base: Vector3, angle: float, style: String) -> OmniLight3D:
 	var lamp: OmniLight3D = lamps.fixture(base,angle,"post",style)
@@ -453,6 +526,8 @@ func floor_at(p:Vector2)->float:
 	var wh=walkway_height(p)
 	if is_finite(wh):return wh
 	if on_pier(p) or on_apron(p):return 1.44
+	for building in plan.waterfront.values():
+		if not building.has("yaw") and (building.shape as Rect2).has_point(p):return float(building.floor)
 	var room:=room_at(p)
 	if room!="":return float(floor_levels[room])
 	return maxf(.25,ground(p))+.08
@@ -680,3 +755,13 @@ func walkway_height(p:Vector2)->float:
 		var t=(p-a).dot(b-a)/a.distance_squared_to(b)
 		if t>=-.012 and t<=1.012 and p.distance_squared_to(a.lerp(b,t))<=pow(walk[2]*.5,2):return lerpf(walk[3],walk[4],clampf(t,0.,1.))
 	return NAN
+
+func flush_stages(structure):
+	if not staged_build or structure.baked_shells or structure.tile_writer:
+		structure.flush(self)
+		return
+	var all_surfaces:Dictionary=structure.surfaces
+	for key in all_surfaces:
+		if due("quayside surface"):await advance
+		structure.surfaces={key:all_surfaces[key]}
+		structure.flush(self)

@@ -12,7 +12,7 @@ func display(type:String,port:int,e,a):
 	if is_instance_valid(footer):layout.remove_child(footer);footer.queue_free();footer=null;bill=null;check=null
 	super.display(type,port,e,a)
 	var office:bool=type=="clerk" and clerk_tab=="Freight"
-	portrait.visible=not office and type!="manifest"
+	portrait.visible=not office and type not in ["manifest","yard"]
 	frame.offset_left=-555 if office or type=="manifest" else -424
 	frame.offset_right=-frame.offset_left
 	frame.offset_top=-324 if office else -271

@@ -318,4 +318,5 @@ func buy_ingredient(species:String) -> String:
 
 func refit() -> String:
 	var result := super.refit()
-	return result.replace("The clerk can offer longer routes.", "The extra water is aboard.")
+	if not result.begins_with("Refit complete"):return result
+	return "Ketch refitted · escort eligible · +8 water · paid 300 silver." if hull==2 else "Sloop refitted · quicker hoist and reef · +4 water · paid 60 silver."

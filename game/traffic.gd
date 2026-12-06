@@ -473,6 +473,10 @@ func update(step:float,p:Vector2,clock:float,world,w:float):
 		if not boat.visible:boat.show()
 		var stern=boat.get_node("SternLight")
 		var sun_height:float=weather.sky(point,clock).sun.y
+		if world is Node and "atmosphere" in world:
+			var local_weather=world.atmosphere.local_weather
+			if local_weather!=null:
+				sun_height=minf(sun_height,lerpf(.06,-.075,maxf(smoothstep(.30,.72,float(local_weather.get("fog",0.))),1.-smoothstep(1400.,3300.,float(local_weather.get("visibility_m",10000.))))))
 		stern.illumination(sun_height,clock)
 		for key in ["DistantWick","BowWick"]:
 			var light=stern.get_node(key)

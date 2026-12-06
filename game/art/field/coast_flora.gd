@@ -15,6 +15,8 @@ func _ready():
 func clear_of_town(port: int, p: Vector2) -> bool:
 	var city: Dictionary = atlas.ports[port].city
 	var local: Vector2 = atlas.local_at(port, p)
+	for room in city.get("waterfront",{}).values():
+		if (room.shape as Rect2).grow(2.).has_point(local):return false
 	return not (local.x < 40.0 and local.x > -float(city.deep) -28.0 and absf(local.y) < float(city.front) * 0.57 + 22.0)
 
 func add_to(groups: Dictionary, species: String, p: Vector2, y: float, origin: Vector2, rng: RandomNumberGenerator, scale_factor: float):

@@ -1,5 +1,6 @@
 extends PanelContainer
 signal provision_requested(is_food:bool)
+signal hook_requested
 signal fishing_requested
 signal fish_action(id:String, action:String)
 signal mount_lantern(index:int)
@@ -141,6 +142,7 @@ func actions() -> Dictionary:
 		return available
 	if selection.begins_with("lantern/"):return {"mount":"Hang aboard","carry":"Carry loose"} if aboard else {"carry":"Carry loose"}
 	if selection=="candle" and book.gear.candles>0:return {"carry":"Carry one candle"}
+	if selection=="hook":return {"hook":"Equip on deck"}
 	if selection=="pole":return {"pole":("Put away" if book.gear.pole_out else "Equip pole")+"  ["+equip_key+"]"}
 	if selection=="ration" and book.food>0:return {"ration":"Eat   [1]"}
 	if selection=="water" and book.water>0:return {"water":"Drink   [2]"}
@@ -188,6 +190,7 @@ func perform(action:String):
 	match action:
 		"ration","water":provision_requested.emit(action=="ration")
 		"pole":fishing_requested.emit()
+		"hook":hook_requested.emit()
 		"carry":carry_supply.emit(selection)
 		"mount":mount_lantern.emit(int(selection.get_slice("/",1)))
 		_:fish_action.emit(str(entries[selection].item.id),action)

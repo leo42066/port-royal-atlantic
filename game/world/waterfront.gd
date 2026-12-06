@@ -73,24 +73,22 @@ func add(harbor,role:String,structure):
 	harbor.add_child(ob)
 	for pair in room.spec.door_pairs:ob.call("set_doors",pair,true,false)
 	models.append(ob)
-	var door=offset(room.spec.service_route[0])
-	var at_sign=Vector3(-float(harbor.plan.L)-9.0,1.43,room.front.y+door.y-2.55)
-	var board=Node3D.new()
-	harbor.add_child(board)
-	if room.has("yaw"):
-		var v:Array=room.spec.markers.StreetEntry
-		var q:Vector2=at(room,[float(v[0])+2.1,0,2.3])
-		at_sign=Vector3(q.x,harbor.ground(q),q.y)
-	board.position=at_sign
-	board.rotation.y=yaw-PI*.5
-	timber(board,Vector3.UP*1.05,Vector3(.11,2.15,.11))
-	timber(board,Vector3(.09,1.89,0),Vector3(.105,.49,2.0))
-	var label=Label3D.new()
-	label.text={"office":"SHIPPING OFFICE","receiving":"WAREHOUSE","shop":"PROVISIONS","yard":"SHIPYARD"}[role]
-	label.font_size=42;label.pixel_size=.0042;label.outline_size=1
-	label.modulate=Color("#ffebbf");label.rotation.y=PI*.5;label.double_sided=false
-	label.position=Vector3(.163,1.90,0.)
-	board.add_child(label);label.visibility_range_end=120.
+	var name_text:String=harbor.atlas.ports[harbor.id].name
+	var shop_title:String={"office":"Shipping Office","receiving":"Warehouse","shop":"Provisions","yard":"Shipyard"}[role]
+	for pos in BOARDS.get(room.spec.id,[]):
+		var wide:float=pos[3];var high:float=pos[4]
+		var center=Vector3(float(pos[0])+wide*.5,float(pos[1])+high*.5,float(pos[2])+.012)
+		timber(ob,center,Vector3(wide+.012,high+.012,.019))
+		var store:String=room.spec.name if room.spec.city==name_text else name_text
+		inscribe(ob,store.to_upper(),center+Vector3(0,high*.14,.014),wide,high*.29,harbor.label_font)
+		inscribe(ob,shop_title.to_upper(),center+Vector3(0,-high*.21,.014),wide,high*.21,harbor.label_font)
+	if not room.has("yaw"):
+		var outside=room.spec.service_route[0]
+		var q:=at(room,[outside[0],0,0])
+		var end_x:float=-float(harbor.plan.L)-11.66
+		var edge:float=room.shape.end.x
+		if edge<end_x-.04:
+			harbor.add_walkway(structure,Vector2(edge-.07,q.y),Vector2(end_x,q.y),2.35,room.floor,1.44)
 	harbor.floor_levels[role]=room.floor
 	var shape:Rect2=room.shape
 	var center:=shape.get_center()
@@ -98,15 +96,20 @@ func add(harbor,role:String,structure):
 	if role!="receiving":
 		var marks:Dictionary=room.spec.markers
 		var staff:=at(room,marks.get("Shopkeeper",marks.Ledger))
-		if not marks.has("Shopkeeper"):staff+=Vector2(0.,-.75).rotated(-yaw)
-		harbor.actor({"shop":"merchantwoman","office":"clerk","yard":"chandler"}[role],{"shop":"counter","office":"ledger","yard":"twine"}[role],Vector3(staff.x,room.floor,staff.y),yaw,harbor.id*.19)
+		var facing:=yaw
+		if not marks.has("Shopkeeper"):
+			var away:Vector2=(staff-at(room,marks.Service)).normalized()
+			if away.length_squared()<.1:away=Vector2(0.,-1.).rotated(-yaw)
+			staff+=away*.85
+			facing=atan2(-away.x,-away.y)
+		harbor.actor({"shop":"merchantwoman","office":"clerk","yard":"chandler"}[role],{"shop":"counter","office":"ledger","yard":"twine"}[role],Vector3(staff.x,room.floor,staff.y),facing,harbor.id*.19)
 func sky(sun:float):
 	var value:=smoothstep(-.08,.17,sun)
 	var night:=sun<.045
 	if absf(daylight-value)<.025 and night==lit:return
-	for ob in exteriors:ob.set_shader_parameter("daylight",value*.65)
+	for ob in exteriors:ob.set_shader_parameter("daylight",0.)
 	for ob in models:
-		ob.set_daylight(value)
+		ob.set_daylight(0.)
 		if daylight<0. or night!=lit:ob.set_lamps(night)
 	lit=night;daylight=value
 func clear(harbor,p:Vector2)->bool:
@@ -149,3 +152,57 @@ static func timber(parent,site:Vector3,dimensions:Vector3):
 	mesh.material=material
 	var ob=MeshInstance3D.new();ob.mesh=mesh;ob.position=site
 	parent.add_child(ob)
+
+static func inscribe(ob:Node3D,words:String,p:Vector3,width:float,height:float,font:Font):
+	var label=Label3D.new()
+	label.font=font;label.font_size=56;label.text=words;label.modulate=Color("#f7ddac")
+	label.shaded=true;label.outline_size=0;label.double_sided=false
+	label.pixel_size=minf(height/45.,width*.90/maxf(font.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,56).x,1.))
+	label.position=p;ob.add_child(label)
+const BOARDS={"boston/provision_shop": [[-2.44, 2.7433, 0.4289, 2.34, 0.5733]],
+	"boston/shipping_office": [[-1.87, 3.5407, -9.266, 2.28, 0.5586], [-0.0151, 2.8952, 0.4289, 2.57, 0.6296]],
+	"boston/shipyard": [[-1.8903, 2.7482, 0.4289, 2.79, 0.6836], [-1.355, 2.7005, -8.3711, 1.7099, 0.419]],
+	"boston/warehouse": [[-2.0809, 3.5482, 0.4289, 2.79, 0.6836], [-0.4102, 3.0819, -8.331, 1.7801, 0.4362]],
+	"cadiz/provision_shop": [[-1.8251, 2.7782, 4.139, 1.81, 0.4435], [-1.6951, 2.6741, -8.041, 2.17, 0.5317], [0.3, 2.7433, 0.4289, 2.34, 0.5733]],
+	"cadiz/shipping_office": [[-2.7551, 2.8952, 0.4289, 2.57, 0.6296], [-0.4102, 3.5407, -8.276, 2.2801, 0.5586]],
+	"cadiz/shipyard": [[-1.355, 2.7005, -7.3811, 1.71, 0.419], [-0.8217, 2.7482, 0.429, 2.79, 0.6836]],
+	"cadiz/warehouse": [[-1.37, 3.0819, -7.3411, 1.7799, 0.4362], [-0.6012, 3.5482, 0.429, 2.7899, 0.6836]],
+	"elmina/provision_shop": [[-2.81, 2.5133, 2.169, 2.3399, 0.5733], [-0.6051, 2.6742, -6.6511, 2.17, 0.5317]],
+	"elmina/shipping_office": [[0.3548, 2.4851, 2.1689, 2.5702, 0.6296]],
+	"elmina/shipyard": [[-2.0347, 2.4582, 2.169, 2.7901, 0.6835], [-1.355, 2.7005, -5.991, 1.71, 0.4189]],
+	"elmina/warehouse": [[-2.2807, 3.1882, 2.1689, 2.79, 0.6836], [-0.41, 3.0819, -5.9511, 1.78, 0.4361]],
+	"guangzhou/provision_shop": [[-2.2601, 2.7433, 0.429, 2.3401, 0.5733]],
+	"guangzhou/shipping_office": [[-1.8252, 2.7782, 4.1389, 1.8101, 0.4434], [-0.1951, 2.8952, 0.4289, 2.5699, 0.6296]],
+	"guangzhou/shipyard": [[-1.8202, 2.7482, 0.4289, 2.79, 0.6836], [-1.355, 2.7005, -9.3411, 1.7099, 0.419]],
+	"guangzhou/warehouse": [[-1.9837, 3.5482, 0.4289, 2.7899, 0.6836], [-0.41, 3.0819, -9.301, 1.7799, 0.4361]],
+	"honolulu/provision_shop": [[-0.6051, 2.6742, -6.8011, 2.17, 0.5317], [0.5799, 2.5133, 2.169, 2.34, 0.5733]],
+	"honolulu/shipping_office": [[-3.0351, 2.4851, 2.169, 2.5699, 0.6296]],
+	"honolulu/shipyard": [[-1.3551, 2.7005, -6.141, 1.7101, 0.4189], [-0.7125, 2.4582, 2.1689, 2.7899, 0.6835]],
+	"honolulu/warehouse": [[-1.3701, 3.0819, -6.1011, 1.7799, 0.4361], [-0.4502, 3.1882, 2.1688, 2.7902, 0.6836]],
+	"kochi/provision_shop": [[-1.6951, 2.6741, -7.8711, 2.17, 0.5317], [0.2499, 2.5133, 2.1689, 2.34, 0.5733]],
+	"kochi/shipping_office": [[-2.7052, 2.4852, 2.1689, 2.57, 0.6296]],
+	"kochi/shipyard": [[-1.3551, 2.7005, -7.211, 1.7101, 0.419], [-0.8412, 2.4582, 2.1689, 2.7899, 0.6835]],
+	"kochi/warehouse": [[-1.37, 3.0819, -7.1711, 1.7798, 0.4362], [-0.6284, 3.1882, 2.1689, 2.7901, 0.6836]],
+	"london/provision_shop": [[-2.13, 2.7433, 0.4289, 2.34, 0.5733]],
+	"london/shipping_office": [[-1.87, 3.5407, -10.306, 2.28, 0.5586], [-0.325, 2.8951, 0.429, 2.57, 0.6296]],
+	"london/shipyard": [[-1.7694, 2.7482, 0.4289, 2.7899, 0.6836], [-1.355, 2.7005, -9.4111, 1.7099, 0.419]],
+	"london/warehouse": [[-1.9136, 3.5482, 0.4289, 2.7901, 0.6835], [-0.4101, 3.0819, -9.3711, 1.7801, 0.4361]],
+	"muscat/provision_shop": [[-2.6002, 2.7433, 0.4289, 2.3401, 0.5733], [-0.605, 2.6741, -7.011, 2.17, 0.5317], [0.1949, 2.7782, 4.139, 1.81, 0.4435]],
+	"muscat/shipping_office": [[-1.8701, 3.5407, -7.246, 2.2799, 0.5586], [-1.8251, 2.7782, 4.1389, 1.8099, 0.4434], [0.1449, 2.8952, 0.429, 2.5701, 0.6296]],
+	"muscat/shipyard": [[-1.9528, 2.7482, 0.4289, 2.79, 0.6836], [-1.355, 2.7005, -6.351, 1.71, 0.419]],
+	"muscat/warehouse": [[-2.1674, 3.5482, 0.4288, 2.7902, 0.6836], [-0.4101, 3.0819, -6.3111, 1.7801, 0.4362]],
+	"nagasaki/provision_shop": [[-2.64, 2.5133, 1.4189, 2.34, 0.5733]],
+	"nagasaki/shipping_office": [[-1.8701, 3.5407, -9.2861, 2.28, 0.5586], [0.185, 2.4852, 1.419, 2.5699, 0.6296]],
+	"nagasaki/shipyard": [[-1.9684, 2.4582, 1.419, 2.79, 0.6835], [-1.355, 2.7005, -8.3911, 1.7099, 0.419]],
+	"nagasaki/warehouse": [[-2.1889, 3.5482, 0.4289, 2.7901, 0.6836], [-0.4101, 3.0819, -8.3511, 1.78, 0.4361]],
+	"port_royal/shipping_office": [[-2.9451, 2.8952, 0.4289, 2.57, 0.6296], [0.1948, 2.7782, 4.1389, 1.8101, 0.4434]],
+	"port_royal/shipyard": [[-1.3551, 2.7005, -6.961, 1.71, 0.419], [-0.7477, 2.7482, 0.4289, 2.7901, 0.6836]],
+	"port_royal/warehouse": [[-1.3702, 3.0819, -6.9212, 1.7801, 0.4362], [-0.4987, 3.5482, 0.4289, 2.7899, 0.6836]],
+	"salvador/provision_shop": [[-1.695, 2.6741, -8.0711, 2.1699, 0.5317], [-1.1701, 2.7433, 0.4289, 2.34, 0.5733]],
+	"salvador/shipping_office": [[-1.2852, 2.4852, 2.1689, 2.5701, 0.6296]],
+	"salvador/shipyard": [[-1.3951, 2.7482, 0.4289, 2.7901, 0.6836], [-1.355, 2.7005, -7.411, 1.7099, 0.419]],
+	"salvador/warehouse": [[-1.395, 3.5482, 0.4289, 2.7899, 0.6836], [-1.37, 3.0819, -7.3711, 1.7799, 0.4362]],
+	"zanzibar/provision_shop": [[-2.29, 2.7433, 0.429, 2.34, 0.5733], [0.195, 2.7782, 4.139, 1.81, 0.4435]],
+	"zanzibar/shipping_office": [[-0.165, 2.8951, 0.4289, 2.5699, 0.6296]],
+	"zanzibar/shipyard": [[-1.8318, 2.7482, 0.4289, 2.79, 0.6836], [-1.355, 2.7005, -8.2811, 1.7099, 0.419]],
+	"zanzibar/warehouse": [[-1.9998, 3.5482, 0.4288, 2.7899, 0.6835], [-0.4101, 3.0819, -8.2411, 1.7801, 0.4361]]}

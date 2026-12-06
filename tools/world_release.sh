@@ -1,10 +1,14 @@
 #!/bin/bash
 set -euo pipefail
-tag=v0.6.4-playtest.4
-zip=Port-Royal-Atlantic-0.6.4-playtest.4-Full-Windows-x64.zip
-dir=Port-Royal-Atlantic-0.6.4-playtest.4
+tag=v0.6.4-playtest.5
+zip=Port-Royal-Atlantic-0.6.4-playtest.5-Full-Windows-x64.zip
+dir=Port-Royal-Atlantic-0.6.4-playtest.5
 src=build/windows
 test -s "$src/PortRoyalAtlantic.exe";test -s "$src/PortRoyalAtlantic.pck";test -s "$src/MUSIC_CREDITS.txt"
+mkdir -p "$src/Review/Augustine"
+cp qa/review/augustine/*.jpg "$src/Review/Augustine/"
+cp PLAYTEST-5.md "$src/"
+bash tools/verify_augustine.sh
 cp WORLD.md "$src/WORLD.md"
 cp tools/Log-Voyage.cmd "$src/"
 cp LOCAL-TRAFFIC.md OFFSHORE-064.md "$src/"
@@ -23,11 +27,12 @@ import json,csv
 a=json.load(open('game/data/atlas.json'))['ports']+json.load(open('game/americas/ports.json'))+json.load(open('game/globe/calls.json'))
 with open('build/windows/PORTS.csv','w',encoding='utf-8-sig',newline='') as f:
  w=csv.writer(f);w.writerow(['Port ID','Port','Latitude','Longitude'])
- for i,p in enumerate(a):w.writerow([i,p['name'],p.get('lat'),p.get('lon')])
+ for i,p in enumerate(a):w.writerow([i,{'Charles Town':'Charleston','Saigon':'Ho Chi Minh City'}.get(p['name'],p['name']),p.get('lat'),p.get('lon')])
 PY
 grep -q 'ROOMS 740 variants 48 failed 0' /tmp/world_rooms
 {
- echo "Port Royal Atlantic 0.6.4-playtest.4 offshore candidate $GITHUB_SHA"
+ echo "Port Royal Atlantic 0.6.4-playtest.5 worldwide candidate $GITHUB_SHA"
+ grep -H "^AUGUSTINE" /tmp/augustine-old /tmp/augustine-new
  grep "^LOCAL" /tmp/local_traffic
  grep "^STERNS" /tmp/clean_sterns
  grep -E "^(CORRECTIVE|POLAR|CAMERA|CHART)" /tmp/corrective
@@ -49,14 +54,13 @@ zip -1 -q -r "$zip" "$dir"
 unzip -tq "$zip"
 sha256sum "$zip" > SHA256SUMS.txt
 cat > release.md <<EOF
-Merchant voyages now run around the player. Follow one ship from port to port, watch arrivals while docked, or head off the lanes into quiet water. The cap is four active merchants, with a 100-second grace period beyond 2.1 km. See [tests and timing results](https://github.com/$GITHUB_REPOSITORY/blob/$tag/LOCAL-TRAFFIC.md) for save conversion and measured CPU costs. Extract the full ZIP into a fresh folder and launch PortRoyalAtlantic.exe. Back up your career first. Log-Voyage.cmd records frame times for the pending RX 580 test.
+Extract the full Windows x64 ZIP, run PortRoyalAtlantic.exe, and choose Continue. Playtest 5 preserves Playtest 4 career data and the localized merchant traffic system.
 
+This update includes the live chart cache and recenter button, port visit markers, earlier harbor loading, St. Augustine office and sign corrections, shipyard previews and confirmation, keyboard and HUD options, masthead flags and wildlife changes.
 
-[Player views](https://github.com/$GITHUB_REPOSITORY/tree/review/globe-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/review-world) · [Test run](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) · [Build and playtest guide](https://github.com/$GITHUB_REPOSITORY/blob/$tag/WORLD.md)
+[Changes, measurements and remaining work](https://github.com/$GITHUB_REPOSITORY/blob/$tag/PLAYTEST-5.md) · [Office comparisons](https://github.com/$GITHUB_REPOSITORY/tree/$tag/qa/review/augustine) · [Verification run](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)
 
-Boston, Port Royal, Salvador, London, Cádiz, Elmina, Zanzibar, Muscat, Kochi, Guangzhou, Nagasaki and Honolulu have individual layouts with working freight, provision shops and shipyards. The ZIP includes 24 player views in Review/Waterfronts. Back up your career before choosing a new starting port.
-
-Extended sailing and RX 580 performance still need player testing. Headless tests log shutdown allocation warnings in WORLD-TESTS.txt. Building families and hull designs are shared regionally.
+The RX 580 frame rate and real voyage still need a player test. The geography audit identified missing inland water. New waterways, locks and landmarks are still in development.
 EOF
 export GH_REPO="$GITHUB_REPOSITORY"
-gh release create "$tag" "$zip" SHA256SUMS.txt WORLD-TESTS.txt --target "$GITHUB_SHA" --draft --prerelease --title 'Port Royal Atlantic 0.6.4-playtest.4 · Nearby merchant traffic' --notes-file release.md
+gh release create "$tag" "$zip" SHA256SUMS.txt WORLD-TESTS.txt --target "$GITHUB_SHA" --draft --prerelease --title 'Port Royal Atlantic 0.6.4-playtest.5 · Chart and harbor corrections' --notes-file release.md

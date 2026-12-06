@@ -181,16 +181,42 @@ func stream_at(p:Vector2):
 	passage.stream(p,atlas)
 	grass.stream(p,atlas,passage)
 	stands.stream(p,atlas,passage)
+	stream_ports(p)
+
+var pending_ports:Dictionary={}
+func stream_ports(p:Vector2):
 	var tile=Vector2i((p/96.).floor())
-	if tile==last_tile:return
-	last_tile=tile
-	for id in atlas.ports.size():
-		var distance=p.distance_to(atlas.ports[id].p)
+	if tile!=last_tile:
+		last_tile=tile
+		for id in atlas.ports.size():
+			var distance=p.distance_to(atlas.ports[id].p)
+			var horizon=3150 if id==3 else 1500
+			if harbors.has(id) and distance>horizon+950:
+				harbors[id].queue_free();harbors.erase(id)
+			elif pending_ports.has(id) and distance>horizon+950:
+				pending_ports[id].queue_free();pending_ports.erase(id)
+			elif not harbors.has(id) and not pending_ports.has(id) and distance<horizon+700:
+				var h=preload("res://harbor.gd").new();add_child(h);h.atlas=atlas;pending_ports[id]=h
+				h.hide()
+				if distance>horizon:h.prepare(atlas.ports[id],id)
+	var deadline:=Time.get_ticks_usec()+2000
+	for id in pending_ports.keys():
 		var horizon=3150 if id==3 else 1500
-		if harbors.has(id) and distance>horizon+240:
-			harbors[id].queue_free();harbors.erase(id)
-		elif not harbors.has(id) and distance<horizon:
-			var h=preload("res://harbor.gd").new();add_child(h);h.atlas=atlas;h.build(atlas.ports[id],id,foliage);harbors[id]=h
+		var h=pending_ports[id]
+		var urgent:bool=p.distance_to(atlas.ports[id].p)<horizon
+		if not urgent and Time.get_ticks_usec()>=deadline:continue
+		if not h.collect(urgent):continue
+		h.deadline=deadline
+		if not h.staged_build:
+			h.staged_build=true
+			h.build(atlas.ports[id],id,foliage)
+		elif not h.completed:h.advance.emit()
+		if urgent and not h.completed:
+			h.staged_build=false
+			h.advance.emit()
+		if h.completed:
+			h.held.clear()
+			harbors[id]=h;pending_ports.erase(id);h.show()
 
 func update_world(t:float,w:float,boat:Vector3,hd:float,speed:float,eye:Vector3,quiet:bool,sailing:=true,inland:=0.,inside:=false,delta:=-1.):
 	water.position=Vector3(roundf(eye.x/2)*2,0,roundf(eye.z/2)*2)

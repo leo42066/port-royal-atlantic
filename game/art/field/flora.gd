@@ -108,6 +108,7 @@ static func split_town_plants(port, species: String, poses: Array, far: float, t
 static func town(port, trees: Array):
 	var cells = {}
 	for row in trees:
+		if port.has_method("due") and port.due("planting survey"):await port.advance
 		var pt = Vector2(row[0], row[1])
 		var v = posmod(roundi(row[0] * 37.0 + row[1] * 53.0), 10)
 		var profile = profile(port.id,port.atlas)
@@ -116,7 +117,7 @@ static func town(port, trees: Array):
 		var spread=footprint(species,row[3])
 		if port.plan.has("district") and row.size()==7 and row[6] is bool:
 			spread=minf(spread,1.1 if row[6] else 2.0)
-		if not port.town_edge.clear_of_frontages(pt,spread):continue
+		if intersects_service(port,pt,spread) or not port.town_edge.clear_of_frontages(pt,spread):continue
 		if row.size()>5 and row[5] and not port.town_edge.scenery(pt):port.occupy(pt,Vector2(.51,.51),0.)
 		var key = Vector2i((pt / 36.0).floor())
 		if not cells.has(key): cells[key] = {}
@@ -126,22 +127,28 @@ static func town(port, trees: Array):
 		cells[key][species].append(tr)
 	for patch in cells.values():
 		for species in patch:
+			if port.has_method("due") and port.due("tree group"):await port.advance
 			split_town_plants(port, species, patch[species], 840., true)
 
+static var garden_rows
 static func yards(port):
-	var rows = JSON.parse_string(FileAccess.get_file_as_string("res://data/arbor_yards.json"))[int(port.atlas.ports[port.id].get("template",port.id))]
+	if garden_rows==null:garden_rows=JSON.parse_string(FileAccess.get_file_as_string("res://data/arbor_yards.json"))
+	var rows = garden_rows[int(port.atlas.ports[port.id].get("template",port.id))]
 	var patches = {}
 	for row in rows:
+		if port.has_method("due") and port.due("planting survey"):await port.advance
 		var p = Vector2(row[0], row[1])
 		var y: float = port.ground(p)
-		if y < 0.48 or not port.town_edge.clear_of_frontages(p,footprint(row[2],row[3])): continue
+		if intersects_service(port,p,footprint(row[2],row[3])) or y < 0.48 or not port.town_edge.clear_of_frontages(p,footprint(row[2],row[3])): continue
 		var key = Vector2i((p / 24.0).floor())
 		if not patches.has(key): patches[key] = {}
 		var species: String = row[2]
 		if not patches[key].has(species): patches[key][species] = []
 		patches[key][species].append(Transform3D(Basis(Vector3.UP, row[4]).scaled_local(Vector3.ONE * row[3]), Vector3(p.x, y -0.01, p.y)))
 	for cell in patches.values():
-		for species in cell: split_town_plants(port, species, cell[species], 68., false)
+		for species in cell:
+			if port.has_method("due") and port.due("garden group"):await port.advance
+			split_town_plants(port, species, cell[species], 68., false)
 
 static func profile(id:int,atlas)->Array:
 	if id<17:return PORTS[id]
@@ -154,3 +161,8 @@ static func profile(id:int,atlas)->Array:
 	if port.name in ["Callao","Arica","Puerto Madryn","Valparaíso"]:return DRY
 	if port.lat < -30.:return BOSTON
 	return ISLAND if id%2 else GULF
+
+static func intersects_service(port,pt:Vector2,spread:float)->bool:
+	for room in port.plan.get("waterfront",{}).values():
+		if (room.shape as Rect2).grow(maxf(.5,spread)).has_point(pt):return true
+	return false

@@ -1,0 +1,297 @@
+{
+ "cell_m": 96,
+ "tolerance_cells": 2,
+ "pilot_cells": 24930906,
+ "pilot_cells_with_dry_corner": 0,
+ "coastline": {
+  "sha256": "797d675af9613f80b51ab6049fa32e589974d7a97c6497ca56772965f179ed26",
+  "features": 1428,
+  "vertices_outside": 362,
+  "regions": {
+   "world": {
+    "vertices": 60054,
+    "misses": 7321
+   },
+   "Great Lakes": {
+    "vertices": 0,
+    "misses": 0
+   },
+   "Finland": {
+    "vertices": 306,
+    "misses": 11
+   },
+   "St Lawrence": {
+    "vertices": 719,
+    "misses": 95
+   },
+   "Mississippi": {
+    "vertices": 193,
+    "misses": 27
+   },
+   "Panama": {
+    "vertices": 197,
+    "misses": 7
+   },
+   "Nile": {
+    "vertices": 69,
+    "misses": 10
+   },
+   "Norway": {
+    "vertices": 553,
+    "misses": 59
+   },
+   "Hormuz": {
+    "vertices": 73,
+    "misses": 0
+   },
+   "Pacific west": {
+    "vertices": 1852,
+    "misses": 226
+   },
+   "Pacific east": {
+    "vertices": 538,
+    "misses": 302
+   }
+  }
+ },
+ "lakes": {
+  "sha256": "11064fa55ed91b56a0d86733643c1a5bfcc137fdf044e83f471978a5b86617e1",
+  "features": 1355,
+  "vertices_outside": 0,
+  "regions": {
+   "world": {
+    "vertices": 162852,
+    "misses": 159085
+   },
+   "Great Lakes": {
+    "vertices": 8364,
+    "misses": 8142
+   },
+   "Finland": {
+    "vertices": 611,
+    "misses": 611
+   },
+   "St Lawrence": {
+    "vertices": 4000,
+    "misses": 3932
+   },
+   "Mississippi": {
+    "vertices": 465,
+    "misses": 423
+   },
+   "Panama": {
+    "vertices": 1389,
+    "misses": 445
+   },
+   "Nile": {
+    "vertices": 373,
+    "misses": 306
+   },
+   "Norway": {
+    "vertices": 1315,
+    "misses": 1312
+   },
+   "Hormuz": {
+    "vertices": 0,
+    "misses": 0
+   },
+   "Pacific west": {
+    "vertices": 0,
+    "misses": 0
+   },
+   "Pacific east": {
+    "vertices": 0,
+    "misses": 0
+   }
+  }
+ },
+ "rivers_lake_centerlines": {
+  "sha256": "f9a1cf6d9f58c0a6f182a7f25771a03e0a48026253d4484aab782b2586354d78",
+  "features": 1473,
+  "vertices_outside": 0,
+  "regions": {
+   "world": {
+    "vertices": 257645,
+    "misses": 252361
+   },
+   "Great Lakes": {
+    "vertices": 3124,
+    "misses": 3124
+   },
+   "Finland": {
+    "vertices": 134,
+    "misses": 129
+   },
+   "St Lawrence": {
+    "vertices": 1512,
+    "misses": 1493
+   },
+   "Mississippi": {
+    "vertices": 3792,
+    "misses": 3543
+   },
+   "Panama": {
+    "vertices": 103,
+    "misses": 68
+   },
+   "Nile": {
+    "vertices": 738,
+    "misses": 615
+   },
+   "Norway": {
+    "vertices": 723,
+    "misses": 721
+   },
+   "Hormuz": {
+    "vertices": 0,
+    "misses": 0
+   },
+   "Pacific west": {
+    "vertices": 980,
+    "misses": 932
+   },
+   "Pacific east": {
+    "vertices": 0,
+    "misses": 0
+   }
+  }
+ },
+ "baked_port_offsets_m": {
+  "Halifax": 270,
+  "St. John's": 202,
+  "Nuuk": 171,
+  "Reykjav\u00edk": 36,
+  "Cork": 324,
+  "Dublin": 130,
+  "Liverpool": 267,
+  "Bristol": 87,
+  "Plymouth": 271,
+  "London": 87,
+  "Edinburgh": 99,
+  "Bergen": 760,
+  "Copenhagen": 146,
+  "Stockholm": 1286,
+  "Helsinki": 132,
+  "Gda\u0144sk": 111,
+  "Hamburg": 774,
+  "Amsterdam": 190,
+  "Rotterdam": 131,
+  "Antwerp": 455,
+  "Le Havre": 130,
+  "Brest": 335,
+  "Bordeaux": 1398,
+  "Bilbao": 199,
+  "Lisbon": 320,
+  "C\u00e1diz": 97,
+  "Gibraltar": 37,
+  "Barcelona": 130,
+  "Marseille": 76,
+  "Genoa": 144,
+  "Naples": 131,
+  "Venice": 148,
+  "Valletta": 132,
+  "Piraeus": 118,
+  "Istanbul": 78,
+  "Trabzon": 121,
+  "Odesa": 152,
+  "Beirut": 80,
+  "Alexandria": 81,
+  "Port Said": 198,
+  "Suez": 91,
+  "Tunis": 45,
+  "Algiers": 124,
+  "Casablanca": 138,
+  "Funchal": 156,
+  "Ponta Delgada": 86,
+  "Las Palmas": 118,
+  "Praia": 87,
+  "Dakar": 110,
+  "Freetown": 94,
+  "Elmina": 106,
+  "Lagos": 190,
+  "Douala": 240,
+  "Luanda": 90,
+  "Walvis Bay": 90,
+  "Cape Town": 90,
+  "Durban": 130,
+  "Maputo": 238,
+  "Mozambique Island": 31,
+  "Zanzibar": 132,
+  "Mombasa": 140,
+  "Mogadishu": 141,
+  "Toamasina": 137,
+  "Port Louis": 92,
+  "Victoria": 143,
+  "Aden": 18,
+  "Jeddah": 102,
+  "Muscat": 98,
+  "Dubai": 86,
+  "Basra": 1842,
+  "Karachi": 155,
+  "Surat": 409,
+  "Mumbai": 150,
+  "Goa": 148,
+  "Kochi": 123,
+  "Mal\u00e9": 46,
+  "Colombo": 57,
+  "Chennai": 124,
+  "Kolkata": 1760,
+  "Chittagong": 153,
+  "Yangon": 802,
+  "Malacca": 113,
+  "Singapore": 153,
+  "Bangkok": 426,
+  "Saigon": 851,
+  "H\u1ed9i An": 158,
+  "Batavia": 133,
+  "Surabaya": 217,
+  "Makassar": 65,
+  "Manila": 118,
+  "Cebu": 128,
+  "Guangzhou": 45,
+  "Hong Kong": 314,
+  "Xiamen": 183,
+  "Shanghai": 553,
+  "Keelung": 129,
+  "Busan": 157,
+  "Nagasaki": 198,
+  "Osaka": 31,
+  "Edo": 251,
+  "Hakodate": 67,
+  "Vladivostok": 122,
+  "Petropavlovsk": 506,
+  "Hag\u00e5t\u00f1a": 89,
+  "Port Moresby": 98,
+  "Honiara": 110,
+  "Noum\u00e9a": 152,
+  "Suva": 113,
+  "Apia": 94,
+  "Nuku\u02bbalofa": 105,
+  "Papeete": 89,
+  "Honolulu": 123,
+  "Hilo": 116,
+  "Darwin": 243,
+  "Fremantle": 122,
+  "Adelaide": 145,
+  "Melbourne": 1121,
+  "Hobart": 544,
+  "Sydney": 266,
+  "Brisbane": 113,
+  "Auckland": 306,
+  "Wellington": 284,
+  "Lyttelton": 224,
+  "Unalaska": 267,
+  "Kodiak": 147,
+  "Sitka": 158,
+  "Vancouver": 387,
+  "Seattle": 906,
+  "Astoria": 320,
+  "San Francisco": 42,
+  "Monterey": 97,
+  "Los Angeles": 111,
+  "San Diego": 145,
+  "La Paz": 147,
+  "Mazatl\u00e1n": 99,
+  "Acapulco": 170
+ }
+}

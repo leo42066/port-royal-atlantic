@@ -289,6 +289,12 @@ func animate_sea(atlas,dt:float,where:Vector2,heading:float,sailing:bool,harbor_
 		var p:=origin+course*(whale_motion.travel(u) if whale else u*3.6)+course.orthogonal()*(i*2.1)+course*(delay*1.4)
 		var gate:=smoothstep(.0,4.5,u)*(1.-smoothstep(life-5.,life,u))
 		var y:=lerpf(-5.4,(-.95+.43*sin(phase)) if whale else (-.38+.66*sin(phase)),gate)
+		if not whale:
+			var seed_phase:=float(i)*2.399+origin.x*.017+origin.y*.019
+			phase=u*(1.19+.22*cos(seed_phase))+seed_phase+1.05*sin(.39*u+seed_phase)
+			p+=course*(.19*u*sin(seed_phase)+1.6*sin(seed_phase+.31*u))+course.orthogonal()*(.61*cos(.46*u+seed_phase))
+			gate*=1.-smoothstep(life-4.,life,encounter_age)
+			y=lerpf(-5.4,-.67+.24*cos(seed_phase)+(.89+.30*sin(.45*u+seed_phase))*sin(phase),gate)
 		n.position=Vector3(p.x,world.wave(p,t,weather)+y,p.y)
 		n.rotation=Vector3((.065 if whale else .22)*cos(phase)*gate,atan2(-course.x,-course.y),.035*sin(phase*.5))
 		var tail:=n.find_child("Flukes",true,false) as Node3D

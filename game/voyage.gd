@@ -75,6 +75,7 @@ var update_t=0.
 var save_t=0.
 var cursor=1
 var route_points:=PackedVector2Array()
+var discovery_note:Label
 var chart_note:Label
 var chart_info:Label
 var chart_selector:OptionButton
@@ -139,6 +140,11 @@ func _ready():
 	journal_shade.color=Color("#071b1882");journal_shade.mouse_filter=Control.MOUSE_FILTER_STOP;journal_shade.hide()
 	inventory.setup(ui)
 	inventory.closed.connect(close_inventory)
+	inventory.hook_requested.connect(func():
+		close_inventory()
+		if sea_work.hook.ready_to_use():
+			sea_work.hook.equipped=true;sea_work.hook.show()
+		else:ui.message("Walk on deck with empty hands to equip the rope hook."))
 	inventory.carry_supply.connect(func(id):
 		if stow.unpack_supply(id):
 			resume()
@@ -238,12 +244,14 @@ func deck_y()->float:
 func setup_chart():
 	var ch=ui.chart;var rect=ui.map_panel;rect.remove_child(ch);var col=VBoxContainer.new();rect.add_child(col)
 	var bar=HBoxContainer.new();col.add_child(bar);chart_info=ui.label(bar,"Pilot’s chart",19,ui.GOLD);chart_info.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	var center:=Button.new();center.text="⊕ Ship";center.tooltip_text="Center on your ship at this zoom";bar.add_child(center);center.pressed.connect(ch.recenter)
 	var globe=Button.new();globe.text="Full chart";bar.add_child(globe);globe.pressed.connect(ch.show_region)
 	chart_selector=OptionButton.new();bar.add_child(chart_selector)
 	for port in atlas.ports:chart_selector.add_item(port.name)
 	chart_selector.item_selected.connect(set_dest);col.add_child(ch);ch.size_flags_vertical=Control.SIZE_EXPAND_FILL;ch.custom_minimum_size=Vector2(550,300)
 	ch.atlas=atlas;ch.selected.connect(set_dest)
 	ch.edited.connect(func():set_dest(dest))
+	discovery_note=ui.label(col,"",14,ui.SOFT)
 	chart_note=ui.label(col,"",14,ui.GOLD);chart_note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	ui.label(col,"Click port · Shift-click add mark · Drag mark to move · Right-click mark to erase · Drag chart / scroll to pan / zoom",14,ui.SOFT)
 var pilot=preload("res://pilot.gd").new()
@@ -267,6 +275,7 @@ func set_dest(id:int):
 	if id!=dest:ch.marks.clear()
 	dest=id
 	plan_from_ship()
+	survey_log(id)
 	ch.destination=id;ch.home=last_port;chart_selector.select(id)
 	refresh_distance()
 	ch.queue_redraw()
@@ -297,6 +306,7 @@ func refresh_distance():
 	ch.vessel=p;ch.heading=heading
 	if not route_points.is_empty():route_points[0]=p
 	ch.track=route_points
+	if page=="chart":ch.refresh_live()
 	if route_points.size()<2:
 		remaining_nm=-1.
 		chart_info.text="No surveyed route · move into open water"
@@ -306,7 +316,7 @@ func refresh_distance():
 	remaining_nm=0.
 	for i in range(1,route_points.size()):remaining_nm+=route_points[i-1].distance_to(route_points[i])/1852.
 	chart_info.text="Ship → %s  ·  %03d°  ·  %.2f nm remaining"%[atlas.ports[dest].name,roundi(pilot_bearing)%360,remaining_nm]
-	if page=="chart":ch.queue_redraw()
+
 
 func menu(id:String):
 	if not active and id != "settings" and voyage_music.engaged:
@@ -608,12 +618,21 @@ func migrate_world():
 		for j in range(1,pts.size()):total+=Vector2(pts[j][0],pts[j][1]).distance_to(Vector2(pts[j-1][0],pts[j-1][1]))
 		ship.s=clampf(ship.s/maxf(1,total),0,1)*atlas.length_between(ship.a,ship.b)
 func open_desk(type:String):
+	desk.clear_order()
 	if tied:econ.remember(last_port,clock)
 	desk.selling=false;desk.confirm_offer=-1;econ.now=clock
 	journal_page=type;page="desk";Input.mouse_mode=Input.MOUSE_MODE_VISIBLE;ui.hud.hide();desk.display(type,last_port,econ,atlas)
 	write_save()
 func desk_cmd(cmd:String,val:Variant):
 	var msg=""
+	if cmd in ["refit","hull","service"]:return
+	if cmd in ["quote","cancel_order","confirm_order"]:
+		if page!="desk" or journal_page!="yard" or not tied:return
+		if cmd=="quote":desk.quote(last_port,econ,val[0],val[1])
+		elif cmd=="cancel_order":desk.clear_order()
+		else:
+			if not desk.order_valid(last_port,econ,atlas):return
+			cmd=desk.order_type;val=desk.order_hull;desk.clear_order()
 	match cmd:
 		"close":resume();return
 		"tab":desk.clerk_tab=val
@@ -643,12 +662,16 @@ func desk_cmd(cmd:String,val:Variant):
 				if cmd=="hull":econ.builder=preload("res://world/yards.gd").made(atlas.ports[last_port].name,econ.hull)
 				econ.pack_lanterns();econ.pantry.exchange_ship();build_ship();snap_berth()
 		"choose":econ.chosen=val;msg="Selected package for handling."
-	if msg!="":stow.sync();write_save();dirty_loads=true
+	if msg!="":
+		stow.sync()
+		if not write_save() and not inspecting:msg="Could not save. Check your balance and save again before leaving."
+		dirty_loads=true
 	if tied:econ.remember(last_port,clock)
 	desk.display(journal_page,last_port,econ,atlas)
 	if msg!="":desk.caption.text=msg
 func chart():
 	if charts:resume();return
+	survey_log(dest)
 	page="chart";charts=true;ui.hud.hide();ui.map_panel.show();Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 	refresh_distance()
 	var ch=ui.chart;ch.vessel=p;ch.heading=heading
@@ -659,7 +682,10 @@ func chart():
 	ch.queue_redraw()
 func _input(e:InputEvent):
 	if not is_instance_valid(ui.status):return
-	if mount_lamps.game and mount_lamps.input(e):
+	var raw:=e
+	if preferences.capture_keyboard(e):get_viewport().set_input_as_handled();return
+	if page!="fish_keys":e=preferences.translated(e)
+	if wheel_sheet(e) or (mount_lamps.game and mount_lamps.input(e)):
 		get_viewport().set_input_as_handled();return
 	if active and page=="" and econ.carry_id!="" and e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 		stow.hand_distance=clampf(stow.hand_distance+(.10 if e.button_index==MOUSE_BUTTON_WHEEL_UP else -.10),.72,2.45)
@@ -667,7 +693,7 @@ func _input(e:InputEvent):
 		return
 	if sea_work.game and sea_work.hook.input(e):
 		get_viewport().set_input_as_handled();return
-	if angling.input(e):
+	if angling.input(raw):
 		get_viewport().set_input_as_handled();return
 	if e is InputEventKey and e.pressed and not e.echo:
 		var k=e.physical_keycode
@@ -683,7 +709,7 @@ func _input(e:InputEvent):
 			elif page=="" and active:menu("pause")
 			else:menu("pause" if active else "start")
 			get_viewport().set_input_as_handled();return
-		if page=="inventory" and e.is_action_pressed(angling.keys.EQUIP):
+		if page=="inventory" and raw.is_action_pressed(angling.keys.EQUIP):
 			inventory.fishing_requested.emit()
 			get_viewport().set_input_as_handled()
 			return
@@ -749,7 +775,7 @@ func _input(e:InputEvent):
 			get_viewport().set_input_as_handled()
 			return
 	if e is InputEventMouseMotion and page=="":
-		yaw=wrapf(yaw+e.relative.x*.0024,-PI,PI);pitch=clampf(pitch-e.relative.y*.0022,-1.32,1.3)
+		yaw=wrapf(yaw+e.relative.x*.0024*float(preferences.value("Horizontal look",100))/100.,-PI,PI);pitch=clampf(pitch-e.relative.y*.0022*float(preferences.value("Vertical look",100))/100.,-1.32,1.3)
 func toggle_walk():
 	if below or ashore:return
 	if station!="":station="";return
@@ -858,7 +884,7 @@ func handle_cargo(_count:int):
 	dirty_loads=true
 	write_save()
 
-func key(k:Key)->float:return 1. if page not in ["chart","inventory","chest"] and Input.is_physical_key_pressed(k) else 0.
+func key(k:Key)->float:return 1. if page not in ["chart","inventory","chest"] and preferences.held(k) else 0.
 func walk(dt:float):
 	var d=Vector2(key(KEY_D)-key(KEY_A),key(KEY_S)-key(KEY_W)).limit_length().rotated(yaw)
 	apply_walk(d,dt)
@@ -1159,6 +1185,9 @@ func longitude_seconds()->float:
 	return ForgeVoyageMap.geographic(weather.chart.chart_metres(p)).y*240.
 
 func hud():
+	write_hud()
+	if not preferences.words.is_empty():ui.prompt.text=preferences.hint_keys(ui.prompt.text)
+func write_hud():
 	var location=atlas.ports[closest].name if p.distance_to(atlas.ports[closest].p)<240 else "At sea"
 	var weather_name="PREVAILING BREEZE" if weather.temperate_weight(p)>.25 else "TRADE WINDS"
 	if ocean.surface_weather.cloud_cover()>.20:weather_name="CLOUDY"
@@ -1168,7 +1197,7 @@ func hud():
 	# January 1, 1691 was Monday, matching the existing voyage bells' epoch.
 	var date:=Time.get_datetime_dict_from_unix_time(floori((weather.world.utc(clock)-2440587.5)*86400.+longitude_seconds()))
 	var months:=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
-	ui.status.text="%s   •   %s   •   %d %s   ·   %02d:%02d"%[str(location).to_upper(),weather_name,date.day,months[date.month-1],date.hour,date.minute]
+	ui.status.text="%s   •   %s   •   %d %s   ·   %s"%[str(location).to_upper(),weather_name,date.day,months[date.month-1],clock_text(date.hour,date.minute)]
 	var tgt=atlas.ports[dest].p if route_points.size()<2 else route_points[mini(cursor,route_points.size()-1)]
 	var diff:Vector2=tgt-p
 	ui.objective.text=("Alongside  ·  "+str(atlas.ports[last_port].name)) if tied else ("%s   ·   steer %03d° to chart waypoint"%[atlas.ports[dest].name,posmod(roundi(rad_to_deg(atan2(diff.x,-diff.y))),360)] if not anchored else "At anchor")
@@ -1240,3 +1269,31 @@ func hud():
 func _notification(what):
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and angling:angling.pulling=false
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and active:write_save()
+
+func region_for(town:Dictionary)->String:
+	var x:=float(town.lon)
+	var y:=float(town.lat)
+	if x< -130 and y<30 or x>145 and y<23 or x>110 and y< -10:return "Pacific & Oceania"
+	if x< -30:return "Americas & western Atlantic"
+	if x<42 and y>=36:return "Europe & Mediterranean"
+	if x<=50 and y<36:return "Africa & eastern Atlantic"
+	return "Asia & Indian Ocean"
+func survey_log(id:int):
+	ui.chart.discovered=econ.seen
+	ui.chart.cached_key.clear()
+	if not discovery_note:return
+	var region:=region_for(atlas.ports[id])
+	var total:=0;var seen:=0
+	for i in atlas.ports.size():
+		if region_for(atlas.ports[i])==region:
+			total+=1
+			if econ.seen.has(i):seen+=1
+	discovery_note.text="Gold · visited    Grey · unvisited    |    %s   %d / %d    ·    Worldwide   %d / %d"%[region,seen,total,econ.seen.size(),atlas.ports.size()]
+func clock_text(hour:int,minute:int)->String:
+	if preferences.value("Clock format","12-hour")=="24-hour":return "%02d:%02d"%[hour,minute]
+	return "%d:%02d %s"%[(hour+11)%12+1,minute,"PM" if hour>=12 else "AM"]
+func wheel_sheet(e:InputEvent)->bool:
+	if not (e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]):return false
+	if not active or page!="" or ashore or below or not (helm or station=="sheet") or econ.carry_id!="" or angling.equipped or mount_lamps.selected>=0 or sea_work.hook.equipped or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):return false
+	trim=clampf(trim+(-1. if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1.)*(.01 if e.shift_pressed else .05)*e.factor,0.,1.)
+	return true

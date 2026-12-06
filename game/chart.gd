@@ -6,7 +6,64 @@ var moving_mark:=-1
 var has_view:=false
 var global_chart:ImageTexture
 var expanded:ImageTexture
-var shorelines:Dictionary
+var boxes:Array[Rect2]=[]
+var sheet:=SubViewport.new()
+var ink:=Node2D.new()
+var cached_key:Array=[]
+var cached_focus:=Vector2.ZERO
+var discovered:Dictionary={}
+const BLEED=32.
+const GRAY=Color("#b3bab7")
+func refresh_live():queue_redraw()
+func recenter():
+	focus_point=vessel
+	has_view=true
+	queue_redraw()
+var coast_ink:=Node2D.new()
+var base_ink:=Node2D.new()
+var stroke:=ShaderMaterial.new()
+var geometry:Array[ArrayMesh]=[]
+func add_tile(lines:Array,origin:Vector2):
+	var pos:=PackedVector2Array()
+	var normal:=PackedVector2Array()
+	var colors:=PackedColorArray()
+	var indices:=PackedInt32Array()
+	var box:=Rect2(origin,Vector2.ZERO)
+	for line in lines:
+		var p:=PackedVector2Array()
+		for k in range(0,line.size(),2):
+			var v:=origin+Vector2(line[k],line[k+1])
+			if p.is_empty() or v!=p[-1]:p.append(v)
+		if p.size()<2:continue
+		for k in p.size():
+			var n:=pos.size()
+			var left:=p[maxi(0,k-1)].direction_to(p[k]).orthogonal()
+			var right:=p[k].direction_to(p[mini(k+1,p.size()-1)]).orthogonal()
+			if k==0:left=right
+			if k==p.size()-1:right=left
+			var m:=(left+right).normalized()
+			if m==Vector2.ZERO:m=left
+			m/=maxf(.5,absf(m.dot(left)))
+			pos.append(p[k]);pos.append(p[k]);normal.append(m);normal.append(-m)
+			colors.append(Color.WHITE);colors.append(Color.BLACK)
+			box=box.expand(p[k])
+			if k>0:
+				indices.append_array(PackedInt32Array([n-2,n-1,n,n,n-1,n+1]))
+	if indices.is_empty():return
+	var attrs:=[]
+	attrs.resize(Mesh.ARRAY_MAX);attrs[Mesh.ARRAY_VERTEX]=pos;attrs[Mesh.ARRAY_TEX_UV]=normal;attrs[Mesh.ARRAY_COLOR]=colors;attrs[Mesh.ARRAY_INDEX]=indices
+	var mesh=ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,attrs)
+	geometry.append(mesh);boxes.append(box.grow(72.))
+func paint_coast():
+	if zoom<=.055 or cached_key.is_empty():return
+	var visible_area:=Rect2(cached_focus-paper_size/(2.*zoom),paper_size/zoom)
+	var t:=Transform2D(Vector2(zoom,0),Vector2(0,zoom),on_sheet(Vector2.ZERO))
+	stroke.set_shader_parameter("spread",1.25/zoom)
+	coast_ink.transform=Transform2D(Vector2(zoom*ink.scale.x,0),Vector2(0,zoom*ink.scale.y),t.origin*ink.scale)
+	for j in geometry.size():
+		if visible_area.intersects(boxes[j]):coast_ink.draw_mesh(geometry[j],null)
+
 var atlas
 var vessel:=Vector2.ZERO
 var heading=0.
@@ -22,7 +79,19 @@ func project(p:Vector2)->Vector2:return size*.5+(p-focus_point)*zoom
 func _ready():
 	var image=Image.new();image.load_png_from_buffer(FileAccess.get_file_as_bytes("res://americas/chart.map"));image.generate_mipmaps();expanded=ImageTexture.create_from_image(image)
 	image=Image.new();image.load_png_from_buffer(FileAccess.get_file_as_bytes("res://globe/chart.map"));image.convert(Image.FORMAT_RGB8);image.generate_mipmaps();global_chart=ImageTexture.create_from_image(image)
-	shorelines=JSON.parse_string(FileAccess.get_file_as_string("res://data/chart_shores.json"))
+	var shorelines:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/chart_shores.json"))
+	for tile:String in shorelines:
+		var origin:=Vector2(tile.get_slice(",",0).to_float(),tile.get_slice(",",1).to_float())
+		add_tile(shorelines[tile],origin)
+	var shader=Shader.new()
+	shader.code="shader_type canvas_item; render_mode unshaded; uniform float spread; uniform vec4 pigment:source_color; varying float edge; void vertex(){VERTEX+=UV*spread;edge=COLOR.r*2.-1.;} void fragment(){float w=max(fwidth(edge)*.5,.001);COLOR=vec4(pigment.rgb,1.-smoothstep(.5-w,.5+w,abs(edge)));}"
+	stroke.shader=shader;stroke.set_shader_parameter("pigment",Color("#485f56"));coast_ink.material=stroke
+	sheet.disable_3d=true
+	sheet.gui_disable_input=true
+	sheet.render_target_update_mode=SubViewport.UPDATE_DISABLED
+	add_child(sheet);sheet.add_child(base_ink);sheet.add_child(coast_ink);sheet.add_child(ink)
+	base_ink.draw.connect(paint_base);coast_ink.draw.connect(paint_coast)
+	ink.draw.connect(paint)
 	clip_contents=true;mouse_filter=Control.MOUSE_FILTER_STOP
 func _gui_input(e):
 	if e is InputEventMouseButton:
@@ -60,43 +129,29 @@ func show_region():
 	if atlas==null:return
 	focus_point=atlas.world.ORIGIN+atlas.world.SIZE*.5;zoom=minf(size.x/atlas.world.WIDTH,size.y/405000.)
 	queue_redraw()
-func _draw():
-	draw_rect(Rect2(Vector2.ZERO,size),Color("#274448"))
+const WATER=[["Atlantic Ocean",25,-39,0],["Pacific Ocean",8,-145,0],["Indian Ocean",-23,78,0],["Arctic Ocean",75,5,0],["Southern Ocean",-62,10,0],["Mediterranean Sea",35,17,.003],["Caribbean Sea",15,-69,.005],["Gulf of Mexico",25,-90,.004],["Baltic Sea",57,19,.008],["Black Sea",43,34,.007],["Persian Gulf",27,52,.012],["Gulf of Finland",59.85,26,.018],["Tahiti",-17.65,-149.43,.003],["Guam",13.45,144.75,.003],["Fiji",-17.8,178,.003],["Samoa",-13.8,-172,.003],["Tonga",-21.2,-175,.003],["Easter Island",-27.12,-109.35,.003]]
+var paper_size:=Vector2.ZERO
+func on_sheet(p:Vector2)->Vector2:return paper_size*.5+(p-cached_focus)*zoom
+func paint_base():
+	if cached_key.is_empty():return
+	base_ink.draw_rect(Rect2(Vector2.ZERO,paper_size),Color("#274448"))
 	if atlas==null:return
 	for dx in [-720000.,0.,720000.]:
-		draw_texture_rect(global_chart,Rect2(project(atlas.world.ORIGIN+Vector2(dx,0)),atlas.world.SIZE*zoom),false)
-		var inset=Rect2(project(atlas.origins+Vector2(dx,0)),atlas.extent*zoom)
-		if zoom>.007 and inset.encloses(Rect2(Vector2.ZERO,size)):draw_texture_rect(expanded,inset,false)
-	if zoom>.055:
-		var visible_area:=Rect2(focus_point-size/(2.*zoom),size/zoom)
-		for tile in shorelines:
-			var origin:=Vector2(tile.get_slice(",",0).to_float(),tile.get_slice(",",1).to_float())
-			if not visible_area.intersects(Rect2(origin,Vector2.ONE*6144.)):continue
-			for line in shorelines[tile]:
-				var pixels:=PackedVector2Array()
-				for k in range(0,line.size(),2):pixels.append(project(origin+Vector2(line[k],line[k+1])))
-				draw_polyline(pixels,Color("#485f56"),1.25,true)
-	for j in marks.size():
-		var where:=project(marks[j])
-		draw_arc(where,5,0,TAU,16,GOLD,2,true)
-		draw_string(ThemeDB.fallback_font,where+Vector2(7,-5),str(j+1),HORIZONTAL_ALIGNMENT_LEFT,-1,14,PAPER)
+		base_ink.draw_texture_rect(global_chart,Rect2(on_sheet(atlas.world.ORIGIN+Vector2(dx,0)),atlas.world.SIZE*zoom),false)
+		var inset=Rect2(on_sheet(atlas.origins+Vector2(dx,0)),atlas.extent*zoom)
+		if zoom>.007 and inset.encloses(Rect2(Vector2.ONE*BLEED,size)):base_ink.draw_texture_rect(expanded,inset,false)
+func paint():
+	if cached_key.is_empty():return
 	var spacing=1000. if zoom>.08 else (5000. if zoom>.007 else 40000.)
-	var start=focus_point-size*.5/zoom
+	var start=cached_focus-paper_size*.5/zoom
 	var grid=Color("#e4dac326")
-	for i in range(ceili(size.x/zoom/spacing)+2):
-		var x=project(Vector2((floorf(start.x/spacing)+i)*spacing,0)).x;draw_line(Vector2(x,0),Vector2(x,size.y),grid)
-	for i in range(ceili(size.y/zoom/spacing)+2):
-		var y=project(Vector2(0,(floorf(start.y/spacing)+i)*spacing)).y;draw_line(Vector2(0,y),Vector2(size.x,y),grid)
-	for i in range(1,track.size()):
-		for shift in [-720000.,0.,720000.]:
-			var offset:=Vector2(shift,0.)
-			var v:=project(track[i-1]+offset);var u:=project(track[i]+offset)
-			if Rect2(Vector2.ZERO,size).intersects(Rect2(v,Vector2.ONE).expand(u)):
-				if v.distance_to(u)<5000:draw_dashed_line(v,u,GOLD,2.,5.)
-				else:draw_line(v,u,GOLD,2.)
+	for i in range(ceili(paper_size.x/zoom/spacing)+2):
+		var x=on_sheet(Vector2((floorf(start.x/spacing)+i)*spacing,0)).x;ink.draw_line(Vector2(x,0),Vector2(x,paper_size.y),grid)
+	for i in range(ceili(paper_size.y/zoom/spacing)+2):
+		var y=on_sheet(Vector2(0,(floorf(start.y/spacing)+i)*spacing)).y;ink.draw_line(Vector2(0,y),Vector2(paper_size.x,y),grid)
 	for z in [15120.,16300.,16840.]:
-		var point=project(Vector2(-7284.,z));draw_line(point-Vector2(4,0),point+Vector2(4,0),GOLD,2.)
-		if zoom>.07:draw_string(ThemeDB.fallback_font,point+Vector2(9,-4),{15120.:"Gatún",16300.:"Pedro Miguel",16840.:"Miraflores"}[z],HORIZONTAL_ALIGNMENT_LEFT,-1,13,PAPER)
+		var point=on_sheet(Vector2(-7284.,z));ink.draw_line(point-Vector2(4,0),point+Vector2(4,0),GOLD,2.)
+		if zoom>.07:ink.draw_string(ThemeDB.fallback_font,point+Vector2(9,-4),{15120.:"Gatún",16300.:"Pedro Miguel",16840.:"Miraflores"}[z],HORIZONTAL_ALIGNMENT_LEFT,-1,13,PAPER)
 	var placed:Array[Rect2]=[]
 	var order=[destination,0,15,16,4,9,7,11,14,13,12,10,8,6,5,3,2,1]
 	order.append_array(range(17,atlas.ports.size()))
@@ -105,26 +160,64 @@ func _draw():
 	for i in order:
 		if marked.has(i):continue
 		marked[i]=true
-		var q=project(atlas.world.near_to(atlas.ports[i].p,focus_point));var active=i==destination
-		if not Rect2(Vector2.ZERO,size).grow(12).has_point(q):continue
+		var q=on_sheet(atlas.world.near_to(atlas.ports[i].p,cached_focus));var active=i==destination
+		if not Rect2(Vector2.ZERO,paper_size).grow(12).has_point(q):continue
 		if zoom>.012 and preload("res://world/yards.gd").sells(atlas.ports[i].name):
 			var pin=q+Vector2(-10,0)
-			draw_line(pin+Vector2(0,-4),pin+Vector2(0,3),GOLD,1.4)
-			draw_arc(pin,3,0,PI,7,GOLD,1.4)
-		draw_circle(q,5 if active else 3.1,GOLD if active else PAPER,true,-1,true)
-		if active:draw_arc(q,9.,0,TAU,25,GOLD,1.5,true)
+			ink.draw_line(pin+Vector2(0,-4),pin+Vector2(0,3),GOLD,1.4)
+			ink.draw_arc(pin,3,0,PI,7,GOLD,1.4)
+		ink.draw_circle(q,5 if active else 3.1,GOLD if discovered.has(i) else GRAY,true,-1,true)
+		if active:ink.draw_arc(q,9.,0,TAU,25,GOLD,1.5,true)
 		var name_text:String=atlas.ports[i].name
 		if zoom<.0026 and not active and i!=home and not preload("res://world/yards.gd").HOME.has(name_text) and name_text not in ["Cape Town","Suez","Panama City","Sydney","San Francisco","Auckland","Nuuk","Reykjavík","Valparaíso","Buenos Aires","Mumbai","Singapore"]:continue
 		var width=font.get_string_size(name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x
 		for shift in [Vector2(8,-6),Vector2(-width-8,-6),Vector2(8,14),Vector2(-width-8,14),Vector2(12,-23),Vector2(-width-12,-23),Vector2(12,30),Vector2(-width-12,30),Vector2(12,46),Vector2(-width-12,46)]:
 			var tx=q+shift;var rect=Rect2(tx-Vector2(2,14),Vector2(width+4,17))
-			var clear=Rect2(Vector2.ZERO,size).encloses(rect)
+			var clear=Rect2(Vector2.ZERO,paper_size).encloses(rect)
 			for other in placed:
 				if rect.intersects(other):clear=false;break
 			if clear:
-				if absf(shift.y)>15.:draw_line(q,tx+Vector2(0 if shift.x>0 else width,-5),Color("#d9d5ba91"),1.,true)
-				draw_string_outline(font,tx,name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,14,3,Color("#243c3b"))
-				draw_string(font,tx,name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,14,PAPER);placed.append(rect);break
+				if absf(shift.y)>15.:ink.draw_line(q,tx+Vector2(0 if shift.x>0 else width,-5),Color("#d9d5ba91"),1.,true)
+				ink.draw_string_outline(font,tx,name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,14,3,Color("#243c3b"))
+				ink.draw_string(font,tx,name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,14,PAPER);placed.append(rect);break
+	# Water names yield to port labels at every scale.
+	for item in WATER:
+		if zoom<float(item[3]):continue
+		var lat:=float(item[1])
+		var y:=34530.-2000.*rad_to_deg(asinh(tan(deg_to_rad(lat)))) if lat>=10. else 14428.+(10.-lat)*2224.
+		var center=on_sheet(atlas.world.near_to(Vector2(152270.+2000.*float(item[2]),y),cached_focus))
+		var width=font.get_string_size(item[0],HORIZONTAL_ALIGNMENT_LEFT,-1,15).x
+		var r=Rect2(center-Vector2(width*.5,10),Vector2(width,20))
+		if not Rect2(Vector2.ZERO,paper_size).encloses(r):continue
+		var clear=true
+		for other in placed:
+			if r.grow(4).intersects(other):clear=false;break
+		if clear:
+			ink.draw_string(font,r.position+Vector2(0,16),item[0],HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color("#a4caca"))
+			placed.append(r)
+func _draw():
+	if atlas==null:return
+	paper_size=size+Vector2.ONE*2.*BLEED
+	var density:=get_viewport().get_final_transform().get_scale()*get_global_transform().get_scale()
+	var pixels:=Vector2i((paper_size*density.max(Vector2.ONE)).ceil())
+	var key=[atlas,paper_size,pixels,zoom,home,destination,discovered.size()]
+	var shift:Vector2=(cached_focus-focus_point)*zoom
+	if key!=cached_key or maxf(absf(shift.x),absf(shift.y))>=BLEED:
+		cached_key=key;cached_focus=focus_point;shift=Vector2.ZERO
+		sheet.size=pixels;ink.scale=Vector2(pixels)/paper_size
+		ink.queue_redraw();base_ink.scale=ink.scale;coast_ink.queue_redraw();base_ink.queue_redraw();sheet.render_target_update_mode=SubViewport.UPDATE_ONCE
+	draw_texture_rect_region(sheet.get_texture(),Rect2(Vector2.ZERO,size),Rect2((Vector2.ONE*BLEED-shift)*ink.scale,size*ink.scale))
+	for j in marks.size():
+		var where:=project(marks[j])
+		draw_arc(where,5,0,TAU,16,GOLD,2,true)
+		draw_string(ThemeDB.fallback_font,where+Vector2(7,-5),str(j+1),HORIZONTAL_ALIGNMENT_LEFT,-1,14,PAPER)
+	for i in range(1,track.size()):
+		for wrap_dx in [-720000.,0.,720000.]:
+			var offset:=Vector2(wrap_dx,0.)
+			var v:=project(track[i-1]+offset);var u:=project(track[i]+offset)
+			if Rect2(Vector2.ZERO,size).intersects(Rect2(v,Vector2.ONE).expand(u)):
+				if v.distance_to(u)<5000:draw_dashed_line(v,u,GOLD,2.,5.)
+				else:draw_line(v,u,GOLD,2.)
 	var arrow=PackedVector2Array()
 	for v in [Vector2(0,-9),Vector2(5,7),Vector2(0,4),Vector2(-5,7)]:arrow.append(project(atlas.world.near_to(vessel,focus_point))+v.rotated(heading))
 	draw_colored_polygon(arrow,Color.WHITE)

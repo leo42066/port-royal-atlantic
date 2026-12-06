@@ -35,6 +35,7 @@ func persist():
 func setup(voyage):
 	game=voyage;ui=game.ui;ui.root.add_child(self)
 	cfg.load(PATH)
+	rebuild_keyboard()
 	if not cfg.has_section_key("preferences","Preset"):
 		# Keep graphics and audio choices made in earlier releases.
 		set_preset("Low" if cfg.get_value("view","low",false) else "High" if cfg.has_section_key("view","low") else "Balanced")
@@ -120,6 +121,7 @@ func show_section(name_text:String):
 			probability_slider=slider("Rain probability",game.ocean.surface_weather.probability)
 			note("Chance that the next weather system brings rain. 0% gives dry arrivals and 100% gives rainy arrivals. A front already overhead runs its course.")
 		"HUD":
+			choice("Clock format",["12-hour","24-hour"],value("Clock format","12-hour"))
 			choice("Survival bars",["Labeled","Compact"],value("Survival bars","Labeled"))
 			check_box("Show percentages",value("Show percentages",true))
 		"Audio":
@@ -130,6 +132,11 @@ func show_section(name_text:String):
 			choice("Listen from",["At sea","On the quay","Indoors"],context)
 			for key in TRACKS:slider(key,value(key,TRACKS[key]),true)
 		"Controls":
+			for axis in ["Horizontal look","Vertical look"]:slider(axis,int(value(axis,100)))
+			bindings_target=0
+			note("Select either key to change it. Shared actions use the same keys in their respective contexts.")
+			binding_tip=ui.label(body,"",14,ui.GOLD)
+			ui.button(body,"Restore keyboard defaults","").pressed.connect(reset_keyboard)
 			var filter:=HBoxContainer.new();body.add_child(filter)
 			search=LineEdit.new();search.placeholder_text="Find a control…";search.text=controls_query;search.size_flags_horizontal=Control.SIZE_EXPAND_FILL;filter.add_child(search)
 			var groups:=OptionButton.new();filter.add_child(groups)
@@ -156,7 +163,7 @@ func choice(key:String,items:Array,selected:Variant):
 func check_box(key:String,current:bool):
 	var box:=CheckButton.new();row(key).add_child(box);box.accessibility_name=key;box.button_pressed=current;box.toggled.connect(func(on):change(key,on))
 func slider(key:String,current:int,audition:=false) -> HSlider:
-	var line:=row(key);var slide:=HSlider.new();slide.accessibility_name=key;slide.custom_minimum_size=Vector2(166,23);slide.size_flags_vertical=Control.SIZE_SHRINK_CENTER;slide.step=1;slide.value=current;line.add_child(slide)
+	var line:=row(key);var slide:=HSlider.new();slide.accessibility_name=key;slide.custom_minimum_size=Vector2(166,23);slide.size_flags_vertical=Control.SIZE_SHRINK_CENTER;slide.step=1;slide.max_value=250 if "look" in key else 100;slide.min_value=10 if "look" in key else 0;slide.value=current;line.add_child(slide)
 	var number:Label=ui.label(line,"%d%%"%current,14,ui.SOFT);number.custom_minimum_size.x=46;number.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
 	slide.value_changed.connect(func(v):number.text="%d%%"%int(v);change(key,int(v)))
 	if audition:
@@ -195,8 +202,10 @@ func refresh_song() -> void:
 
 func fill_controls():
 	for child in controls_box.get_children():controls_box.remove_child(child);child.queue_free()
+	fill_bindings()
 	var keys=game.angling.keys
 	var lines=[
+		["Sailing","Haul / ease sheet at helm or sheet","Wheel ↑ / ↓ · Shift for 1%"],["Cargo","Equip / stow rope hook on deck","K"],["Cargo","Throw / haul hook","LMB / hold LMB"],
 		["Sailing","Steer to port / starboard","A / D"],["Sailing","Hoist / reef sail","W / S"],["Sailing","Adjust sheet","Q / R"],["Sailing","Cast off / make fast","F"],["Sailing","Set / weigh anchor","X"],["Sailing","Leave / take helm","E"],["Sailing","Pilot’s chart","M"],["Sailing","Look closer","Hold RMB"],
 		["On foot","Walk / run","WASD / Shift"],["On foot","Interact / use grill","F"],["On foot","Cross moored gangplank / cargo steps","WASD"],["On foot","Open / close cargo hatch nearby","V / Left click on door"],["On foot","Hang ship lantern","Inventory → Hang aboard · LMB place / RMB cancel"],["On foot","Take down portable lantern","F while looking at lantern"],["On foot","Light / snuff lantern","L"],["On foot","Replace spent candle at lantern","R"],
 		["Cargo","Lift / release one package","G"],["Cargo","Turn / pitch / roll package","Q/R · Shift+Q/R · Ctrl+Q/R"],["Cargo","Move held item nearer / farther","Mouse wheel"],["Cargo","Tip barrel","T"],["Cargo","Freight manifest","J"],
@@ -204,7 +213,7 @@ func fill_controls():
 		["General","Personal inventory","I"],["General","Eat / drink","1 / 2"],["General","Settings","H"],["General","Pause / close","Esc"],["General","Save voyage","F5"],["General","Frame rate","F3"],["General","Fullscreen","F11"],["General","Screenshot","F12"]]
 	for line in lines:
 		if group!="All" and group!=line[0] or not controls_query.to_lower() in " ".join(line).to_lower():continue
-		var pair:=HBoxContainer.new();controls_box.add_child(pair);var name_text:Label=ui.label(pair,line[1],15);name_text.size_flags_horizontal=Control.SIZE_EXPAND_FILL;ui.label(pair,line[2],14,ui.GOLD)
+		var pair:=HBoxContainer.new();controls_box.add_child(pair);var name_text:Label=ui.label(pair,line[1],15);name_text.size_flags_horizontal=Control.SIZE_EXPAND_FILL;ui.label(pair,hint_keys(line[2]) if line[0]!="Fishing" else line[2],14,ui.GOLD)
 	if controls_box.get_child_count()==0:ui.label(controls_box,"No matching control.",14,ui.SOFT)
 
 func set_preset(name_text:String):
@@ -283,3 +292,85 @@ func audition_sound(channel:String):
 		stop_timer.start(9.)
 	else:stop_timer.start(2.8)
 	listening=channel;preview.play()
+
+const BIND={
+	KEY_W:["On foot","Walk forward / hoist sail / climb up"],KEY_S:["On foot","Walk back / reef sail / climb down"],
+	KEY_A:["On foot","Step left / steer to port"],KEY_D:["On foot","Step right / steer to starboard"],
+	KEY_Q:["Sailing","Haul in sheet / rotate cargo"],KEY_R:["Sailing","Ease sheet / rotate cargo / replace candle"],
+	KEY_E:["Sailing","Take or leave helm"],KEY_X:["Sailing","Set or weigh anchor"],KEY_M:["Sailing","Open or close chart"],
+	KEY_F:["On foot","Interact / moor / cast off / grill / lookout"],KEY_L:["On foot","Light or snuff lantern"],KEY_V:["On foot","Cargo hatch"],
+	KEY_K:["Cargo","Equip or stow rope hook"],KEY_G:["Cargo","Lift or release"],KEY_T:["Cargo","Tip package"],KEY_J:["Cargo","Manifest"],
+	KEY_I:["General","Inventory"],KEY_1:["General","Eat"],KEY_2:["General","Drink"],KEY_H:["General","Settings"],
+	KEY_F5:["General","Save voyage"],KEY_F3:["General","Frame rate"],KEY_F11:["General","Fullscreen"]
+}
+var bindings_target:=0
+var bindings_slot:=0
+var binding_tip:Label
+var slots:Dictionary={}
+var mapping:Dictionary={}
+var words:Dictionary={}
+var key_pattern:=RegEx.new()
+func rebuild_keyboard():
+	mapping.clear();slots.clear();words.clear()
+	key_pattern.compile("\\b(WASD|F11|F5|F3|[WASDQREXMFLVKGJTHI12])\\b")
+	for k:int in BIND:
+		var pair:Array=cfg.get_value("keyboard",str(k),[k,0])
+		slots[k]=pair
+		for c:int in pair:
+			if c:mapping[c]=k
+		if pair[0]!=k:words[OS.get_keycode_string(k)]=OS.get_keycode_string(pair[0])
+	if words.has("W") or words.has("A") or words.has("S") or words.has("D"):
+		words["WASD"]="/".join([words.get("W","W"),words.get("A","A"),words.get("S","S"),words.get("D","D")])
+func hint_keys(s:String)->String:
+	if words.is_empty():return s
+	var found=key_pattern.search_all(s);found.reverse()
+	for m in found:
+		if words.has(m.get_string()):s=s.left(m.get_start())+words[m.get_string()]+s.substr(m.get_end())
+	return s
+func held(k:int)->bool:
+	if not slots.has(k):return Input.is_physical_key_pressed(k)
+	var pair:Array=slots[k]
+	return Input.is_physical_key_pressed(pair[0]) or (pair[1]!=0 and Input.is_physical_key_pressed(pair[1]))
+func translated(event:InputEvent)->InputEvent:
+	if not event is InputEventKey:return event
+	var code:int=event.physical_keycode if event.physical_keycode else event.keycode
+	var dest:int=mapping.get(code,0 if BIND.has(code) else code)
+	if code==dest:return event
+	var copy=event.duplicate()
+	copy.physical_keycode=dest;copy.keycode=dest
+	return copy
+func fill_bindings():
+	for k:int in BIND:
+		var item:Array=BIND[k]
+		if group!="All" and group!=item[0]:continue
+		if not controls_query.to_lower() in str(item[1]).to_lower():continue
+		var line=HBoxContainer.new();controls_box.add_child(line)
+		var label:Label=ui.label(line,item[1],14);label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		for idx in 2:
+			var c:int=slots[k][idx]
+			var btn=Button.new();btn.text=OS.get_keycode_string(c) if c else "—"
+			btn.custom_minimum_size.x=65;btn.tooltip_text="Primary" if idx==0 else "Secondary"
+			line.add_child(btn);btn.pressed.connect(listen_key.bind(k,idx,btn))
+func listen_key(k:int,idx:int,btn:Button):
+	bindings_target=k;bindings_slot=idx;btn.text="Press key"
+	binding_tip.text="Esc cancels. Backspace clears a secondary key."
+func capture_keyboard(event:InputEvent)->bool:
+	if not bindings_target or not visible or section!="Controls" or not event is InputEventKey:return false
+	if not event.pressed or event.echo:return true
+	var k:int=event.physical_keycode
+	var conflict:=k in [0,KEY_F12,KEY_SHIFT,KEY_CTRL,KEY_META,KEY_ALT,KEY_TAB,KEY_ENTER,KEY_BACKSPACE]
+	for action in game.angling.keys.TITLES:
+		if event.is_action(action):conflict=true
+	if k==KEY_BACKSPACE and bindings_slot==1:k=0;conflict=false
+	if k!=KEY_ESCAPE:
+		if conflict or (mapping.has(k) and slots[bindings_target][bindings_slot]!=k):
+			binding_tip.text="Already assigned or reserved. Choose a free key."
+			return true
+		var pair:Array=slots[bindings_target].duplicate()
+		pair[bindings_slot]=k;cfg.set_value("keyboard",str(bindings_target),pair)
+		persist();rebuild_keyboard()
+	bindings_target=0;binding_tip.text="";fill_controls()
+	return true
+func reset_keyboard():
+	if cfg.has_section("keyboard"):cfg.erase_section("keyboard")
+	bindings_target=0;binding_tip.text="";persist();rebuild_keyboard();fill_controls()

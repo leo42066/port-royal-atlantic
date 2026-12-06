@@ -56,6 +56,7 @@ func capture(e:InputEvent) -> bool:
 	var mouse:=e is InputEventMouseButton
 	var code:int=e.button_index if mouse else e.physical_keycode
 	if not mouse and code==KEY_ESCAPE:pending=&"";tip.text="";return true
+	if not mouse and game.preferences.mapping.has(code):tip.text="That key is in use.";return true
 	if mouse and code not in [1,2,3,8,9] or not mouse and code in [0,KEY_A,KEY_D,KEY_W,KEY_S,KEY_Q,KEY_R,KEY_F,KEY_E,KEY_I,KEY_M,KEY_J,KEY_G,KEY_H,KEY_V,KEY_T,KEY_X,KEY_L,KEY_1,KEY_2,KEY_F3,KEY_F5,KEY_F11,KEY_F12,KEY_TAB,KEY_ENTER,KEY_SHIFT,KEY_CTRL,KEY_ALT]:
 		tip.text="That control is in use. Choose another.";return true
 	for a in TITLES:
