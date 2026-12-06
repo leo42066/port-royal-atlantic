@@ -37,6 +37,12 @@ static func stamp(model,home:String):
 		flag.extra_cull_margin=size
 		var cloth=ShaderMaterial.new();cloth.shader=preload("res://world/ensign.gdshader")
 		cloth.set_shader_parameter("flag",textures[code]);cloth.set_shader_parameter("span",size);flag.material_override=cloth
+		for m in model.find_children("*","MeshInstance3D",true,false):
+			if m.get_script()==preload("res://art/atlantic_fleet/ensign.gd"):
+				# Keep the masthead hoist. Match the stern
+				# colors and response, including falling slack in a calm.
+				m.mesh=mesh;m.material_override=cloth
+				m.set_meta("flag_ref",weakref(flag))
 	paint(model,home)
 static func american()->String:
 	var svg='<svg xmlns="http://www.w3.org/2000/svg" width="570" height="300" viewBox="0 0 741 390">'
@@ -85,7 +91,15 @@ static func paint(model,home:String):
 		ink.shader=preload("res://world/stern_paint.gdshader")
 		ink.set_shader_parameter("letters",lettering[home])
 		ink.set_shader_parameter("frame",tr)
-		if i==2:ink.set_shader_parameter("side",.67)
+		var offset:=0.
+		var breadth:=width
+		if id!="Mesh":
+			if i==0:offset=.53;breadth=.68
+			if i==1:offset=.26;breadth=.31
+			if i==2:offset=.67
+		ink.set_shader_parameter("side",offset)
 		var h:float=1.23 if i==2 and id=="Mesh" else height
-		ink.set_shader_parameter("panel",Vector4(width,minf(width*.23,width/lettering[home].get_width()*lettering[home].get_height()),h,model.LENGTH[i]*.39))
+		if i==3:h=2.26
+		if i==5:h=4.07
+		ink.set_shader_parameter("panel",Vector4(breadth,minf(breadth*.23,breadth/lettering[home].get_width()*lettering[home].get_height()),h,model.LENGTH[i]*.39))
 		m.material_overlay=ink

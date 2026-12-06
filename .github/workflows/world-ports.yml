@@ -70,7 +70,7 @@ jobs:
         run: |
           $ErrorActionPreference='Stop'
           $PSNativeCommandUseErrorActionPreference=$true
-          $tag='v0.6.4'
+          $tag='v0.6.4-playtest.2'
           $name='Port-Royal-Atlantic-0.6.4-Full-Windows-x64.zip'
           $build='Port-Royal-Atlantic-0.6.4'
           gh release download $tag -p SHA256SUMS.txt -p $name

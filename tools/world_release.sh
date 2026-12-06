@@ -1,12 +1,13 @@
 #!/bin/bash
 set -euo pipefail
-tag=v0.6.4
+tag=v0.6.4-playtest.2
 zip=Port-Royal-Atlantic-0.6.4-Full-Windows-x64.zip
 dir=Port-Royal-Atlantic-0.6.4
 src=build/windows
 test -s "$src/PortRoyalAtlantic.exe";test -s "$src/PortRoyalAtlantic.pck";test -s "$src/MUSIC_CREDITS.txt"
 cp WORLD.md "$src/WORLD.md"
 cp tools/Log-Voyage.cmd "$src/"
+cp OFFSHORE-064.md "$src/"
 mkdir -p "$src/Licenses/Regional-Buildings" "$src/Review/Waterfronts"
 test "$(find /tmp/review -name '*.jpg' | wc -l)" -eq 24
 cp /tmp/review/*.jpg "$src/Review/Waterfronts/"
@@ -52,4 +53,4 @@ Boston, Port Royal, Salvador, London, Cádiz, Elmina, Zanzibar, Muscat, Kochi, G
 Extended sailing and RX 580 performance still need player testing. Headless tests log shutdown allocation warnings in WORLD-TESTS.txt. Building families and hull designs are shared regionally.
 EOF
 export GH_REPO="$GITHUB_REPOSITORY"
-gh release create "$tag" "$zip" SHA256SUMS.txt WORLD-TESTS.txt --target "$GITHUB_SHA" --draft --prerelease --title 'Port Royal Atlantic 0.6.4 · Offshore playtest candidate' --notes-file release.md
+gh release create "$tag" "$zip" SHA256SUMS.txt WORLD-TESTS.txt --target "$GITHUB_SHA" --draft --prerelease --title 'Port Royal Atlantic 0.6.4 · Offshore playtest candidate 2' --notes-file release.md
