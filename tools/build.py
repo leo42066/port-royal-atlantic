@@ -88,6 +88,9 @@ def write_pack(target, cache, weather_files):
             if file.is_file() and file.suffix not in ('.md5','.uid') and not Path(str(file)+'.import').exists():
                 present[file.relative_to(project).as_posix()]=file
     present.update(weather_files)
+    for p in (GAME / "addons/atmosphere_forge").rglob("*"):
+        if p.is_file() and p.suffix in (".gd", ".comp", ".gdshader"):
+            present[p.relative_to(GAME).as_posix()]=p
     changed = {name for name, p in present.items() if name not in sources or digest(p) != sources[name]}
     missing = sources.keys() - present.keys()
     if "project.godot" in missing:

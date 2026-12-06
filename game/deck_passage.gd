@@ -65,6 +65,18 @@ func fit():
 				for j in child.mesh.get_surface_count():
 					var mat:Material=child.get_active_material(j)
 					if not mat or not "iron" in str(mat.resource_name).to_lower():child.set_surface_override_material(j,timber)
+	if game.vessel.ketch:
+		for hinge in hinges:
+			var lip:=MeshInstance3D.new()
+			var board:=BoxMesh.new()
+			board.size=Vector3(.702,.202,.065)
+			var wood:=StandardMaterial3D.new()
+			wood.albedo_texture=preload("res://art/surfaces/brown_planks_03_diff_1k.jpg")
+			wood.albedo_color=Color("#ab8460");wood.roughness=.86
+			board.material=wood;lip.mesh=board;lip.name="GrateEndRail"
+			hinge.add_child(lip)
+			var x:float=signf(game.vessel.to_local(hinge.global_position).x)*.358
+			lip.global_transform=game.vessel.global_transform*Transform3D(Basis.IDENTITY,Vector3(x,1.59,.988))
 	var mid: Vector3 = game.vessel.to_local((hinges[0].global_position + hinges[1].global_position) * .5)
 	hatch_center = Vector2(mid.x,mid.z)
 	var aft_lip := 1.05 if game.vessel.sloop else 1.29 if game.vessel.ketch else 1.83

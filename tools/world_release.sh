@@ -1,11 +1,12 @@
 #!/bin/bash
 set -euo pipefail
-tag=v0.6.3
-zip=Port-Royal-Atlantic-0.6.3-Full-Windows-x64.zip
-dir=Port-Royal-Atlantic-0.6.3
+tag=v0.6.4
+zip=Port-Royal-Atlantic-0.6.4-Full-Windows-x64.zip
+dir=Port-Royal-Atlantic-0.6.4
 src=build/windows
 test -s "$src/PortRoyalAtlantic.exe";test -s "$src/PortRoyalAtlantic.pck";test -s "$src/MUSIC_CREDITS.txt"
 cp WORLD.md "$src/WORLD.md"
+cp tools/Log-Voyage.cmd "$src/"
 mkdir -p "$src/Licenses/Regional-Buildings" "$src/Review/Waterfronts"
 test "$(find /tmp/review -name '*.jpg' | wc -l)" -eq 24
 cp /tmp/review/*.jpg "$src/Review/Waterfronts/"
@@ -22,7 +23,8 @@ with open('build/windows/PORTS.csv','w',encoding='utf-8-sig',newline='') as f:
 PY
 grep -q 'ROOMS 740 variants 48 failed 0' /tmp/world_rooms
 {
- echo "Port Royal Atlantic 0.6.3 waterfront districts $GITHUB_SHA"
+ echo "Port Royal Atlantic 0.6.4 offshore candidate $GITHUB_SHA"
+ grep -E "^(CORRECTIVE|POLAR|CAMERA|CHART)" /tmp/corrective
  echo "Verified original art resources are listed in Review/Waterfronts/ART-MANIFEST.json."
  (cd "$src" && sha256sum PortRoyalAtlantic.pck PortRoyalAtlantic.exe)
  echo "https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
@@ -41,7 +43,7 @@ zip -1 -q -r "$zip" "$dir"
 unzip -tq "$zip"
 sha256sum "$zip" > SHA256SUMS.txt
 cat > release.md <<EOF
-Twelve ports now use the waterfront studies in the sailing game. The other 173 keep their existing layouts. Extract the full Windows ZIP to a fresh folder and launch PortRoyalAtlantic.exe. It includes the game pack, music, credits, port list and world guide. The world career uses its own save.
+Offshore performance and ship fittings corrective playtest. Extract the full Windows ZIP to a fresh folder and run PortRoyalAtlantic.exe. Log-Voyage.cmd optionally captures frame timings on your hardware. RX 580 acceptance is pending.
 
 [Player views](https://github.com/$GITHUB_REPOSITORY/tree/review/globe-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/review-world) · [Test run](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) · [Build and playtest guide](https://github.com/$GITHUB_REPOSITORY/blob/$tag/WORLD.md)
 
@@ -50,4 +52,4 @@ Boston, Port Royal, Salvador, London, Cádiz, Elmina, Zanzibar, Muscat, Kochi, G
 Extended sailing and RX 580 performance still need player testing. Headless tests log shutdown allocation warnings in WORLD-TESTS.txt. Building families and hull designs are shared regionally.
 EOF
 export GH_REPO="$GITHUB_REPOSITORY"
-gh release create "$tag" "$zip" SHA256SUMS.txt WORLD-TESTS.txt --target "$GITHUB_SHA" --draft --prerelease --title 'Port Royal Atlantic 0.6.3 · Waterfront districts' --notes-file release.md
+gh release create "$tag" "$zip" SHA256SUMS.txt WORLD-TESTS.txt --target "$GITHUB_SHA" --draft --prerelease --title 'Port Royal Atlantic 0.6.4 · Offshore playtest candidate' --notes-file release.md

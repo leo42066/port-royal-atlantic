@@ -1,0 +1,44 @@
+#version 450
+// @common
+layout(set=0,binding=5,rgba16f) uniform image2D shadow_map;
+layout(set=0,binding=6,rgba16f) uniform image2D near_map;
+
+// @column
+layout(set=0,binding=7) uniform sampler2D coarse_far;
+layout(set=0,binding=8) uniform sampler2D coarse_near;
+// The guide spacing is four output texels. Subdivide a curved or steep optical
+// depth surface per output texel; smooth transmission is reconstructed directly.
+vec4 cascade(sampler2D guide,vec2 uv,float span,int count){
+    vec2 pos=uv*vec2(textureSize(guide,0)-1);
+    ivec2 a=ivec2(floor(pos));
+    vec2 f=fract(pos);
+    vec4 x0=texelFetch(guide,a,0),x1=texelFetch(guide,a+ivec2(1,0),0);
+    vec4 x2=texelFetch(guide,a+ivec2(0,1),0),x3=texelFetch(guide,a+ivec2(1),0);
+    vec4 contrast=max(max(x0,x1),max(x2,x3))-min(min(x0,x1),min(x2,x3));
+    if(any(greaterThan(contrast,vec4(.032)))){
+        return column(s.shadow.xy+(uv-.5)*span,count);
+    }
+    return mix(mix(x0,x1,f.x),mix(x2,x3,f.x),f.y);
+}
+void main(){
+    ivec2 id=ivec2(gl_GlobalInvocationID.xy),size=imageSize(shadow_map);
+    if(s.climate.w>=0.)id.y=id.y*6+int(s.climate.w);
+    if(any(greaterThanEqual(id,size)))return;
+    vec2 uv=(vec2(id)+.5)/vec2(size);
+    int count=s.storm.z>1.5?66:3*int(clamp(s.quality.y+1.,5.,11.));
+    int near_count=s.storm.z>1.5?48:count;
+    if(size.x==4096){
+        if(s.sun.y<=.018){
+            imageStore(shadow_map,id,vec4(1.));imageStore(near_map,id,vec4(1.));return;
+        }
+        imageStore(shadow_map,id,cascade(coarse_far,uv,s.shadow.z,count));
+        imageStore(near_map,id,cascade(coarse_near,uv,s.receiver.x,near_count));
+    }else{
+        vec4 value_shadow_map=column(s.shadow.xy+(uv-.5)*s.shadow.z,count);
+        if(s.climate.w>=0.)value_shadow_map=mix(imageLoad(shadow_map,id),value_shadow_map,.34);
+        imageStore(shadow_map,id,value_shadow_map);
+        vec4 value_near_map=column(s.shadow.xy+(uv-.5)*s.receiver.x,near_count);
+        if(s.climate.w>=0.)value_near_map=mix(imageLoad(near_map,id),value_near_map,.34);
+        imageStore(near_map,id,value_near_map);
+    }
+}

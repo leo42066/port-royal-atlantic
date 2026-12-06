@@ -113,6 +113,7 @@ func measure_trip():
 	await driver.measure(self,180,"res://review/trip_fixture.json",OS.get_environment("PRA_PROFILE_OUTPUT"))
 
 func _ready():
+	if "--log-voyage" in OS.get_cmdline_user_args():add_child(preload("res://review/live_frames.gd").new())
 	if "--measure-trip" in OS.get_cmdline_user_args():call_deferred("measure_trip")
 	RenderingServer.global_shader_parameter_set("chart_origin",chart_origin)
 	add_child(player_frame)
@@ -173,7 +174,8 @@ func _ready():
 func build_ship():
 	dock_contact.select_hull(econ.hull)
 	if is_instance_valid(vessel):remove_child(vessel);vessel.queue_free()
-	vessel=Fleet.new();add_child(vessel);vessel.build(econ.hull)
+	history_valid=false
+	vessel=Fleet.new();add_child(vessel);vessel.top_level=true;vessel.build(econ.hull)
 	var yards=preload("res://world/yards.gd")
 	yards.stamp(vessel,yards.CLASSIC[econ.hull] if econ.builder=="" or econ.hull==6 else econ.builder)
 	ship_lamps=preload("res://weather/ship_finish.gd").rig(vessel)
@@ -927,9 +929,22 @@ func update_weather(dt:float):
 	ocean.wind_speed_mps=wind_speed
 	var forward=Vector2(sin(heading),-cos(heading))
 	var airflow=forward*speed-sample.flow
+	apparent_speed=airflow.length()
 	apparent=wrapf(atan2(airflow.x,-airflow.y)-heading,-PI,PI)
 
+var last_p:=Vector2.ZERO
+var last_deck:=Vector3.ZERO
+var last_below:=Vector2.ZERO
+var last_heading:=0.
+var last_heel:=0.
+var last_clock:=0.
+var history_valid:=false
+var apparent_speed:=0.
 func _physics_process(dt:float):
+	if active:
+		last_p=p;last_heading=heading;last_clock=clock;last_heel=heel
+		last_deck=Vector3(deck.x,deck_y(),deck.y);last_below=below_at
+		history_valid=true
 	if not active:return
 	if page not in ["","grill","chart"] and not (panama.active() and page in ["inventory","chest"]):
 		angling.pulling=false
@@ -1049,6 +1064,9 @@ func stop_at_obstruction(message:String):
 		collision_timer=7.
 
 func _process(dt:float):
+	present_frame(dt,Engine.get_physics_interpolation_fraction())
+
+func present_frame(dt:float,fraction:float):
 	if not is_instance_valid(ui.status):return
 	var sighting:bool=active and page=="" and mount_lamps.selected<0 and not angling.equipped and not sea_work.hook.equipped and not angling.suppress_zoom and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 	eye.fov=lerpf(eye.fov,42. if sighting else 73.,1.-exp(-dt*12.))
@@ -1059,12 +1077,20 @@ func _process(dt:float):
 	ocean.water_mat.set_shader_parameter("surface_drift_metres",water_drift.offset())
 	var t=clock if active else Time.get_ticks_msec()*.001
 	shift_frame(view)
+	var f:=1.
+	if history_valid and active and (clock-last_clock)>0. and (clock-last_clock)<.1 and last_p.distance_squared_to(p)<1.:
+		f=clampf(fraction,0.,1.)
+		t=lerpf(last_clock,clock,f)
+	var course:=lerp_angle(last_heading,heading,f)
+	var relative:=Vector2(chart_origin.x,chart_origin.z)
+	var local_view:Vector2=(last_p-relative).lerp(view-relative,f) if f<1. else view-relative
+	view=local_view+relative
 	panama.draw(view,t,dt)
 	var h=ocean.wave(view,t,storm)-minf(.72,.18*stow.mass_fraction)
 	var forward=Vector2(sin(heading),-cos(heading));var right=Vector2(-forward.y,forward.x)
 	var roll_wave=atan((ocean.wave(view+right*1.6,t,storm)-ocean.wave(view-right*1.6,t,storm))/3.2)
 	var pitch_wave=atan((ocean.wave(view+forward*3.,t,storm)-ocean.wave(view-forward*3.,t,storm))/6.)
-	vessel.position=Vector3(view.x,h,view.y);vessel.rotation_order=EULER_ORDER_YXZ;vessel.rotation=Vector3(pitch_wave+stow.trim_angle,-heading,roll_wave+heel+stow.list_angle)
+	vessel.position=Vector3(local_view.x,h,local_view.y);vessel.rotation_order=EULER_ORDER_YXZ;vessel.rotation=Vector3(pitch_wave+stow.trim_angle,-course,roll_wave+lerpf(last_heel,heel,f)+stow.list_angle)
 	passage.draw()
 	ocean.water_mat.set_shader_parameter("shallop_from_world",vessel.global_transform.affine_inverse())
 	if vessel.cargo_rig:
@@ -1072,8 +1098,9 @@ func _process(dt:float):
 		vessel.cargo_rig.ground_tackle(dt,anchored,atlas)
 	if vessel.sloop:vessel.sloop.hatch_target=1.43 if active and passage.hatch_open else 0.
 	vessel.rudder_input=(key(KEY_D)-key(KEY_A)) if active and helm and page=="" else 0.
+	preload("res://world/yards.gd").fly(vessel,apparent,apparent_speed,dt)
 	vessel.animate(dt,trim,apparent,sail,t)
-	interior.visible=active and (passage.hatch_open or below)
+	interior.visible=active and (passage.door_rig!=null or below)
 	eye.cull_mask=3 if active and below and passage.route==passage.FREE else 7 if interior.visible else 5
 	if not active:
 		var c=atlas.at(0,Vector2(31,24));var aim=atlas.at(0,Vector2(-29,-7));eye.position=Vector3(c.x,6.,c.y)-chart_origin;eye.look_at(Vector3(aim.x,4.0,aim.y)-chart_origin)
@@ -1088,12 +1115,15 @@ func _process(dt:float):
 		eye.rotation_order=EULER_ORDER_YXZ
 		eye.rotation=Vector3(pitch+pitch_wave*(.65 if roll else .12)*(1.-blend),-frame-yaw,lerpf(deck_roll,roll_wave*.28 if passage.route==passage.STAIRS else 0.,blend))
 	elif below:
-		eye.position=interior.to_global(Vector3(below_at.x,1.49,below_at.y));eye.rotation=Vector3(pitch,-heading-yaw,roll_wave*.28)
+		var step_below=last_below.lerp(below_at,f) if last_below.distance_to(below_at)<.5 else below_at
+		eye.position=interior.to_global(Vector3(step_below.x,1.49,step_below.y));eye.rotation=Vector3(pitch,-heading-yaw,roll_wave*.28)
 	elif ashore:
 		var q=atlas.at(last_port,foot);var terrain=ocean.harbors.get(last_port)
 		eye.position=Vector3(q.x,(terrain.floor_at(foot) if terrain else 1.44)+1.69,q.y)-chart_origin;eye.rotation=Vector3(pitch,-float(atlas.ports[last_port].angle)-yaw,0)
 	else:
-		eye.position=vessel.to_global(Vector3(deck.x,deck_y()+1.57,deck.y))
+		var step_deck:=Vector3(deck.x,deck_y(),deck.y)
+		if last_deck.distance_to(step_deck)<.5:step_deck=last_deck.lerp(step_deck,f)
+		eye.position=vessel.to_global(step_deck+Vector3.UP*1.57)
 		eye.rotation_order=EULER_ORDER_YXZ;eye.rotation=Vector3(pitch+pitch_wave*(.65 if roll else .12),-heading-yaw,(roll_wave+heel+stow.list_angle)*(.73 if roll else .1))
 	# The camera and a bracket bolted to the ship must share its full rotation.
 	# Keep horizon stabilization when the player selects reduced camera roll.
@@ -1101,8 +1131,7 @@ func _process(dt:float):
 		eye.global_basis=vessel.global_basis*Basis(Vector3.UP,-yaw)*Basis(Vector3.RIGHT,pitch)
 	stow.draw_cargo()
 	if page in ["","grill","chart"] or not active:
-		traffic_t+=dt
-		if traffic_t>.09:traffic.update(traffic_t if active else 0.,view,t,ocean,storm);traffic_t=0.
+		traffic.schedule(dt if active else 0.,view,t,ocean,storm)
 		traffic.glide(dt)
 	ocean.surface_weather.select_port(closest)
 	ocean.rain.visible=not (active and (below or in_aft_cabin()))
@@ -1111,8 +1140,8 @@ func _process(dt:float):
 	var inland:=maxf(0.,-foot.x-float(atlas.ports[last_port].city.L)-3.) if ashore else 0.
 	ocean.life.running=active and page in ["","grill","chart"]
 	var chart_eye:=eye.global_position+chart_origin
-	ocean.observe(chart_eye,active and page in ["","grill","chart"],sheltered,muted,dt)
-	ocean.update_world(t,storm,vessel.position,heading,speed,chart_eye,muted,not ashore,inland,sheltered,dt)
+	ocean.observe(chart_eye,active and page in ["","grill","chart"],sheltered,muted,dt,view if active and not ashore else Vector2.INF)
+	ocean.update_world(t,storm,vessel.position+chart_origin,heading,speed,chart_eye,muted,not ashore,inland,sheltered,dt)
 	ocean.life.deck_steps(below_at if below else deck,chart_eye,not ashore and not helm)
 	mount_lamps.update(t)
 	ship_lamps.illumination(-1. if active and econ.gear.lit else 1.,t)

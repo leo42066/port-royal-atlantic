@@ -107,7 +107,7 @@ func _draw():
 		marked[i]=true
 		var q=project(atlas.world.near_to(atlas.ports[i].p,focus_point));var active=i==destination
 		if not Rect2(Vector2.ZERO,size).grow(12).has_point(q):continue
-		if zoom>.012:
+		if zoom>.012 and preload("res://world/yards.gd").sells(atlas.ports[i].name):
 			var pin=q+Vector2(-10,0)
 			draw_line(pin+Vector2(0,-4),pin+Vector2(0,3),GOLD,1.4)
 			draw_arc(pin,3,0,PI,7,GOLD,1.4)

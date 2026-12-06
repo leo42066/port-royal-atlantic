@@ -23,7 +23,24 @@ const KEEP:=2100.
 const GRACE:=100.
 const FLEET=preload("res://fleet.gd")
 const RESPONSE=preload("res://sail_response.gd")
+var cursor:=0
+var timeline:=0.
+var visited:=PackedFloat64Array()
+var claims_ready:=false
+var wind_budget:=-1
+func schedule(dt:float,p:Vector2,clock:float,world,w:float):
+	var size:=ships.size()
+	if size==0:return
+	if visited.size()!=size:
+		visited.resize(size);visited.fill(timeline);cursor=0
+	timeline+=dt
+	var count:=clampi(ceili(size*maxf(dt,1./144.)/.12),1,size)
+	wind_budget=maxi(1,ceili(size*dt/8.))
+	update(dt,p,clock,world,w,cursor,count)
+	wind_budget=-1
+	cursor=(cursor+count)%size
 func reset_views():
+	visited.clear();claims_ready=false
 	for n in visuals.values():n.queue_free()
 	visuals.clear();outside.clear();motion.clear();wind_cache.clear();claims.clear()
 
@@ -168,7 +185,9 @@ func prepare(s:Dictionary,lane:Dictionary):
 	s.side=1;s.offset=0.
 
 func local_wind(i:int,at:Vector2,time:float,nearby:bool)->Vector2:
-	if not wind_cache.has(i) or abs(time-float(wind_cache[i][0]))>(1.1 if nearby else 10.+i%7):
+	if not wind_cache.has(i) or abs(time-float(wind_cache[i][0]))>(1.1 if nearby else 10.+fposmod(float(i)*2.718,7.)):
+		if not nearby and wind_budget==0 and wind_cache.has(i):return wind_cache[i][1]
+		if wind_budget>0 and not nearby:wind_budget-=1
 		wind_cache[i]=[time,weather.conditions(at,time).flow]
 	return wind_cache[i][1]
 
@@ -277,13 +296,17 @@ func retain(i:int,dist:float,dt:float)->bool:
 	elif visuals.has(i):outside[i]=float(outside.get(i,0.))+dt
 	return dist<=SHOW or (visuals.has(i) and float(outside.get(i,0))<GRACE)
 
-func update(dt:float,p:Vector2,clock:float,world,w:float):
-	if claims.is_empty():
+func update(dt:float,p:Vector2,clock:float,world,w:float,first:=0,count:=-1):
+	if not claims_ready or count<0 and claims.is_empty():
+		claims_ready=true
 		for j in ships.size():
 			var previous:Dictionary=ships[j]
 			if previous.get("phase","") in ["berthed","warp_out","turn_out"]:claims[int(previous.a)]=j
 			elif previous.get("phase","") in ["turn_in","warp_in"]:claims[int(previous.b)]=j
-	for i in ships.size():
+	for j in (ships.size() if count<0 else count):
+		var i:int=(first+j)%ships.size()
+		if count>=0:
+			dt=timeline-visited[i];visited[i]=timeline
 		var s:Dictionary=ships[i]
 		var lane:=track(s)
 		if not lane.has("ends"):continue
@@ -298,7 +321,7 @@ func update(dt:float,p:Vector2,clock:float,world,w:float):
 		var nearby:bool=a.world.near_to(s.at,p).distance_to(p)<SHOW
 		var air:=local_wind(i,a.world.wrap(s.at),clock,nearby)
 		s.pending=float(s.get("pending",0.))+dt
-		if nearby or float(s.pending)>.8+.05*(i%7):
+		if nearby or float(s.pending)>.8+fposmod(float(i)*.1618,.35):
 			var left:float=s.pending
 			while left>.000001:
 				var sub:=minf(left,1.5)
@@ -366,6 +389,7 @@ func update(dt:float,p:Vector2,clock:float,world,w:float):
 			light.visible=sun_height<.06
 			light.set_instance_shader_parameter("brightness",1.-smoothstep(-.018,.06,sun_height))
 		var incoming:Vector2=-air+forward*float(s.speed)
+		preload("res://world/yards.gd").fly(boat,forward.angle_to(incoming),incoming.length(),dt)
 		boat.animate(dt,s.trim,forward.angle_to(incoming),s.canvas,clock)
 		for span in 2:
 			var rope=boat.get_node("Moor%d"%span)

@@ -112,9 +112,10 @@ func reset_presentation():
 	atmosphere.grid_clock=-100000.
 	atmosphere.lightning.bolt.hide()
 
-func observe(eye:Vector3,live:bool,sheltered:bool,muted:bool,dt:float):
+func observe(eye:Vector3,live:bool,sheltered:bool,muted:bool,dt:float,platform:=Vector2.INF):
 	var chart_eye:=Vector2(eye.x,eye.z)
 	var physical:Vector2=surface_weather.chart.chart_metres(chart_eye)
+	if platform.is_finite():physical=ForgeVoyageMap.travel(surface_weather.chart.chart_metres(platform),chart_eye-platform)
 	atmosphere.set_observer(physical,eye+global_position)
 	surface_weather.update_ground(chart_eye)
 	var local:Dictionary=surface_weather.sampled(chart_eye)

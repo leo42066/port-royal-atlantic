@@ -62,7 +62,7 @@ func conditions(point:Vector2,t:float)->Dictionary:
 	return {"bearing":deg_to_rad(air.wind_from_deg),"speed_mps":wind.length(),"flow":Vector2(wind.x,wind.z)}
 
 func sampled(point:Vector2)->Dictionary:
-	if absf(world.seconds-observation_time)>.4 or point.distance_squared_to(observation_point)>16.:
+	if absf(world.seconds-observation_time)>.4 or point.distance_squared_to(observation_point)>400.:
 		observation=world.sample(chart.chart_metres(point),world.seconds,2.)
 		observation_point=point
 		observation_time=world.seconds
@@ -81,20 +81,28 @@ func cloud_cover()->float:
 func rain_label(point:Vector2)->String:
 	return str(sampled(point).precipitation_type).to_upper()
 
+var pending_image:Image
+var pending_base:=Vector2.INF
+var pixel:=0
 func update_ground(point:Vector2):
 	var base := (point/GRID_STEP).floor()*GRID_STEP - Vector2.ONE*2.*GRID_STEP
-	if base!=grid_base or absf(world.seconds-grid_time)>=5.:
-		grid_base=base
-		grid_time=world.seconds
-		var img:=Image.create_empty(GRID_SIDE,GRID_SIDE,false,Image.FORMAT_RGF)
-		for y in GRID_SIDE:
-			for x in GRID_SIDE:
-				var s:=world.sample(chart.chart_metres(base+Vector2(x,y)*GRID_STEP),world.seconds,2.)
-				img.set_pixel(x,y,Color(liquid(s),s.wetness,0.,1.))
-		if grid_texture:grid_texture.update(img)
-		else:grid_texture=ImageTexture.create_from_image(img)
-		RenderingServer.global_shader_parameter_set("voyage_rain_grid",grid_texture)
-	RenderingServer.global_shader_parameter_set("voyage_surface_time",Vector4(base.x,base.y,fposmod(world.seconds,1024.),GRID_STEP))
+	var instant:=not grid_texture or not is_finite(grid_time) or base.distance_to(grid_base)>GRID_STEP*2.
+	if instant or (not pending_image and (base!=grid_base or absf(world.seconds-grid_time)>=5.)):
+		pending_base=base;grid_time=world.seconds;pixel=0
+		pending_image=Image.create_empty(GRID_SIDE,GRID_SIDE,false,Image.FORMAT_RGF)
+	if pending_image:
+		for j in (GRID_SIDE*GRID_SIDE if instant else 1):
+			var x:=pixel%GRID_SIDE;var y:=pixel/GRID_SIDE
+			var s:=world.sample(chart.chart_metres(pending_base+Vector2(x,y)*GRID_STEP),grid_time,2.)
+			pending_image.set_pixel(x,y,Color(liquid(s),s.wetness,0.,1.))
+			pixel+=1
+			if pixel>=GRID_SIDE*GRID_SIDE:
+				if grid_texture:grid_texture.update(pending_image)
+				else:grid_texture=ImageTexture.create_from_image(pending_image)
+				grid_base=pending_base;pending_image=null
+				RenderingServer.global_shader_parameter_set("voyage_rain_grid",grid_texture)
+				break
+	RenderingServer.global_shader_parameter_set("voyage_surface_time",Vector4(grid_base.x,grid_base.y,fposmod(world.seconds,1024.),GRID_STEP))
 
 func sky(point:Vector2,t:float)->Dictionary:
 	return world.sky_at(chart.chart_metres(point),t)

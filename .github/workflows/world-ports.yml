@@ -70,9 +70,9 @@ jobs:
         run: |
           $ErrorActionPreference='Stop'
           $PSNativeCommandUseErrorActionPreference=$true
-          $tag='v0.6.3'
-          $name='Port-Royal-Atlantic-0.6.3-Full-Windows-x64.zip'
-          $build='Port-Royal-Atlantic-0.6.3'
+          $tag='v0.6.4'
+          $name='Port-Royal-Atlantic-0.6.4-Full-Windows-x64.zip'
+          $build='Port-Royal-Atlantic-0.6.4'
           gh release download $tag -p SHA256SUMS.txt -p $name
           $expected=(Get-Content SHA256SUMS.txt).Split(' ')[0]
           if((Get-FileHash $name).Hash -ne $expected){throw 'Build checksum mismatch'}

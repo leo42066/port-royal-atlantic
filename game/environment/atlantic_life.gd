@@ -43,7 +43,13 @@ var last_step:=Vector3.INF
 var step_distance:=0.
 var audible_events:=0
 
+var resident:Node3D
 func setup(atlas,weather_bus:StringName):
+	resident=WHALE.instantiate()
+	add_child(resident)
+	whale_motion.bind(resident,false)
+	resident.hide()
+	resident.process_mode=PROCESS_MODE_DISABLED
 	rng.seed=16911716;bus=weather_bus
 	var quad:=QuadMesh.new();quad.size=Vector2.ONE
 	vapor.shader=preload("res://environment/breath.gdshader");spout.mesh=quad;spout.material_override=vapor;spout.extra_cull_margin=3.
@@ -232,7 +238,12 @@ func animate_birds(h,t:float,day:float,wet:float,observer:=Vector3.INF):
 		b.feet.rotation.x=-1.26*smoothstep(.02,.10,k)*(1.-smoothstep(.91,.977,k))
 
 func clear_marine():
-	for n in marine:n.queue_free()
+	for n in marine:
+		if n==resident:
+			whale_motion.ring.hide();whale_motion.mist.hide()
+			whale_motion.spray.emitting=false
+			n.hide();n.process_mode=PROCESS_MODE_DISABLED
+		else:n.queue_free()
 	marine.clear();spout.hide();sea_kind="";encounter_age=0.
 
 func begin_encounter(atlas,where:Vector2,forward:Vector2,whale:bool)->bool:
@@ -245,9 +256,14 @@ func begin_encounter(atlas,where:Vector2,forward:Vector2,whale:bool)->bool:
 	clear_marine();sea_kind="whale" if whale else "dolphin";origin=anchor;course=direction
 	var count:=1 if whale else rng.randi_range(2,4)
 	for i in count:
-		var animal:Node3D=(WHALE if whale else DOLPHIN).instantiate();add_child(animal)
+		var animal:Node3D=resident if whale else DOLPHIN.instantiate()
+		if whale:
+			animal.process_mode=PROCESS_MODE_INHERIT;animal.show()
+		else:add_child(animal)
 		animal.position=Vector3(anchor.x,-6.,anchor.y);marine.append(animal)
-		if whale:whale_motion.bind(animal,rng.randf()<.10)
+		if whale:
+			whale_motion.breach=rng.randf()<.10
+			whale_motion.elapsed=0.;whale_motion.hit=-20.;whale_motion.prev_tip=-10.;whale_motion.prev_back=0.;whale_motion.magnitude=0.
 	return true
 
 func animate_sea(atlas,dt:float,where:Vector2,heading:float,sailing:bool,harbor_dist:float,weather:float,t:float,world):

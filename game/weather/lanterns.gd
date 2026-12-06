@@ -105,17 +105,24 @@ func deck_fixture(center:Vector3):
 func candle_fixture(center:Vector3):
 	deck_fixture(center)
 	for burner:MeshInstance3D in find_children("burner","MeshInstance3D",true,false):burner.hide()
-	wax_at(center)
+	var pan:=MeshInstance3D.new()
+	var brass:=StandardMaterial3D.new()
+	brass.albedo_color=Color("#564330");brass.metallic=.58;brass.roughness=.58
+	var base:=CylinderMesh.new()
+	base.top_radius=.108;base.bottom_radius=.093;base.height=.030;base.radial_segments=16;base.rings=1
+	pan.mesh=base;pan.material_override=brass;pan.name="CandlePan";pan.position=center+Vector3.DOWN*.11
+	add_child(pan)
+	wax_at(center,.078)
 
-func wax_at(center:Vector3):
+func wax_at(center:Vector3,height:=.163):
 	var candle:=MeshInstance3D.new()
 	var wax:=CylinderMesh.new()
-	wax.top_radius=.024;wax.bottom_radius=.025;wax.height=.163
+	wax.top_radius=.024;wax.bottom_radius=.025;wax.height=height
 	wax.radial_segments=14;wax.rings=0
 	var beeswax:=StandardMaterial3D.new()
 	beeswax.albedo_color=Color("#d8ba80");beeswax.roughness=.84
 	candle.mesh=wax;candle.material_override=beeswax
-	candle.position=center+Vector3.DOWN*.099
+	candle.position=center+Vector3.DOWN*(height*.5+.0175)
 	add_child(candle)
 
 func illumination(solar:float,t:float):
