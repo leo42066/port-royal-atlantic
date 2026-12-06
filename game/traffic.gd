@@ -339,7 +339,7 @@ func update(dt:float,p:Vector2,clock:float,world,w:float,first:=0,count:=-1):
 			var model=preload("res://fleet.gd").new()
 			model.build(s.type,false);add_child(model);visuals[i]=model
 			var yards=preload("res://world/yards.gd")
-			yards.stamp(model,s.get("builder",yards.CLASSIC[s.type]))
+			yards.fit_ensign(model,s.get("builder",yards.CLASSIC[s.type]))
 			var lamp:=Lanterns.new()
 			lamp.name="SternLight";lamp.use_working_light()
 			model.add_child(lamp)

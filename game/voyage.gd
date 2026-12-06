@@ -177,7 +177,7 @@ func build_ship():
 	history_valid=false
 	vessel=Fleet.new();add_child(vessel);vessel.top_level=true;vessel.build(econ.hull)
 	var yards=preload("res://world/yards.gd")
-	yards.stamp(vessel,yards.CLASSIC[econ.hull] if econ.builder=="" or econ.hull==6 else econ.builder)
+	yards.fit_ensign(vessel,yards.CLASSIC[econ.hull] if econ.builder=="" or econ.hull==6 else econ.builder)
 	ship_lamps=preload("res://weather/ship_finish.gd").rig(vessel)
 	if vessel.ocean_rig:
 		interior=preload("res://art/atlantic_fleet/ocean_hold.gd").new()

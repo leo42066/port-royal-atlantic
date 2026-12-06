@@ -11,7 +11,7 @@ static func stock(town:String)->Array:
 static func made(town:String,hull:int)->String:
 	if HOME.has(town) and hull in stock(town):return town
 	return CLASSIC[hull]
-static func stamp(model,home:String):
+static func fit_ensign(model,home:String):
 	if not HOME.has(home):return
 	var code:String=HOME[home][0]
 	if not textures.has(code):
@@ -26,6 +26,7 @@ static func stamp(model,home:String):
 	var height:float=float(model.deck_height())+float([.63,.62,1.36,4.32,4.54,5.89,4.61][hull])
 	var mount=Vector3(.20*float(model.BEAM[hull]),height,float(model.LENGTH[hull])*.405)
 	var staff=MeshInstance3D.new()
+	staff.name="EnsignStaff"
 	var rod=CylinderMesh.new();rod.top_radius=.021;rod.bottom_radius=.034;rod.height=1.74*size+1.3;rod.radial_segments=8
 	staff.mesh=rod;model.add_child(staff);staff.position=mount+Vector3.UP*(.87*size-.58)
 	var wood=StandardMaterial3D.new();wood.albedo_color=Color("#4b3021");staff.material_override=wood
@@ -43,7 +44,6 @@ static func stamp(model,home:String):
 				# colors and response, including falling slack in a calm.
 				m.mesh=mesh;m.material_override=cloth
 				m.set_meta("flag_ref",weakref(flag))
-	paint(model,home)
 static func american()->String:
 	var svg='<svg xmlns="http://www.w3.org/2000/svg" width="570" height="300" viewBox="0 0 741 390">'
 	for k in 13:svg+='<rect x="0" y="%d" width="741" height="30" fill="%s"/>'%[k*30,"#b22234" if k%2==0 else "#ffffff"]
@@ -70,36 +70,3 @@ static func fly(model,angle:float,ms:float,dt:float):
 	flag.set_meta("phase",phase)
 	flag.material_override.set_shader_parameter("phase",phase)
 	flag.material_override.set_shader_parameter("lift",1.-exp(-force*.49))
-
-static var lettering={}
-static var masks={}
-static func paint(model,home:String):
-	if masks.is_empty():masks=JSON.parse_string(FileAccess.get_file_as_string("res://world/letters.json"))
-	if not lettering.has(home):
-		var im:=Image.new()
-		im.load_png_from_buffer(Marshalls.base64_to_raw(masks[home]));im.generate_mipmaps()
-		lettering[home]=ImageTexture.create_from_image(im)
-	var i:int=model.kind
-	var height:float=[1.39,.90,2.07,2.66,3.74,4.83,3.16][i]
-	var width:float=[.98,.62,.86,1.95,2.15,2.40,2.10][i]
-	for m in model.find_children("*","MeshInstance3D",true,false):
-		var id:=str(m.name)
-		if id not in ["Stem keel and counter","Carvel shell and garboards","ClinkerShell","RabbetedStemsAndKeel","CarvelHull","Stern_lights_and_carving","Keel_stem_and_counter","Spanish_stern_gallery","Mesh","Sailing_hull"]:continue
-		var tr:Transform3D=model.global_transform.affine_inverse()*m.global_transform
-		if (tr*m.get_aabb()).end.z<float(model.LENGTH[i])*.43:continue
-		var ink:=ShaderMaterial.new()
-		ink.shader=preload("res://world/stern_paint.gdshader")
-		ink.set_shader_parameter("letters",lettering[home])
-		ink.set_shader_parameter("frame",tr)
-		var offset:=0.
-		var breadth:=width
-		if id!="Mesh":
-			if i==0:offset=.53;breadth=.68
-			if i==1:offset=.26;breadth=.31
-			if i==2:offset=.67
-		ink.set_shader_parameter("side",offset)
-		var h:float=1.23 if i==2 and id=="Mesh" else height
-		if i==3:h=2.26
-		if i==5:h=4.07
-		ink.set_shader_parameter("panel",Vector4(breadth,minf(breadth*.23,breadth/lettering[home].get_width()*lettering[home].get_height()),h,model.LENGTH[i]*.39))
-		m.material_overlay=ink

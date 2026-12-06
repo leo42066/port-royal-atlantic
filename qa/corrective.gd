@@ -18,11 +18,7 @@ func run():
 	print("CHART ",yards," purchasing yards / ",g.atlas.ports.size())
 	for i in 14:
 		var v=preload("res://fleet.gd").new();root.add_child(v);v.build(i%7,i<7)
-		Yard.stamp(v,Yard.CLASSIC[i%7])
-		var marked:=false
-		for m in v.find_children("*","MeshInstance3D",true,false):
-			if m.material_overlay is ShaderMaterial and m.material_overlay.shader==preload("res://world/stern_paint.gdshader"):marked=true
-		check(marked,"paint missing hull %d"%i)
+		Yard.fit_ensign(v,Yard.CLASSIC[i%7])
 		var flag=v.get_node("YardEnsign")
 		for j in 12:
 			var a:=TAU*j/12.
