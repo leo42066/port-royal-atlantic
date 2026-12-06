@@ -9,7 +9,7 @@ func run():
 	g.set_process(false);g.set_physics_process(false);g.inspecting=true
 	root.size=Vector2i(768,432)
 	g.new_game(0,0,0);g.tied=false;g.ui.notice_time=0.;g.weather.configure(1691)
-	g.traffic.reset_views();g.traffic.ships=[]
+	g.traffic.reset_views();g.traffic.ships=[];g.traffic.initial=false;g.traffic.delay=1e7
 	var t=g.traffic
 	var wet=label in ["dive","breach","cask","flame"]
 	g.p=t.station({"a":0,"b":15},t.track({"a":0,"b":15,"type":3}),.36) if wet else Vector2(-11.,-45.)
@@ -36,7 +36,7 @@ func run():
 		s={"a":0,"b":15,"type":3,"s":g.atlas.length_between(0,15)*.36,"pilot":2,"n":0}
 		t.prepare(s,t.track(s));anchor=s.at
 		axis=-Vector2.from_angle(s.bow);s.speed=2.1
-		g.p=anchor+axis*70.;t.ships=[s];span=6.
+		g.p=anchor+axis*70.;s.uid=0;s.away=0.;t.ships=[s];t.restore_local(t.snapshot(),g.p);span=6.
 		if label=="evening":
 			for now in range(0,40000,30):
 				offset=now
@@ -49,7 +49,7 @@ func run():
 		axis=(t.position_on(s,lane,lane.length-4.)-anchor).normalized()
 		s.distance=lane.length-(14. if label=="dock" else .01)
 		s.at=t.position_on(s,lane,s.distance);s.bow=(-axis).angle()
-		s.phase="warp_in";s.canvas=0.;s.speed=.8;t.ships=[s]
+		s.phase="warp_in";s.canvas=0.;s.speed=.8;s.uid=0;s.away=0.;t.ships=[s];t.restore_local(t.snapshot(),g.p)
 		span=21. if label=="dock" else 4.
 		if label=="dock":time_scale=3.
 		if label=="dusk":

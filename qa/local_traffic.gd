@@ -12,6 +12,7 @@ func run():
 	root.add_child(g);g.new_game(0);g.set_process(false);g.set_physics_process(false)
 	var t=g.traffic
 	t.dice.seed=57841
+	g.seed_weather=5722793;g.weather.reset(g.seed_weather)
 	var absent:=[]
 	var approaches:=[]
 	var cap:=0

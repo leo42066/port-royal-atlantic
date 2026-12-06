@@ -15,6 +15,7 @@ func run():
 	g.new_game(0,0,2)
 	var traffic=g.traffic
 	traffic.dice.seed=57841
+	g.seed_weather=5722793;g.weather.reset(g.seed_weather)
 	var path:=Curve2D.new()
 	for leg in [[0,2],[2,5],[5,12]]:
 		for point in g.atlas.route(leg[0],leg[1]):
@@ -24,10 +25,17 @@ func run():
 	var ships_in_range:={}
 	var dark:=false
 	var daylight:=false
+	var eye:Camera3D=g.eye if OS.get_environment("USE_LOOKOUT")=="1" else null
+	var peak:=0
 	for secs in range(0,duration+1,30):
 		var at:=path.sample_baked(path.get_baked_length()*float(secs)/duration)
 		g.weather.advance(30.,secs)
-		traffic.schedule(30.,at,secs,g.ocean,0.)
+		if eye:
+			var front:=path.sample_baked(path.get_baked_length()*float(secs)/duration+10.)-at
+			eye.global_position=traffic.to_global(Vector3(at.x,3.,at.y))
+			if front.length()>.01:eye.look_at(eye.global_position+Vector3(front.x,0,front.y))
+		traffic.schedule(30.,at,secs,g.ocean,0.,eye)
+		peak=maxi(peak,traffic.ships.size())
 		for i in traffic.visuals:
 			var ship=traffic.visuals[i]
 			var point:=Vector2(ship.position.x,ship.position.z)
@@ -45,6 +53,7 @@ func run():
 				ships_in_range[i]=true
 				if at.distance_to(point)<350.:close_ships[i]=true
 		if secs%300==0:await process_frame
+	check(peak<=4,"peak active %d, lookout %s"%[peak,eye!=null])
 	check(close_ships.size()>1,"%d distinct ships within 350 m offshore; %d within 1,050 m along Port Royal–Port Morant–Petit-Goave–Jamestown"%[close_ships.size(),ships_in_range.size()])
 	check(dark and daylight,"AI ship stern candles and distant glow respond to local night and daylight")
 	g.queue_free();await process_frame;quit(1 if failed else 0)

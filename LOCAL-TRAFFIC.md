@@ -31,3 +31,25 @@ The old controller already limited rendered ships. It continued simulating dista
 - A Playtest 3 save containing 295 merchants and 16 player packages loaded with the nearby merchant preserved. Player cargo, board, money, hull, location and clock matched. All port stocks plus goods in transit and inbound reservations balanced. A native local save retained the grace timer, IDs, berth claims and spawn clock.
 
 Run qa/traffic_cost.gd against each pack for timing, qa/local_traffic.gd for residency, qa/merchant_queue.gd for the dock queue, qa/pilot_traffic.gd for heading and wind, qa/shipping_traffic.gd for the sampled route, and qa/world_traffic.gd for lane clearance. Use Godot with --headless --fixed-fps 60 --main-pack and an absolute --script path. Use a disposable user profile for all save tests. For qa/traffic_import.gd set STAGE=old with the previous pack, then unset STAGE and run with the current pack in the same disposable profile. Automated checks advance the simulation directly. Normal play uses the established clock.
+
+## Follow-up checks with a lookout
+
+On the same Playtest 4 game pack, qa/shipping_traffic.gd also supports USE_LOOKOUT=1. The observer points the real camera along the route so the controller excludes the forward view at each spawn opportunity. With the weather seed fixed at 5722793 and traffic seed at 57841, the 8½-hour sampled route put seven distinct merchants within 350 m and 36 within 1,050 m, with a peak of four active. The earlier run above had no camera restriction and its weather was randomized. Both runs used the sightline sampling described above. Repeat counts depend on both weather and the observer. With both seeds fixed, the stationary Port Royal run saw three arrivals and the followed ship docked at Passage Fort after 1,652 seconds.
+
+| Ten-minute replay | Playtest 3 | Playtest 4 |
+| --- | --- | --- |
+| Presentation script median | 1.032 ms | 0.618 ms |
+| Presentation script 99th percentile | 2.596 ms | 1.553 ms |
+| Presentation script maximum | 79.185 ms | 29.144 ms |
+| Physics script 99th percentile | 1.133 ms | 0.861 ms |
+| Physics script maximum | 14.315 ms | 25.379 ms |
+
+FRAMES=36000 in qa/offshore_pacing.gd covers the reported offshore position with helm movement, camera rotation, walking and ten whale encounter requests. These single headless runs time the two game script calls. Position and speed matched at every minute checkpoint. The maximum physics sample increased in this pair, and both versions had occasional outliers. Hardware, rendering and frame synchronization need their own measurements. The diagnostic launcher is included for that purpose.
+
+## The same captain leaving Port Royal
+
+| At the merchant berth | Under sail |
+| --- | --- |
+| ![Merchant berthed at Port Royal](qa/review/traffic/berthed.jpg) | ![The same merchant underway with its sails set](qa/review/traffic/underway.jpg) |
+
+These controlled camera views were rendered in Godot Forward+ at 960 × 540 using a software Vulkan device. The same model instance was present in both frames, 460 simulated seconds apart. Set CAPTURE to an existing directory and run qa/merchant_views.gd with a graphical display to reproduce them. The pictures show the ship and harbor. The software device cannot establish RX 580 performance.
