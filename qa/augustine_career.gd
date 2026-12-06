@@ -60,6 +60,12 @@ func run():
 		g.preferences.put("Clock format","12-hour")
 		check(g.clock_text(0,5)=="12:05 AM" and g.clock_text(12,0)=="12:00 PM" and g.clock_text(23,59)=="11:59 PM","12h")
 		g.preferences.put("Clock format","24-hour");check(g.clock_text(0,5)=="00:05","24h")
+		var stale={"service":false,"origin":10,"dest":0,"good":"missing-stock-fixture","qty":2}
+		var live={"service":true}
+		var signed=g.econ.lots.duplicate(true)
+		g.econ.offers_by_port[10]={"rows":[stale,live],"expires":g.econ.now+500}
+		g.econ.make_board(10)
+		check(g.econ.board==[live] and g.econ.lots==signed,"stale unsigned offer pruned, active contracts kept")
 		var pref=g.preferences
 		pref.show_section("Controls");pref.reset_keyboard()
 		var ev:=InputEventKey.new();ev.pressed=true

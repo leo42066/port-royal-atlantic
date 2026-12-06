@@ -86,11 +86,18 @@ func candidates(id: int) -> Array:
 		for j in weight:all_ports.append(n)
 	return all_ports
 
+func offer_available(row:Dictionary)->bool:
+	return row.service or (int(stocks[row.origin].get(row.good,0))>=int(row.qty) and need(row.dest,row.good)>=int(row.qty))
+
 func make_board(id: int):
 	var cache: Dictionary = offers_by_port.get(id,{})
 	if not cache.is_empty() and now < cache.expires:
 		board_port = id
 		board = cache.rows
+		# A merchant can reserve the stock or fill the demand after the board was posted.
+		# Remove stale unsigned offers in place and keep the same refresh deadline.
+		for index in range(board.size()-1,-1,-1):
+			if not offer_available(board[index]):board.remove_at(index)
 		return
 	var rows := []
 	var destinations := candidates(id)
@@ -132,7 +139,7 @@ func create_piece(lot: Dictionary, i: int, location: String) -> Dictionary:
 func accept(index: int) -> String:
 	if index<0 or index>=board.size(): return "Choose a posted shipment."
 	var lot: Dictionary = board[index].duplicate(true)
-	if not lot.service and (stocks[lot.origin].get(lot.good,0)<lot.qty or need(lot.dest,lot.good)<lot.qty):
+	if not offer_available(lot):
 		return "Another merchant filled this order."
 	if not lot.service: stocks[lot.origin][lot.good] -= lot.qty
 	lot.merge({"staged":lot.qty,"aboard":0,"hand":0,"done":0,"private":false,"paid":0,"lost":0,"deadline":now+lot.window if lot.bonus>0 else -1.0})

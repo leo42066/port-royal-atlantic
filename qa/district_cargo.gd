@@ -31,7 +31,8 @@ func exercise(g,id):
 	if not walk(g,office):return "office approach"
 	g.interact()
 	if g.page!="desk" or g.journal_page!="clerk":return "clerk"
-	g.econ.accept(0)
+	g.desk_cmd("sign",0)
+	if g.econ.lots.is_empty() or g.econ.packages.is_empty():return "contract signing"
 	g.resume();g.dirty_loads=true
 	office.reverse()
 	if not walk(g,office):return "office return"

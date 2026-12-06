@@ -25,7 +25,8 @@ func start():
 		g.foot=g.atlas.service_at(id,"office")
 		g.interact()
 		if g.page!="desk" or g.journal_page!="clerk":quit(2);return
-		g.econ.accept(0)
+		g.desk_cmd("sign",0)
+		if g.econ.lots.is_empty() or g.econ.packages.is_empty():print("CAREER could not sign ",name_text," ",g.desk.caption.text);quit(2);return
 		g.resume()
 		g.dirty_loads=true
 		var h=g.ocean.harbors[id]
