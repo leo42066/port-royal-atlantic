@@ -1,0 +1,15 @@
+FAIL All destinations from underway · paths 144 / dry legs 1366
+PASS 100 m traveled on first leg equals 0.054 nm off remaining route
+PASS Underway resume preserves vessel, destination and plotted distance
+PASS All board fields unchanged after ten reloads
+PASS Board renews after economic expiry
+PASS Single grate · 11 fish · 37 minutes left after collecting first eight
+PASS 11 medium fish across four grates use three minutes
+PASS Burning with empty input · exact countdown after resume
+PASS Extinguishes at zero
+PASS Rope hook purchased once
+PASS Equip on foot aboard
+PASS Cancel during throw
+PASS Hook catches a cask 14 m abeam under way and hauls it into hands at 2 m/s
+PASS Recovered cargo yields saved reward after reload
+PASS Extended route replay

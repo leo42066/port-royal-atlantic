@@ -1,0 +1,8 @@
+PROBE 0 (-4213.013, -31040.0) 0.82645892218227 3.59655278003465 83384.0166666667
+physics n=299 median=0.961 p95=1.410 p99=3.795 max=5.620 ms
+presentation n=299 median=1.627 p95=2.575 p99=4.150 max=9.361 ms
+spawn n=1 median=0.444 p95=0.444 p99=0.444 max=0.444 ms
+render GPU n=299 median=196.083 p95=229.936 p99=277.736 max=729.494 ms
+render CPU n=299 median=0.954 p95=1.456 p99=3.159 max=4.254 ms
+wall n=299 median=204.345 p95=247.504 p99=289.683 max=738.749 ms
+stationary local camera delta 0.0000116117435

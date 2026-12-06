@@ -1,0 +1,17 @@
+PASS Ketch supplied with a single removable stern lantern
+PASS Legacy ketch save preserves the lit partial candle on its new bracket
+PASS Provisions sells one filled lantern for 6 silver
+PASS Insufficient funds leave inventory and money intact
+PASS Fish stack by species with cooked fish in its own row
+PASS Stowing a fish transfers one individual from the stack
+PASS Inventory opens shipboard placement
+PASS Occupied aft bracket cannot receive a second lamp
+PASS Live preview reaches opposite rail on real ketch geometry
+PASS Click hangs second lantern on the chosen rail
+PASS Both lit candles burn independently
+PASS Reload preserves both placements, candle levels and flames
+PASS Take down returns same partially used lantern to inventory
+PASS Cancelled placement leaves lantern in bag
+PASS At least one actual timber accepts a fitting on 7/7 hulls
+PASS Lantern can be hung below deck
+PASS Hold fitting follows the interior visibility and transform
