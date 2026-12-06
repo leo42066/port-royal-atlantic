@@ -11,7 +11,7 @@ static func stock(town:String)->Array:
 static func made(town:String,hull:int)->String:
 	if HOME.has(town) and hull in stock(town):return town
 	return CLASSIC[hull]
-static func fit_ensign(model,home:String):
+static func prepare_texture(home:String):
 	if not HOME.has(home):return
 	var code:String=HOME[home][0]
 	if not textures.has(code):
@@ -21,6 +21,19 @@ static func fit_ensign(model,home:String):
 		if image.load_svg_from_string(svg,1. if code=="us" else .26)==OK:
 			image.generate_mipmaps()
 			textures[code]=ImageTexture.create_from_image(image)
+static func reflag(model,home:String):
+	var flag=model.get_node_or_null("YardEnsign")
+	if not flag or not HOME.has(home):return
+	var code:String=HOME[home][0]
+	if textures.has(code):
+		flag.material_override.set_shader_parameter("flag",textures[code])
+		var w:float=flag.mesh.size.x
+		flag.mesh.size=Vector2(w,w/(1.9 if code=="us" else 1.5))
+		if flag.has_meta("wind"):flag.remove_meta("wind")
+static func fit_ensign(model,home:String):
+	if not HOME.has(home):return
+	prepare_texture(home)
+	var code:String=HOME[home][0]
 	var hull:int=model.kind
 	var size:float=clampf(float(model.BEAM[hull])*.17,.52,1.3)
 	var height:float=float(model.deck_height())+float([.63,.62,1.36,4.32,4.54,5.89,4.61][hull])

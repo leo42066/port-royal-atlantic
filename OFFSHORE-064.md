@@ -1,5 +1,7 @@
 # 0.6.4 playtest 3
 
+These measurements describe the earlier offshore corrections. See [Playtest 4](LOCAL-TRAFFIC.md) for the current traffic controller and its measurements.
+
 This revision removes city lettering from all player and traffic hulls. The underlying meshes, wood, carvings, vessel names and wind-responsive ensigns are retained. The timing comparisons below are from the earlier 0.6.4 offshore candidate.
 
 The RX 580 acceptance test remains open. Extract the full ZIP into a fresh folder. Launch PortRoyalAtlantic.exe normally, or use Log-Voyage.cmd in a writable folder to record frame times during ordinary play. Both use your normal career. Back up your save before a long test. The diagnostic writes a local CSV beside the executable in 600-frame windows and excludes unfocused windows, menus and two seconds after F12. No data is uploaded.

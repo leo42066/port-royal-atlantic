@@ -1,4 +1,4 @@
-# Port Royal Atlantic 0.6.3 waterfront districts
+# Port Royal Atlantic 0.6.4 Playtest 4
 
 Choose a starting port from the first voyage menu, or continue your existing career. Open the chart with M and choose Full chart. Zoom toward a coast to see smaller ports. Click a port or use the destination list. The pilot plots a course from your current ship and the displayed distance is in playable nautical miles. Freight offices can send you anywhere. Regional work is weighted more heavily, and individual boards remain random.
 
@@ -8,7 +8,7 @@ The original 49 call IDs stay in place. A further 136 ports extend the trading w
 
 The new waterfront uses 48 service buildings from 12 sets. Look for the warehouse, shipping office, provisions and shipyard. Their authored entrances and desks are connected to trading and freight. The Singapore office and the Guangzhou office may share a building. The study layouts now guide streets, service entrances, landmarks, houses, trees and hillside grades at Boston, Port Royal, Salvador, London, Cádiz, Elmina, Zanzibar, Muscat, Kochi, Guangzhou, Nagasaki and Honolulu. Each street network joins the existing pier. We adjusted building elevations and omitted some edge lots to preserve berths and walking space. The other 173 ports retain their prior street plans. The four service buildings are functional. Most neighborhood buildings serve as scenery. Coast colors and vegetation density vary with land cover and use the existing Arbor plant library. The old detailed survey and the authored Jamaica channel remain. Away from the original survey, open coast relief is sampled every 96 game meters and harbor approaches every 12 meters. Sea ice hazards are sparse fixed icebergs in a western North Atlantic belt.
 
-The merchant fleet serves 207 additional trade lanes. A merchant near the player uses the same wind field and sail response, with the existing berth and visibility rules. Ships fly regional ensigns. Their sterns retain their original timber, carvings and vessel names. Thirteen named yards have regional selections from the seven existing hull patterns. Refits remain available at ordinary ports. Inspect stock at the yard. There are no new modern hulls or multiplayer systems in this release.
+The route map includes 207 additional trade lanes. Up to four merchant voyages run locally. See [nearby merchant traffic](LOCAL-TRAFFIC.md) for details. A merchant near the player uses the same wind field and sail response, with the existing berth and visibility rules. Ships fly regional ensigns. Their sterns retain their original timber, carvings and vessel names. Thirteen named yards have regional selections from the seven existing hull patterns. Refits remain available at ordinary ports. Inspect stock at the yard. There are no new modern hulls or multiplayer systems in this release.
 
 ## Saves and installation
 

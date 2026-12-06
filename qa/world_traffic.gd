@@ -6,7 +6,7 @@ func test():
 	var fleet=load("res://traffic.gd").new();root.add_child(fleet);fleet.setup(a,book)
 	var bad=0
 	var calls=0
-	for ship in fleet.ships:
+	for ship in fleet.catalog:
 		if maxi(ship.a,ship.b)<49:continue
 		var lane=fleet.track(ship)
 		for reverse in range(2):
@@ -21,7 +21,8 @@ func test():
 			calls+=1
 		for j in range(1,lane.points.size()):
 			if not a.world.small_clear(lane.points[j-1],lane.points[j],a):print("TRAFFIC shoal ",ship.a," ",ship.b," segment ",j);bad+=1;break
-	print("TRAFFIC ",fleet.ships.size()," ships, ",calls," arrivals, ",bad," failures")
+	print("TRAFFIC ",fleet.catalog.size(), " lane templates, ",calls," arrivals, ",bad," failures")
+	if calls!=414:bad+=1
 	var ice=load("res://world/ice.gd").new();root.add_child(ice)
 	var n=0
 	for z in range(-96,-73,4):

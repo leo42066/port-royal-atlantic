@@ -3,8 +3,9 @@ func _initialize():call_deferred("test")
 func test():
 	var g=load("res://voyage.tscn").instantiate();root.add_child(g);g.new_game(11,0,0);g.set_process(false);g.set_physics_process(false)
 	var t=g.traffic
-	var ship:Dictionary=t.ships[17].duplicate(true);ship.s=.50*g.atlas.length_between(ship.a,ship.b)
-	t.ships=[ship]
+	var ship:Dictionary=t.catalog[17].duplicate(true);ship.s=.50*g.atlas.length_between(ship.a,ship.b)
+	ship.uid=0;ship.away=0.
+	t.ships=[ship];t.restore_local(t.snapshot(),g.p)
 	var lane:Dictionary=t.track(ship)
 	var prior:Vector2=t.station(ship,lane,.5)
 	var dir:Vector2=(t.station(ship,lane,.505)-prior).normalized()

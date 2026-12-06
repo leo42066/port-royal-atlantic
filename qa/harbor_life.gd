@@ -13,7 +13,8 @@ func run():
 	var lane:Dictionary=t.track(s);t.prepare(s,lane)
 	s.distance=0.;s.phase="berthed";s.wait=8.;s.canvas=0.;s.at=t.position_on(s,lane,0.)
 	s.bow=(s.at-t.position_on(s,lane,4.)).angle()
-	t.ships=[s]
+	s.uid=0;s.away=0.
+	t.ships=[s];t.restore_local(t.snapshot(),g.p)
 	var identity:=0;var same:=true;var arrival:=-1;var shallow:=-INF
 	for sec in 12000:
 		var eye:Vector2=s.at-Vector2.from_angle(s.bow)*32.
@@ -33,7 +34,9 @@ func run():
 	check(not t.visuals.has(0),"model released after grace")
 	t.update(35.,s.at+Vector2(4000,0),12239.,g.ocean,0.)
 	t.update(.1,s.at,12240.,g.ocean,0.)
-	check(t.visuals.has(0) and t.visuals[0].get_instance_id()!=identity and s.at.distance_to(prior)>1.,"voyage progresses offscreen and model restored")
+	check(not t.visuals.has(0) and t.ships.is_empty() and s.at==prior,"retired merchant no longer simulated")
+	t.initial=true;t.delay=0.;t.schedule(.1,g.p,12241.,g.ocean,0.)
+	s=t.ships[0]
 	prior=s.at
 	var phase:String=s.phase
 	check(g.write_save() and g.read_save() and prior.distance_to(t.ships[0].at)<.2 and t.ships[0].phase==phase,"voyage position and phase saved and reloaded")

@@ -464,8 +464,7 @@ func new_game(start_port:=0,arrival_climate:=-1,start_hull:=0):
 	sea_work.hook.reset();sea_work.clear_cask()
 	ocean.life.reset_visit()
 	econ=Economy.new();econ.initialize(atlas);econ.hull=start_hull;traffic.econ=econ
-	for n in traffic.visuals.values():n.queue_free()
-	traffic.visuals.clear();traffic.ships.clear();traffic.setup(atlas,econ)
+	traffic.setup(atlas,econ)
 	last_port=start_port;p=atlas.ports[start_port].p;foot=Harbor.PIER;heading=float(atlas.ports[start_port].angle);yaw=-.35;pitch=-.12
 	speed=0.;turn=0.;sail=.48;trim=.42;heel=0.;tied=true;ashore=false;helm=true;anchored=false;station="";storm=.03;clock=0.;save_t=0.;active=true
 	start_weather(arrival_climate)
@@ -502,7 +501,7 @@ func write_save()->bool:
 	c.set_value("world","water_drift",water_drift.snapshot())
 	weather.advance(0.,clock)
 	c.set_value("world","forge_surface",weather.snapshot())
-	c.set_value("world","trade",econ.state());c.set_value("world","traffic",traffic.ships)
+	c.set_value("world","trade",econ.state());c.set_value("world","traffic",traffic.ships);c.set_value("world","traffic_state",traffic.snapshot())
 	var path=ProjectSettings.globalize_path(SAVE)
 	if c.save(path+".tmp")!=OK:return false
 	if FileAccess.file_exists(path):
@@ -525,12 +524,12 @@ func read_save()->bool:
 		saved_song = recording if recording is Dictionary else {}
 		for k in SAVE_FIELDS:set(k,c.get_value("ship",k,get(k)))
 		econ.now=clock
-		econ.restore(c.get_value("world","trade",{}));traffic.ships=c.get_value("world","traffic",traffic.ships)
+		econ.restore(c.get_value("world","trade",{}));traffic.ships=c.get_value("world","traffic",[])
 		panama.restore(c.get_value("world","panama",{}))
 		offshore.restore(c.get_value("world","offshore",{}))
 		var migrated=c.get_value("meta","version",0)==2
 		if migrated:migrate_world()
-		traffic.reset_views();traffic.complete_fleet()
+		traffic.restore_local(c.get_value("world","traffic_state",{}),p)
 		ocean.wind_sea.restore(c.get_value("world","wind_sea",{}))
 		water_drift.restore(c.get_value("world","water_drift",PackedFloat64Array()))
 		var saved_weather:Dictionary=c.get_value("world","forge_surface",{})
@@ -1131,7 +1130,7 @@ func present_frame(dt:float,fraction:float):
 		eye.global_basis=vessel.global_basis*Basis(Vector3.UP,-yaw)*Basis(Vector3.RIGHT,pitch)
 	stow.draw_cargo()
 	if page in ["","grill","chart"] or not active:
-		traffic.schedule(dt if active else 0.,view,t,ocean,storm)
+		traffic.schedule(dt if active else 0.,view,t,ocean,storm,eye)
 		traffic.glide(dt)
 	ocean.surface_weather.select_port(closest)
 	ocean.rain.visible=not (active and (below or in_aft_cabin()))

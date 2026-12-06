@@ -20,7 +20,7 @@ func run():
 			for x in range(-lim,lim+1,3):heights.append(a.height_at(a.at(i,Vector2(x,z))))
 		depths.store_buffer(heights.to_byte_array())
 	var lanes={}
-	for s in g.traffic.ships:
+	for s in g.traffic.catalog:
 		var points=[]
 		var t=g.traffic.track(s)
 		for v in t.points:points.append([v.x,v.y])

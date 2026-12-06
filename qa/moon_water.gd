@@ -17,7 +17,7 @@ func run():
 	var g=load("res://voyage.tscn").instantiate()
 	root.add_child(g);g.new_game(0,0,0)
 	g.set_process(false);g.set_physics_process(false);g.muted=true;g.tied=false;g.helm=true
-	g.p=g.traffic.station(g.traffic.ships[22],g.traffic.track(g.traffic.ships[22]),.48)
+	g.p=g.traffic.station(g.traffic.catalog[22],g.traffic.track(g.traffic.catalog[22]),.48)
 	g.deck=g.helm_position()
 	g.weather.configure(6)
 	var times:={}
