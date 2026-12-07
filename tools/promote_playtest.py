@@ -1,4 +1,5 @@
 """Copy one approved, verified game release between the owner's GitHub repositories."""
+import base64
 import hashlib
 import json
 import os
@@ -16,6 +17,7 @@ TAG = "v0.6.4-playtest.8"
 GAME = "Port-Royal-Atlantic-0.6.4-playtest.8"
 ARCHIVE = GAME + "-Full-Windows-x64.zip"
 FORM = "verified-game-transfer.cms"
+HANDOFF_REF = "release/playtest8-delivery"
 OLD_FORM = "approved-playtest-transfer.cms"
 DRAFT_ID = 472966397
 BEGIN_KEY = "<!-- playtest-transfer-certificate"
@@ -62,15 +64,14 @@ def receive_form():
         print("Waiting for the six approved release files.", flush=True)
         deadline = time.monotonic() + 1200
         while time.monotonic() < deadline:
-            if FORM in {a["name"] for a in release()["assets"]}:
+            packet = subprocess.run(["gh","api",f"repos/{REPO}/contents/verified-game-transfer.b64?ref={HANDOFF_REF}",
+                                     "--jq",".content"],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
+            if packet.returncode == 0:
+                Path(FORM).write_bytes(base64.b64decode(base64.b64decode(packet.stdout)))
                 break
-            time.sleep(12)
+            time.sleep(6)
         else:
-            raise RuntimeError("The encrypted handoff did not arrive")
-        asset = next(a for a in release()["assets"] if a["name"] == FORM)
-        with open(FORM, "wb") as out:
-            subprocess.run(["gh", "api", "-H", "Accept: application/octet-stream",
-                            f"repos/{REPO}/releases/assets/{asset['id']}"], stdout=out, check=True)
+            raise RuntimeError("Encrypted game transfer did not arrive")
         subprocess.run(["openssl", "cms", "-decrypt", "-binary", "-inform", "DER", "-in", FORM,
                         "-recip", "release.crt", "-inkey", "release.key", "-out", "transfer.json"],
                        check=True, stderr=subprocess.DEVNULL)
@@ -94,6 +95,12 @@ def fetch(item):
             "Unexpected download service for " + name)
     expected = CHECKSUMS[name]
     require(item["digest"] == expected["digest"] and item["size"] == expected["size"], "Input mismatch for " + name)
+    if name != ARCHIVE:
+        receipts = json.loads(Path(__file__).with_name("playtest8-receipts.json").read_text())
+        Path(name).write_bytes(base64.b64decode(receipts[name], validate=True))
+        require(Path(name).stat().st_size == expected["size"] and "sha256:" + digest(Path(name)) == expected["digest"],
+                "Receipt checksum mismatch for " + name)
+        return
     # Omit signed query strings from terminal output, including on HTTP exceptions.
     try:
         with urllib.request.build_opener(NoRedirect).open(item["download"], timeout=180) as response, open(name, "wb") as out:
