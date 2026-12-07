@@ -27,6 +27,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   voyage:
+    if: github.repository != 'leo42066/port-royal-atlantic' || github.event_name != 'push' || !contains(github.event.head_commit.message, '[verify public playtest]')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -187,3 +188,35 @@ jobs:
           grep -q 'WATCH.*failures=0' "$dir/receipt/extended-watch.log"
           (cd "$dir/receipt" && zip -q "$dir/RENDERED-WATCH.zip" *)
           gh release upload v0.6.4-playtest.8 "$dir/RENDERED-WATCH.zip" --clobber
+  verify-public-playtest:
+    if: github.repository == 'leo42066/port-royal-atlantic' && github.event_name == 'push' && contains(github.event.head_commit.message, '[verify public playtest]')
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Verify the public Windows download and receipts
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $PSNativeCommandUseErrorActionPreference=$true
+          $tag='v0.6.4-playtest.8'
+          $folder='Port-Royal-Atlantic-0.6.4-playtest.8'
+          $archive="$folder-Full-Windows-x64.zip"
+          gh release download $tag -p SHA256SUMS.txt -p WINDOWS-AUTOSAVE.txt -p RENDERED-WATCH.zip
+          curl.exe --fail --location --retry 4 --retry-all-errors "https://github.com/$env:GH_REPO/releases/download/$tag/$archive" --output $archive
+          $digest=(Get-Content SHA256SUMS.txt).Split(' ')[0]
+          if ((Get-FileHash $archive).Hash -ne $digest) {throw 'Public file checksum mismatch'}
+          if (!(Select-String -Path WINDOWS-AUTOSAVE.txt -Pattern '^REALTIME.*manual and reload=true')) {throw 'Missing native autosave result'}
+          Expand-Archive RENDERED-WATCH.zip watch
+          if (!(Select-String -Path watch/extended-watch.log -Pattern 'WATCH.*failures=0')) {throw 'Missing extended sailing result'}
+          tar -xf $archive
+          $pack=Get-FileHash "$folder/PortRoyalAtlantic.pck"
+          if ((Get-Content watch/game-pack.sha256).Split(' ')[0] -ne $pack.Hash) {throw 'Rendered watch used a different game pack'}
+          $exe=(Resolve-Path "$folder/PortRoyalAtlantic.exe").Path
+          $p=Start-Process -FilePath $exe -WorkingDirectory (Resolve-Path $folder).Path -ArgumentList '--headless','--quit-after','30' -PassThru -RedirectStandardError 'public-startup-errors.log'
+          if (!$p.WaitForExit(120000) -or $p.ExitCode -ne 0) {throw 'The public download failed Windows launch'}
+          if (Get-Content public-startup-errors.log | Where-Object {($_ -match 'ERROR:|Parse Error') -and ($_ -notmatch 'leak')}) {throw 'Godot reported a startup error'}
+          Write-Host "Public ZIP verified. SHA-256 $digest. Game pack $($pack.Hash). Native Windows startup passed."

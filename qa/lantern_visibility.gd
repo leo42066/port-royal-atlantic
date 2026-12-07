@@ -34,9 +34,9 @@ func run():
 			tr.update_lanterns(ship,config[3],600.,config[2])
 			var on:Image=await image_now()
 			var delta:=0
+			var scale_to_image:=Vector2(on.get_size())/root.get_visible_rect().size
 			for wick in lights:
-				var scale_to_image:=Vector2(on.get_size())/root.get_visible_rect().size
-					var point:=Vector2i(cam.unproject_position(wick.global_position)*scale_to_image)
+				var point:=Vector2i(cam.unproject_position(wick.global_position)*scale_to_image)
 				for y in range(point.y-8,point.y+9):
 					for x in range(point.x-8,point.x+9):delta=maxi(delta,on.get_pixel(x,y).r8-off.get_pixel(x,y).r8)
 			if (vis==60000. and dist<2500. and delta<8) or (dist>2500. and delta>2) or (vis==220. and delta>3):fail+=1
