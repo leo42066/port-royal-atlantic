@@ -79,11 +79,23 @@ func show_menu(kind:String,can_resume:bool,heavy:bool,squall:bool,roll:bool,low:
 	for b in options.get_children():options.remove_child(b);b.queue_free()
 	var first:Button
 	if kind=="start":
-		title.text="Port Royal";subtitle.text="A worldwide sailing life     •     0.6.4 Playtest 5\nChoose your first wharf from the world chart."
-		if can_resume:first=button(options,"Continue saved voyage","continue")
-		var start:=button(options,"Start a new career","charter")
+		title.text="Port Royal";subtitle.text="A worldwide sailing life     •     0.6.4 Playtest 6\nChoose your first wharf from the world chart."
+		if can_resume:
+			first=button(options,"Continue","continue")
+			button(options,"Load Game","load_list")
+		var start:=button(options,"New Game","charter")
 		if first==null:first=start
 		button(options,"Explore a port","inspect");button(options,"Controls & settings","settings");button(options,"Quit to desktop","quit")
+	elif kind=="load_list":
+		title.text="Load Game"
+		subtitle.text="Choose a career, manual save or autosave."
+		var saved:=OptionButton.new()
+		saved.name="SavedVoyages"
+		saved.fit_to_longest_item=false
+		saved.clip_text=true
+		options.add_child(saved)
+		first=button(options,"Load selected voyage","load_selected")
+		button(options,"Back","back")
 	elif kind=="inspect":
 		title.text="Explore a port";subtitle.text="Choose a waterfront to visit. Your career voyage is saved separately."
 		var select=OptionButton.new();options.add_child(select)
@@ -110,7 +122,7 @@ func show_menu(kind:String,can_resume:bool,heavy:bool,squall:bool,roll:bool,low:
 		button(options,"Offshore wildlife from the helm","offshore")
 		button(options,"Back to port visits","inspect")
 	elif kind=="charter":
-		title.text="The first voyage";subtitle.text="Choose your home port. You begin with a coastal sloop and 40 silver. This replaces the current world career. Earlier Americas and Atlantic careers stay separate."
+		title.text="The first voyage";subtitle.text="Choose your home port. You begin with a coastal sloop and 40 silver. Each career has its own saves."
 		var start_port=OptionButton.new();options.add_child(start_port)
 		for name_text in port_names:start_port.add_item(name_text)
 		first=Button.new();options.add_child(first);first.text="Board the coastal sloop";first.pressed.connect(func():command.emit("begin/"+str(start_port.selected)));button(options,"Back","back")

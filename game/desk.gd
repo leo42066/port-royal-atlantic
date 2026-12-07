@@ -38,6 +38,8 @@ func display(type:String,port:int,e,a):
 	page=type;frame.show();clear(tabs);clear(list)
 	var name:String=a.ports[port].name
 	title.text={"clerk":"Shipping Office","shop":"Town Merchant","yard":"Shipyard","manifest":"Cargo Manifest"}[type]
+	if type in ["clerk","shop","yard"]:
+		title.text=preload("res://world/waterfront.gd").business(name,{"clerk":"office","shop":"shop","yard":"yard"}[type])
 	balance.text="%d silver    •    %d / %d slots booked"%[e.money,e.occupied(),e.Fleet.SLOTS[e.hull]]
 	caption.text=name+"    /    "+str(e.Fleet.NAMES[e.hull])
 	if type=="clerk":
@@ -72,15 +74,15 @@ func clear_order():
 	order_type=""
 	order_hull=-1
 func cost(e,cmd:String,id:int)->int:
-	if cmd=="refit":return 300 if id==2 else 60
+	if cmd=="refit":return 60
 	if cmd=="hull":return int(e.Fleet.PRICES[id])-floori(float(e.Fleet.PRICES[e.hull])*.6)
 	return 0
 func order_valid(port:int,e,a)->bool:
 	if order_hull<0 or order_hull>=7 or quoted_port!=port or quoted_hull!=e.hull or quoted_net!=cost(e,order_type,order_hull):return false
 	match order_type:
-		"refit":return order_hull==e.hull and (e.hull==0 and not e.coastal or e.hull==2 and not e.ocean_fit)
+		"refit":return order_hull==0 and e.hull==0 and not e.coastal
 		"hull":return order_hull!=e.hull and order_hull in preload("res://world/yards.gd").stock(a.ports[port].name) and e.commission.is_empty()
-		"service":return e.tier()==3 and (port in [0,1,2,6,11,12,13,14,15] or a.ports[port].name=="London") and order_hull==(int(e.commission.hull) if e.hull==6 else 6)
+		"return_ship":return e.hull==6 and not e.commission.is_empty() and order_hull==int(e.commission.hull)
 	return false
 func quote(port:int,e,cmd:String,id:int):
 	order_type=cmd;order_hull=id;quoted_hull=e.hull;quoted_port=port;quoted_net=cost(e,cmd,id)
@@ -94,32 +96,28 @@ func yard(port:int,e,a):
 	if not order_valid(port,e,a):
 		clear_order()
 		line("Alongside    /    "+specs(e,e.hull))
-		if e.ocean_fit:yard_note("Ocean ketch refit installed. Eligible for escort service at participating yards.")
 		if e.coastal:yard_note("Coastal sloop refit installed. Faster hoisting and reefing.")
-		if (port in [0,1,2,6,11,12,13,14,15] or a.ports[port].name=="London") and e.tier()==3:
-			control(list,"Inspect return to your merchant ship" if e.hull==6 else "Inspect escort assignment","quote",["service",int(e.commission.hull) if e.hull==6 else 6])
+		if e.hull==6 and not e.commission.is_empty():
+			control(list,"Recover your merchant ship","quote",["return_ship",int(e.commission.hull)])
 		if e.hull==6:return
 		if e.hull==0 and not e.coastal:control(list,"Inspect coastal sloop refit    ·    60 silver","quote",["refit",0])
-		if e.hull==2 and not e.ocean_fit:control(list,"Inspect ocean ketch refit    ·    300 silver","quote",["refit",2])
 		if yards.stock(a.ports[port].name).is_empty():yard_note("This yard carries no replacement hulls.")
 		for i in yards.stock(a.ports[port].name):
 			if i!=e.hull:control(list,"Inspect %s    ·    %d silver before trade-in"%[e.Fleet.NAMES[i],e.Fleet.PRICES[i]],"quote",["hull",i])
 		return
 	var item_name:String=e.Fleet.NAMES[order_hull]
-	if order_type=="refit":item_name="Ocean ketch refit" if order_hull==2 else "Coastal sloop refit"
+	if order_type=="refit":item_name="Coastal sloop refit"
 	line(item_name+"    /    Inspect before signing")
 	preview(order_hull,yards.made(a.ports[port].name,order_hull) if order_type=="hull" else (e.builder if order_type=="refit" and e.builder!="" else yards.CLASSIC[order_hull]))
 	if order_type=="refit":
 		line("Fitted to    /    "+specs(e,e.hull))
-		if order_hull==2:
-			yard_note("Unlocks escort assignments at participating yards, including Boston and Port Royal. Water aboard increases from %d to %d once. Worldwide freight is already available."%[e.water,e.water+8])
-		else:yard_note("Hoist and reef the sail at 43%% per second, up from 33%%. Water aboard increases from %d to %d once."%[e.water,e.water+4])
+		yard_note("Hoist and reef the sail at 43%% per second, up from 33%%. Water aboard increases from %d to %d once."%[e.water,e.water+4])
 		yard_note("Appearance, hull speed, hold, cargo and signed contracts stay the same.")
 	else:
 		line("Current    /    "+specs(e,e.hull))
 		line("Proposed    /    "+specs(e,order_hull))
 		if order_type=="hull":yard_note("Exchange your ship at the berth. Price %d silver with %d credited for your hull. Installed refits leave with that hull."%[e.Fleet.PRICES[order_hull],int(e.Fleet.PRICES[order_hull])-quoted_net])
-		else:yard_note("Recover the ship held at the yard." if e.hull==6 else "Borrow the escort. The yard holds your vessel until you return it.")
+		else:yard_note("Recover the ship held at the yard.")
 	var reason:=""
 	if e.money<quoted_net:reason="Insufficient silver."
 	if order_type!="refit" and (e.carry_id!="" or e.transit_count()>0 or e.occupied()>e.Fleet.SLOTS[order_hull]):reason="Unload freight and check the new hold capacity first."

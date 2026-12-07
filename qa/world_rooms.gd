@@ -21,7 +21,7 @@ func run():
 	var seam:Vector2=g.atlas.world.ORIGIN+Vector2(.1,228000.)
 	var va:Vector2=g.weather.conditions(seam,0.).flow
 	var vb:Vector2=g.weather.conditions(seam+Vector2(719999.8,0),0.).flow
-	print("WEATHER 408 points range m/s ",slow," to ",fast," seam difference ",va.distance_to(vb))
+	print("WEATHER ",(g.atlas.ports.size()-49)*3," points range m/s ",slow," to ",fast," seam difference ",va.distance_to(vb))
 	if fast<=slow or va.distance_to(vb)>.2:quit(3);return
 	var failures=0
 	var walks=0

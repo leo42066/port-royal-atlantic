@@ -22,7 +22,10 @@ func run():
 		g.set_dest(2);g.ui.chart.marks.append(g.p+Vector2(900,80))
 		var was=g.econ.water
 		var list=g.econ.candidates(10)
-		g.open_desk("yard");g.desk_cmd("refit",0)
+		g.open_desk("yard")
+		if g.desk.has_method("quote"):
+			g.desk_cmd("quote",["refit",2]);g.desk_cmd("confirm_order",0)
+		else:g.desk_cmd("refit",0)
 		check(g.econ.water==was+8 and g.econ.money==513 and g.econ.tier()==3 and g.econ.candidates(10)==list,"original refit")
 		check(g.write_save(),"old save")
 		var file=FileAccess.open(fixture,FileAccess.WRITE);file.store_var(account(g));file.close()
@@ -41,7 +44,8 @@ func run():
 		g.desk_cmd("quote",["refit",2]);g.desk_cmd("cancel_order",0);g.desk_cmd("confirm_order",0)
 		check(g.econ.money==513 and not g.econ.ocean_fit,"cancel")
 		g.desk_cmd("quote",["refit",2]);g.desk_cmd("confirm_order",0);g.desk_cmd("confirm_order",0)
-		check(g.read_save() and g.econ.money==213 and g.econ.ocean_fit and g.econ.water==water+8 and g.stow.bodies.size()==6,"commit")
+		check(g.econ.money==513 and not g.econ.ocean_fit and g.econ.water==water,"removed purchase")
+		check(g.read_save() and g.econ.money==513 and g.stow.bodies.size()==6,"cargo reload")
 		g.active=true;g.resume()
 		g.chart()
 		var ch=g.ui.chart

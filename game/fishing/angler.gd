@@ -1,4 +1,5 @@
 extends Node3D
+const Weight = preload("res://ui/weight.gd")
 const Catalog=preload("res://fishing/catalog.gd")
 var sim=preload("res://fishing/fight.gd").new()
 var keys=preload("res://fishing/bindings.gd").new()
@@ -215,7 +216,7 @@ func step(dt:float):
 				var species:String=r.species;var grams:int=r.grams
 				game.econ.land_fish(r)
 				tackle.clear_water();tackle.sound("land",game.eye.global_position,game.muted)
-				game.ui.message("Landed %s · %d g · added to inventory."%[species,grams])
+				game.ui.message("Landed %s · %s · added to inventory."%[species,Weight.grams(grams)])
 				game.write_save()
 
 func draw(t:float):

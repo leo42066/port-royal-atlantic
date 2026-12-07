@@ -1,4 +1,5 @@
 extends "res://desk.gd"
+const Weight = preload("res://ui/weight.gd")
 const Marks=preload("res://package_marks.gd")
 const Market=preload("res://provisions.gd")
 var selling:=false
@@ -33,7 +34,7 @@ func display(type:String,port:int,e,a):
 				var trip:float=a.length_between(port,o.dest)
 				var tag:String="Local" if trip<12000 else "Coastal" if trip<38000 else "Long haul"
 				var urgent: String=" · URGENT +%d each"%o.bonus if o.bonus else ""
-				var b:Button=control(list,"%s  →  %s   ·   %s   ·   %d lb   ·   %d silver%s"%[o.good.capitalize(),a.ports[o.dest].name,tag,o.qty*o.lb,o.fee,urgent],"review_offer",o.id)
+				var b:Button=control(list,"%s  →  %s   ·   %s   ·   %s   ·   %d silver%s"%[o.good.capitalize(),a.ports[o.dest].name,tag,Weight.pounds(o.qty*o.lb),o.fee,urgent],"review_offer",o.id)
 				b.custom_minimum_size.y=30
 				var marks=Marks.new()
 				marks.crates=o.qty-o.barrels
@@ -44,7 +45,7 @@ func display(type:String,port:int,e,a):
 				marks.offset_bottom=12
 				marks.offset_left=-111
 				marks.offset_right=-2
-				b.tooltip_text="%d crates, %d barrels · %d lb each · %d silver per package"%[marks.crates,marks.barrels,o.lb,o.rate+o.bonus]
+				b.tooltip_text="%d crates, %d barrels · %s each · %d silver per package"%[marks.crates,marks.barrels,Weight.pounds(o.lb),o.rate+o.bonus]
 		if e.board.is_empty(): line("All freight on this board has been booked.")
 	elif type=="shop":
 		clear(list)
@@ -95,6 +96,7 @@ func display(type:String,port:int,e,a):
 		refresh_bill(e,port,supply_rows)
 	elif type=="manifest":
 		clear(list)
+		line("Freight aboard · %s   /   Rated payload · %s   /   %d package slots"%[Weight.pounds(e.loaded_freight_lb()),Weight.grams(e.Fleet.SLOTS[e.hull]*30000.),e.Fleet.SLOTS[e.hull]])
 		if e.lots.is_empty():line("No freight booked.")
 		if e.transit_count()>0:line("%d packages from the old hold will be set on the pier at your next berth." % e.transit_count())
 		for lot in e.lots:

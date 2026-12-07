@@ -1,0 +1,1166 @@
+{
+ "Port Royal": {
+  "office": "Pineapple Corp Packet Agency",
+  "receiving": "Pineapple Corp Freight Depot",
+  "yard": "Pineapple Corp Keel Works",
+  "shop": "Pineapple Corp Provisions"
+ },
+ "Passage Fort": {
+  "office": "Ferry Landing Maritime Exchange",
+  "receiving": "Ferry Landing Storehouses",
+  "yard": "Ferry Landing Marine Yard",
+  "shop": "Ferry Landing Chandlery"
+ },
+ "Port Morant": {
+  "office": "Morant Bay Freight Factors",
+  "receiving": "Morant Bay Quay Stores",
+  "yard": "Morant Bay Slipway",
+  "shop": "Morant Bay Mercantile"
+ },
+ "Santiago de Cuba": {
+  "office": "Copper Hills Shipping House",
+  "receiving": "Copper Hills Cargo Hall",
+  "yard": "Copper Hills Shipwrights",
+  "shop": "Copper Hills Supply Company"
+ },
+ "Havana": {
+  "office": "Golden Mango Packet Office",
+  "receiving": "Golden Mango Bonded Stores",
+  "yard": "Golden Mango Boatyard",
+  "shop": "Golden Mango Outfitters"
+ },
+ "Petit-Goave": {
+  "office": "Goâve Fig Packet Agency",
+  "receiving": "Goâve Fig Freight Depot",
+  "yard": "Goâve Fig Keel Works",
+  "shop": "Goâve Fig Trading Company"
+ },
+ "New Providence": {
+  "office": "Coral Crown Maritime Exchange",
+  "receiving": "Coral Crown Storehouses",
+  "yard": "Coral Crown Marine Yard",
+  "shop": "Coral Crown Chandlery"
+ },
+ "Willemstad": {
+  "office": "Blue Curaçao Freight Factors",
+  "receiving": "Blue Curaçao Quay Stores",
+  "yard": "Blue Curaçao Slipway",
+  "shop": "Blue Curaçao Mercantile"
+ },
+ "Campeche": {
+  "office": "Logwood & Lime Shipping House",
+  "receiving": "Logwood & Lime Cargo Hall",
+  "yard": "Logwood & Lime Shipwrights",
+  "shop": "Logwood & Lime Supply Company"
+ },
+ "Veracruz": {
+  "office": "White Heron Packet Office",
+  "receiving": "White Heron Bonded Stores",
+  "yard": "White Heron Boatyard",
+  "shop": "White Heron Outfitters"
+ },
+ "St. Augustine": {
+  "office": "Matanzas Packet Office",
+  "receiving": "Coquina Quay Stores",
+  "yard": "Anastasia Shipwrights",
+  "shop": "Pelican & Palm Mercantile"
+ },
+ "Charleston": {
+  "office": "Palmetto Maritime Exchange",
+  "receiving": "Palmetto Storehouses",
+  "yard": "Palmetto Marine Yard",
+  "shop": "Palmetto Chandlery"
+ },
+ "Jamestown": {
+  "office": "James River Freight Factors",
+  "receiving": "James River Quay Stores",
+  "yard": "James River Slipway",
+  "shop": "James River Mercantile"
+ },
+ "Philadelphia": {
+  "office": "Delaware Brick Shipping House",
+  "receiving": "Delaware Brick Cargo Hall",
+  "yard": "Delaware Brick Shipwrights",
+  "shop": "Delaware Brick Supply Company"
+ },
+ "New York": {
+  "office": "Twin Narrows Packet Office",
+  "receiving": "Twin Narrows Bonded Stores",
+  "yard": "Twin Narrows Boatyard",
+  "shop": "Twin Narrows Outfitters"
+ },
+ "Boston": {
+  "office": "Copper Cod Packet Agency",
+  "receiving": "Copper Cod Freight Depot",
+  "yard": "Copper Cod Keel Works",
+  "shop": "Copper Cod Supply Company"
+ },
+ "New Orleans": {
+  "office": "Crescent Moon Maritime Exchange",
+  "receiving": "Crescent Moon Storehouses",
+  "yard": "Crescent Moon Marine Yard",
+  "shop": "Crescent Moon Chandlery"
+ },
+ "Cartagena": {
+  "office": "Mangrove Gate Freight Factors",
+  "receiving": "Mangrove Gate Quay Stores",
+  "yard": "Mangrove Gate Slipway",
+  "shop": "Mangrove Gate Mercantile"
+ },
+ "Colón": {
+  "office": "Chagres Shipping House",
+  "receiving": "Chagres Cargo Hall",
+  "yard": "Chagres Shipwrights",
+  "shop": "Chagres Supply Company"
+ },
+ "Panama City": {
+  "office": "Pearl Islands Packet Office",
+  "receiving": "Pearl Islands Bonded Stores",
+  "yard": "Pearl Islands Boatyard",
+  "shop": "Pearl Islands Outfitters"
+ },
+ "Guayaquil": {
+  "office": "Guayas Cacao Packet Agency",
+  "receiving": "Guayas Cacao Freight Depot",
+  "yard": "Guayas Cacao Keel Works",
+  "shop": "Guayas Cacao Trading Company"
+ },
+ "La Guaira": {
+  "office": "Cordillera Maritime Exchange",
+  "receiving": "Cordillera Storehouses",
+  "yard": "Cordillera Marine Yard",
+  "shop": "Cordillera Chandlery"
+ },
+ "Georgetown": {
+  "office": "Demerara Freight Factors",
+  "receiving": "Demerara Quay Stores",
+  "yard": "Demerara Slipway",
+  "shop": "Demerara Mercantile"
+ },
+ "Paramaribo": {
+  "office": "Greenheart Shipping House",
+  "receiving": "Greenheart Cargo Hall",
+  "yard": "Greenheart Shipwrights",
+  "shop": "Greenheart Supply Company"
+ },
+ "Belém": {
+  "office": "Pará Nut Packet Office",
+  "receiving": "Pará Nut Bonded Stores",
+  "yard": "Pará Nut Boatyard",
+  "shop": "Pará Nut Outfitters"
+ },
+ "Recife": {
+  "office": "Reef Lantern Packet Agency",
+  "receiving": "Reef Lantern Freight Depot",
+  "yard": "Reef Lantern Keel Works",
+  "shop": "Reef Lantern Trading Company"
+ },
+ "Buenaventura": {
+  "office": "Rainwood Maritime Exchange",
+  "receiving": "Rainwood Storehouses",
+  "yard": "Rainwood Marine Yard",
+  "shop": "Rainwood Chandlery"
+ },
+ "Callao": {
+  "office": "Silver Quay Freight Factors",
+  "receiving": "Silver Quay Quay Stores",
+  "yard": "Silver Quay Slipway",
+  "shop": "Silver Quay Mercantile"
+ },
+ "Arica": {
+  "office": "Copper Gull Shipping House",
+  "receiving": "Copper Gull Cargo Hall",
+  "yard": "Copper Gull Shipwrights",
+  "shop": "Copper Gull Supply Company"
+ },
+ "Valparaíso": {
+  "office": "Pacific Stair Packet Office",
+  "receiving": "Pacific Stair Bonded Stores",
+  "yard": "Pacific Stair Boatyard",
+  "shop": "Pacific Stair Outfitters"
+ },
+ "Puerto Montt": {
+  "office": "Chiloé Timber Packet Agency",
+  "receiving": "Chiloé Timber Freight Depot",
+  "yard": "Chiloé Timber Keel Works",
+  "shop": "Chiloé Timber Trading Company"
+ },
+ "Salvador": {
+  "office": "Bay of Saints Maritime Exchange",
+  "receiving": "Bay of Saints Storehouses",
+  "yard": "Bay of Saints Marine Yard",
+  "shop": "Bay of Saints Chandlery"
+ },
+ "Rio de Janeiro": {
+  "office": "Sugarloaf Freight Factors",
+  "receiving": "Sugarloaf Quay Stores",
+  "yard": "Sugarloaf Slipway",
+  "shop": "Sugarloaf Mercantile"
+ },
+ "Rio Grande": {
+  "office": "Lagoon Reed Shipping House",
+  "receiving": "Lagoon Reed Cargo Hall",
+  "yard": "Lagoon Reed Shipwrights",
+  "shop": "Lagoon Reed Supply Company"
+ },
+ "Montevideo": {
+  "office": "River Plate Packet Office",
+  "receiving": "River Plate Bonded Stores",
+  "yard": "River Plate Boatyard",
+  "shop": "River Plate Outfitters"
+ },
+ "Buenos Aires": {
+  "office": "Pampa Hide Packet Agency",
+  "receiving": "Pampa Hide Freight Depot",
+  "yard": "Pampa Hide Keel Works",
+  "shop": "Pampa Hide Trading Company"
+ },
+ "Puerto Madryn": {
+  "office": "Right Whale Maritime Exchange",
+  "receiving": "Right Whale Storehouses",
+  "yard": "Right Whale Marine Yard",
+  "shop": "Right Whale Chandlery"
+ },
+ "Punta Arenas": {
+  "office": "Strait Pilot Freight Factors",
+  "receiving": "Strait Pilot Quay Stores",
+  "yard": "Strait Pilot Slipway",
+  "shop": "Strait Pilot Mercantile"
+ },
+ "Ushuaia": {
+  "office": "Beech & Snow Shipping House",
+  "receiving": "Beech & Snow Cargo Hall",
+  "yard": "Beech & Snow Shipwrights",
+  "shop": "Beech & Snow Supply Company"
+ },
+ "Belize Town": {
+  "office": "Mahogany Key Packet Office",
+  "receiving": "Mahogany Key Bonded Stores",
+  "yard": "Mahogany Key Boatyard",
+  "shop": "Mahogany Key Outfitters"
+ },
+ "Livingston": {
+  "office": "Sweet River Packet Agency",
+  "receiving": "Sweet River Freight Depot",
+  "yard": "Sweet River Keel Works",
+  "shop": "Sweet River Trading Company"
+ },
+ "Puerto Cortés": {
+  "office": "Omoa Pine Maritime Exchange",
+  "receiving": "Omoa Pine Storehouses",
+  "yard": "Omoa Pine Marine Yard",
+  "shop": "Omoa Pine Chandlery"
+ },
+ "Bluefields": {
+  "office": "Blue Lagoon Freight Factors",
+  "receiving": "Blue Lagoon Quay Stores",
+  "yard": "Blue Lagoon Slipway",
+  "shop": "Blue Lagoon Mercantile"
+ },
+ "Limón": {
+  "office": "Lime Leaf Shipping House",
+  "receiving": "Lime Leaf Cargo Hall",
+  "yard": "Lime Leaf Shipwrights",
+  "shop": "Lime Leaf Supply Company"
+ },
+ "Puntarenas": {
+  "office": "Sand Spit Packet Office",
+  "receiving": "Sand Spit Bonded Stores",
+  "yard": "Sand Spit Boatyard",
+  "shop": "Sand Spit Outfitters"
+ },
+ "Corinto": {
+  "office": "Crimson Ibis Packet Agency",
+  "receiving": "Crimson Ibis Freight Depot",
+  "yard": "Crimson Ibis Keel Works",
+  "shop": "Crimson Ibis Trading Company"
+ },
+ "Acajutla": {
+  "office": "Balsam Coast Maritime Exchange",
+  "receiving": "Balsam Coast Storehouses",
+  "yard": "Balsam Coast Marine Yard",
+  "shop": "Balsam Coast Chandlery"
+ },
+ "Puerto Quetzal": {
+  "office": "Quetzal Feather Freight Factors",
+  "receiving": "Quetzal Feather Quay Stores",
+  "yard": "Quetzal Feather Slipway",
+  "shop": "Quetzal Feather Mercantile"
+ },
+ "Huatulco": {
+  "office": "Seven Bays Shipping House",
+  "receiving": "Seven Bays Cargo Hall",
+  "yard": "Seven Bays Shipwrights",
+  "shop": "Seven Bays Supply Company"
+ },
+ "Halifax": {
+  "office": "Northern Gull Packet Office",
+  "receiving": "Northern Gull Bonded Stores",
+  "yard": "Northern Gull Boatyard",
+  "shop": "Northern Gull Outfitters"
+ },
+ "St. John's": {
+  "office": "Signal Hill Packet Agency",
+  "receiving": "Signal Hill Freight Depot",
+  "yard": "Signal Hill Keel Works",
+  "shop": "Signal Hill Trading Company"
+ },
+ "Nuuk": {
+  "office": "Green Fjord Maritime Exchange",
+  "receiving": "Green Fjord Storehouses",
+  "yard": "Green Fjord Marine Yard",
+  "shop": "Green Fjord Chandlery"
+ },
+ "Reykjavík": {
+  "office": "Steam Bay Freight Factors",
+  "receiving": "Steam Bay Quay Stores",
+  "yard": "Steam Bay Slipway",
+  "shop": "Steam Bay Mercantile"
+ },
+ "Cork": {
+  "office": "Lee & Oak Shipping House",
+  "receiving": "Lee & Oak Cargo Hall",
+  "yard": "Lee & Oak Shipwrights",
+  "shop": "Lee & Oak Supply Company"
+ },
+ "Dublin": {
+  "office": "Liffey Packet Office",
+  "receiving": "Liffey Bonded Stores",
+  "yard": "Liffey Boatyard",
+  "shop": "Liffey Outfitters"
+ },
+ "Liverpool": {
+  "office": "Mersey Bell Packet Agency",
+  "receiving": "Mersey Bell Freight Depot",
+  "yard": "Mersey Bell Keel Works",
+  "shop": "Mersey Bell Trading Company"
+ },
+ "Bristol": {
+  "office": "Avon Gate Maritime Exchange",
+  "receiving": "Avon Gate Storehouses",
+  "yard": "Avon Gate Marine Yard",
+  "shop": "Avon Gate Chandlery"
+ },
+ "Plymouth": {
+  "office": "Breakwater Freight Factors",
+  "receiving": "Breakwater Quay Stores",
+  "yard": "Breakwater Slipway",
+  "shop": "Breakwater Mercantile"
+ },
+ "London": {
+  "office": "Crown & Compass Shipping House",
+  "receiving": "Crown & Compass Cargo Hall",
+  "yard": "Crown & Compass Shipwrights",
+  "shop": "Crown & Compass Supply Company"
+ },
+ "Edinburgh": {
+  "office": "Forth Light Packet Office",
+  "receiving": "Forth Light Bonded Stores",
+  "yard": "Forth Light Boatyard",
+  "shop": "Forth Light Outfitters"
+ },
+ "Bergen": {
+  "office": "Seven Hills Packet Agency",
+  "receiving": "Seven Hills Freight Depot",
+  "yard": "Seven Hills Keel Works",
+  "shop": "Seven Hills Trading Company"
+ },
+ "Copenhagen": {
+  "office": "Sound Pilot Maritime Exchange",
+  "receiving": "Sound Pilot Storehouses",
+  "yard": "Sound Pilot Marine Yard",
+  "shop": "Sound Pilot Chandlery"
+ },
+ "Stockholm": {
+  "office": "Archipelago Freight Factors",
+  "receiving": "Archipelago Quay Stores",
+  "yard": "Archipelago Slipway",
+  "shop": "Archipelago Mercantile"
+ },
+ "Helsinki": {
+  "office": "Spruce Island Shipping House",
+  "receiving": "Spruce Island Cargo Hall",
+  "yard": "Spruce Island Shipwrights",
+  "shop": "Spruce Island Supply Company"
+ },
+ "Gdańsk": {
+  "office": "Amber Gate Packet Office",
+  "receiving": "Amber Gate Bonded Stores",
+  "yard": "Amber Gate Boatyard",
+  "shop": "Amber Gate Outfitters"
+ },
+ "Hamburg": {
+  "office": "Elbe Crane Packet Agency",
+  "receiving": "Elbe Crane Freight Depot",
+  "yard": "Elbe Crane Keel Works",
+  "shop": "Elbe Crane Trading Company"
+ },
+ "Amsterdam": {
+  "office": "Three Canals Maritime Exchange",
+  "receiving": "Three Canals Storehouses",
+  "yard": "Three Canals Marine Yard",
+  "shop": "Three Canals Chandlery"
+ },
+ "Rotterdam": {
+  "office": "Maas Windmill Freight Factors",
+  "receiving": "Maas Windmill Quay Stores",
+  "yard": "Maas Windmill Slipway",
+  "shop": "Maas Windmill Mercantile"
+ },
+ "Antwerp": {
+  "office": "Scheldt Diamond Shipping House",
+  "receiving": "Scheldt Diamond Cargo Hall",
+  "yard": "Scheldt Diamond Shipwrights",
+  "shop": "Scheldt Diamond Supply Company"
+ },
+ "Le Havre": {
+  "office": "Seine Pilot Packet Office",
+  "receiving": "Seine Pilot Bonded Stores",
+  "yard": "Seine Pilot Boatyard",
+  "shop": "Seine Pilot Outfitters"
+ },
+ "Brest": {
+  "office": "Iroise Anchor Packet Agency",
+  "receiving": "Iroise Anchor Freight Depot",
+  "yard": "Iroise Anchor Keel Works",
+  "shop": "Iroise Anchor Trading Company"
+ },
+ "Bordeaux": {
+  "office": "Claret Cask Maritime Exchange",
+  "receiving": "Claret Cask Storehouses",
+  "yard": "Claret Cask Marine Yard",
+  "shop": "Claret Cask Chandlery"
+ },
+ "Bilbao": {
+  "office": "Iron Estuary Freight Factors",
+  "receiving": "Iron Estuary Quay Stores",
+  "yard": "Iron Estuary Slipway",
+  "shop": "Iron Estuary Mercantile"
+ },
+ "Lisbon": {
+  "office": "Tagus Swallow Shipping House",
+  "receiving": "Tagus Swallow Cargo Hall",
+  "yard": "Tagus Swallow Shipwrights",
+  "shop": "Tagus Swallow Supply Company"
+ },
+ "Cádiz": {
+  "office": "Silver Cup Packet Office",
+  "receiving": "Silver Cup Bonded Stores",
+  "yard": "Silver Cup Boatyard",
+  "shop": "Silver Cup Outfitters"
+ },
+ "Gibraltar": {
+  "office": "Rock Lantern Packet Agency",
+  "receiving": "Rock Lantern Freight Depot",
+  "yard": "Rock Lantern Keel Works",
+  "shop": "Rock Lantern Trading Company"
+ },
+ "Barcelona": {
+  "office": "Catalan Loom Maritime Exchange",
+  "receiving": "Catalan Loom Storehouses",
+  "yard": "Catalan Loom Marine Yard",
+  "shop": "Catalan Loom Chandlery"
+ },
+ "Marseille": {
+  "office": "Calanque Freight Factors",
+  "receiving": "Calanque Quay Stores",
+  "yard": "Calanque Slipway",
+  "shop": "Calanque Mercantile"
+ },
+ "Genoa": {
+  "office": "Ligurian Sail Shipping House",
+  "receiving": "Ligurian Sail Cargo Hall",
+  "yard": "Ligurian Sail Shipwrights",
+  "shop": "Ligurian Sail Supply Company"
+ },
+ "Naples": {
+  "office": "Bay Laurel Packet Office",
+  "receiving": "Bay Laurel Bonded Stores",
+  "yard": "Bay Laurel Boatyard",
+  "shop": "Bay Laurel Outfitters"
+ },
+ "Venice": {
+  "office": "Winged Lion Packet Agency",
+  "receiving": "Winged Lion Freight Depot",
+  "yard": "Winged Lion Keel Works",
+  "shop": "Winged Lion Trading Company"
+ },
+ "Valletta": {
+  "office": "Ochre Bastion Maritime Exchange",
+  "receiving": "Ochre Bastion Storehouses",
+  "yard": "Ochre Bastion Marine Yard",
+  "shop": "Ochre Bastion Chandlery"
+ },
+ "Piraeus": {
+  "office": "Attic Olive Freight Factors",
+  "receiving": "Attic Olive Quay Stores",
+  "yard": "Attic Olive Slipway",
+  "shop": "Attic Olive Mercantile"
+ },
+ "Istanbul": {
+  "office": "Golden Horn Shipping House",
+  "receiving": "Golden Horn Cargo Hall",
+  "yard": "Golden Horn Shipwrights",
+  "shop": "Golden Horn Supply Company"
+ },
+ "Trabzon": {
+  "office": "Black Sea Hazelnut Packet Office",
+  "receiving": "Black Sea Hazelnut Bonded Stores",
+  "yard": "Black Sea Hazelnut Boatyard",
+  "shop": "Black Sea Hazelnut Outfitters"
+ },
+ "Odesa": {
+  "office": "Steppe Grain Packet Agency",
+  "receiving": "Steppe Grain Freight Depot",
+  "yard": "Steppe Grain Keel Works",
+  "shop": "Steppe Grain Trading Company"
+ },
+ "Beirut": {
+  "office": "Cedar & Sail Maritime Exchange",
+  "receiving": "Cedar & Sail Storehouses",
+  "yard": "Cedar & Sail Marine Yard",
+  "shop": "Cedar & Sail Chandlery"
+ },
+ "Alexandria": {
+  "office": "Pharos Freight Factors",
+  "receiving": "Pharos Quay Stores",
+  "yard": "Pharos Slipway",
+  "shop": "Pharos Mercantile"
+ },
+ "Port Said": {
+  "office": "Isthmus Shipping House",
+  "receiving": "Isthmus Cargo Hall",
+  "yard": "Isthmus Shipwrights",
+  "shop": "Isthmus Supply Company"
+ },
+ "Suez": {
+  "office": "Red Sea Pilot Packet Office",
+  "receiving": "Red Sea Pilot Bonded Stores",
+  "yard": "Red Sea Pilot Boatyard",
+  "shop": "Red Sea Pilot Outfitters"
+ },
+ "Tunis": {
+  "office": "Carthage Olive Packet Agency",
+  "receiving": "Carthage Olive Freight Depot",
+  "yard": "Carthage Olive Keel Works",
+  "shop": "Carthage Olive Trading Company"
+ },
+ "Algiers": {
+  "office": "White Casbah Maritime Exchange",
+  "receiving": "White Casbah Storehouses",
+  "yard": "White Casbah Marine Yard",
+  "shop": "White Casbah Chandlery"
+ },
+ "Casablanca": {
+  "office": "White House Freight Factors",
+  "receiving": "White House Quay Stores",
+  "yard": "White House Slipway",
+  "shop": "White House Mercantile"
+ },
+ "Funchal": {
+  "office": "Madeira Cask Shipping House",
+  "receiving": "Madeira Cask Cargo Hall",
+  "yard": "Madeira Cask Shipwrights",
+  "shop": "Madeira Cask Supply Company"
+ },
+ "Ponta Delgada": {
+  "office": "Azores Blue Packet Office",
+  "receiving": "Azores Blue Bonded Stores",
+  "yard": "Azores Blue Boatyard",
+  "shop": "Azores Blue Outfitters"
+ },
+ "Las Palmas": {
+  "office": "Canary Palm Packet Agency",
+  "receiving": "Canary Palm Freight Depot",
+  "yard": "Canary Palm Keel Works",
+  "shop": "Canary Palm Trading Company"
+ },
+ "Praia": {
+  "office": "Basalt Tern Maritime Exchange",
+  "receiving": "Basalt Tern Storehouses",
+  "yard": "Basalt Tern Marine Yard",
+  "shop": "Basalt Tern Chandlery"
+ },
+ "Dakar": {
+  "office": "Baobab Freight Factors",
+  "receiving": "Baobab Quay Stores",
+  "yard": "Baobab Slipway",
+  "shop": "Baobab Mercantile"
+ },
+ "Freetown": {
+  "office": "Lion Mountain Shipping House",
+  "receiving": "Lion Mountain Cargo Hall",
+  "yard": "Lion Mountain Shipwrights",
+  "shop": "Lion Mountain Supply Company"
+ },
+ "Elmina": {
+  "office": "Gold Coast Packet Office",
+  "receiving": "Gold Coast Bonded Stores",
+  "yard": "Gold Coast Boatyard",
+  "shop": "Gold Coast Outfitters"
+ },
+ "Lagos": {
+  "office": "Lagoon Indigo Packet Agency",
+  "receiving": "Lagoon Indigo Freight Depot",
+  "yard": "Lagoon Indigo Keel Works",
+  "shop": "Lagoon Indigo Trading Company"
+ },
+ "Douala": {
+  "office": "Wouri Canoe Maritime Exchange",
+  "receiving": "Wouri Canoe Storehouses",
+  "yard": "Wouri Canoe Marine Yard",
+  "shop": "Wouri Canoe Chandlery"
+ },
+ "Luanda": {
+  "office": "Red Sable Freight Factors",
+  "receiving": "Red Sable Quay Stores",
+  "yard": "Red Sable Slipway",
+  "shop": "Red Sable Mercantile"
+ },
+ "Walvis Bay": {
+  "office": "Pelican Bay Shipping House",
+  "receiving": "Pelican Bay Cargo Hall",
+  "yard": "Pelican Bay Shipwrights",
+  "shop": "Pelican Bay Supply Company"
+ },
+ "Cape Town": {
+  "office": "Table Bay Packet Office",
+  "receiving": "Table Bay Bonded Stores",
+  "yard": "Table Bay Boatyard",
+  "shop": "Table Bay Outfitters"
+ },
+ "Durban": {
+  "office": "Natal Cane Packet Agency",
+  "receiving": "Natal Cane Freight Depot",
+  "yard": "Natal Cane Keel Works",
+  "shop": "Natal Cane Trading Company"
+ },
+ "Maputo": {
+  "office": "Acacia Inlet Maritime Exchange",
+  "receiving": "Acacia Inlet Storehouses",
+  "yard": "Acacia Inlet Marine Yard",
+  "shop": "Acacia Inlet Chandlery"
+ },
+ "Mozambique Island": {
+  "office": "Coral Stone Freight Factors",
+  "receiving": "Coral Stone Quay Stores",
+  "yard": "Coral Stone Slipway",
+  "shop": "Coral Stone Mercantile"
+ },
+ "Zanzibar": {
+  "office": "Clove Island Shipping House",
+  "receiving": "Clove Island Cargo Hall",
+  "yard": "Clove Island Shipwrights",
+  "shop": "Clove Island Supply Company"
+ },
+ "Mombasa": {
+  "office": "Kilindini Packet Office",
+  "receiving": "Kilindini Bonded Stores",
+  "yard": "Kilindini Boatyard",
+  "shop": "Kilindini Outfitters"
+ },
+ "Mogadishu": {
+  "office": "Banaadir Packet Agency",
+  "receiving": "Banaadir Freight Depot",
+  "yard": "Banaadir Keel Works",
+  "shop": "Banaadir Trading Company"
+ },
+ "Toamasina": {
+  "office": "Ravenala Maritime Exchange",
+  "receiving": "Ravenala Storehouses",
+  "yard": "Ravenala Marine Yard",
+  "shop": "Ravenala Chandlery"
+ },
+ "Port Louis": {
+  "office": "Tamarind Road Freight Factors",
+  "receiving": "Tamarind Road Quay Stores",
+  "yard": "Tamarind Road Slipway",
+  "shop": "Tamarind Road Mercantile"
+ },
+ "Victoria": {
+  "office": "Granite Palm Shipping House",
+  "receiving": "Granite Palm Cargo Hall",
+  "yard": "Granite Palm Shipwrights",
+  "shop": "Granite Palm Supply Company"
+ },
+ "Aden": {
+  "office": "Volcanic Crater Packet Office",
+  "receiving": "Volcanic Crater Bonded Stores",
+  "yard": "Volcanic Crater Boatyard",
+  "shop": "Volcanic Crater Outfitters"
+ },
+ "Jeddah": {
+  "office": "Coral Gate Packet Agency",
+  "receiving": "Coral Gate Freight Depot",
+  "yard": "Coral Gate Keel Works",
+  "shop": "Coral Gate Trading Company"
+ },
+ "Muscat": {
+  "office": "Frankincense Maritime Exchange",
+  "receiving": "Frankincense Storehouses",
+  "yard": "Frankincense Marine Yard",
+  "shop": "Frankincense Chandlery"
+ },
+ "Dubai": {
+  "office": "Pearl Diver Freight Factors",
+  "receiving": "Pearl Diver Quay Stores",
+  "yard": "Pearl Diver Slipway",
+  "shop": "Pearl Diver Mercantile"
+ },
+ "Basra": {
+  "office": "Date Grove Shipping House",
+  "receiving": "Date Grove Cargo Hall",
+  "yard": "Date Grove Shipwrights",
+  "shop": "Date Grove Supply Company"
+ },
+ "Karachi": {
+  "office": "Indus Pilot Packet Office",
+  "receiving": "Indus Pilot Bonded Stores",
+  "yard": "Indus Pilot Boatyard",
+  "shop": "Indus Pilot Outfitters"
+ },
+ "Surat": {
+  "office": "Diamond Loom Packet Agency",
+  "receiving": "Diamond Loom Freight Depot",
+  "yard": "Diamond Loom Keel Works",
+  "shop": "Diamond Loom Trading Company"
+ },
+ "Mumbai": {
+  "office": "Seven Islands Maritime Exchange",
+  "receiving": "Seven Islands Storehouses",
+  "yard": "Seven Islands Marine Yard",
+  "shop": "Seven Islands Chandlery"
+ },
+ "Goa": {
+  "office": "Cashew Coast Freight Factors",
+  "receiving": "Cashew Coast Quay Stores",
+  "yard": "Cashew Coast Slipway",
+  "shop": "Cashew Coast Mercantile"
+ },
+ "Kochi": {
+  "office": "Pepper Vine Shipping House",
+  "receiving": "Pepper Vine Cargo Hall",
+  "yard": "Pepper Vine Shipwrights",
+  "shop": "Pepper Vine Supply Company"
+ },
+ "Malé": {
+  "office": "Atoll Pilot Packet Office",
+  "receiving": "Atoll Pilot Bonded Stores",
+  "yard": "Atoll Pilot Boatyard",
+  "shop": "Atoll Pilot Outfitters"
+ },
+ "Colombo": {
+  "office": "Cinnamon Leaf Packet Agency",
+  "receiving": "Cinnamon Leaf Freight Depot",
+  "yard": "Cinnamon Leaf Keel Works",
+  "shop": "Cinnamon Leaf Trading Company"
+ },
+ "Chennai": {
+  "office": "Coromandel Maritime Exchange",
+  "receiving": "Coromandel Storehouses",
+  "yard": "Coromandel Marine Yard",
+  "shop": "Coromandel Chandlery"
+ },
+ "Kolkata": {
+  "office": "Hooghly Jute Freight Factors",
+  "receiving": "Hooghly Jute Quay Stores",
+  "yard": "Hooghly Jute Slipway",
+  "shop": "Hooghly Jute Mercantile"
+ },
+ "Chittagong": {
+  "office": "Karnaphuli Shipping House",
+  "receiving": "Karnaphuli Cargo Hall",
+  "yard": "Karnaphuli Shipwrights",
+  "shop": "Karnaphuli Supply Company"
+ },
+ "Yangon": {
+  "office": "Teak & Rice Packet Office",
+  "receiving": "Teak & Rice Bonded Stores",
+  "yard": "Teak & Rice Boatyard",
+  "shop": "Teak & Rice Outfitters"
+ },
+ "Malacca": {
+  "office": "Strait Clove Packet Agency",
+  "receiving": "Strait Clove Freight Depot",
+  "yard": "Strait Clove Keel Works",
+  "shop": "Strait Clove Trading Company"
+ },
+ "Singapore": {
+  "office": "Lion Strait Maritime Exchange",
+  "receiving": "Lion Strait Storehouses",
+  "yard": "Lion Strait Marine Yard",
+  "shop": "Lion Strait Chandlery"
+ },
+ "Bangkok": {
+  "office": "Chao Phraya Freight Factors",
+  "receiving": "Chao Phraya Quay Stores",
+  "yard": "Chao Phraya Slipway",
+  "shop": "Chao Phraya Mercantile"
+ },
+ "Ho Chi Minh City": {
+  "office": "Saigon Lotus Shipping House",
+  "receiving": "Saigon Lotus Cargo Hall",
+  "yard": "Saigon Lotus Shipwrights",
+  "shop": "Saigon Lotus Supply Company"
+ },
+ "Hội An": {
+  "office": "Lantern Bridge Packet Office",
+  "receiving": "Lantern Bridge Bonded Stores",
+  "yard": "Lantern Bridge Boatyard",
+  "shop": "Lantern Bridge Outfitters"
+ },
+ "Batavia": {
+  "office": "Sunda Nutmeg Packet Agency",
+  "receiving": "Sunda Nutmeg Freight Depot",
+  "yard": "Sunda Nutmeg Keel Works",
+  "shop": "Sunda Nutmeg Trading Company"
+ },
+ "Surabaya": {
+  "office": "Shark & Crocodile Maritime Exchange",
+  "receiving": "Shark & Crocodile Storehouses",
+  "yard": "Shark & Crocodile Marine Yard",
+  "shop": "Shark & Crocodile Chandlery"
+ },
+ "Makassar": {
+  "office": "Sulawesi Sail Freight Factors",
+  "receiving": "Sulawesi Sail Quay Stores",
+  "yard": "Sulawesi Sail Slipway",
+  "shop": "Sulawesi Sail Mercantile"
+ },
+ "Manila": {
+  "office": "Pearl Bay Shipping House",
+  "receiving": "Pearl Bay Cargo Hall",
+  "yard": "Pearl Bay Shipwrights",
+  "shop": "Pearl Bay Supply Company"
+ },
+ "Cebu": {
+  "office": "Mango Strait Packet Office",
+  "receiving": "Mango Strait Bonded Stores",
+  "yard": "Mango Strait Boatyard",
+  "shop": "Mango Strait Outfitters"
+ },
+ "Guangzhou": {
+  "office": "Pearl River Packet Agency",
+  "receiving": "Pearl River Freight Depot",
+  "yard": "Pearl River Keel Works",
+  "shop": "Pearl River Trading Company"
+ },
+ "Hong Kong": {
+  "office": "Fragrant Harbour Maritime Exchange",
+  "receiving": "Fragrant Harbour Storehouses",
+  "yard": "Fragrant Harbour Marine Yard",
+  "shop": "Fragrant Harbour Chandlery"
+ },
+ "Xiamen": {
+  "office": "Egret Island Freight Factors",
+  "receiving": "Egret Island Quay Stores",
+  "yard": "Egret Island Slipway",
+  "shop": "Egret Island Mercantile"
+ },
+ "Shanghai": {
+  "office": "Huangpu Silk Shipping House",
+  "receiving": "Huangpu Silk Cargo Hall",
+  "yard": "Huangpu Silk Shipwrights",
+  "shop": "Huangpu Silk Supply Company"
+ },
+ "Keelung": {
+  "office": "Rain Harbour Packet Office",
+  "receiving": "Rain Harbour Bonded Stores",
+  "yard": "Rain Harbour Boatyard",
+  "shop": "Rain Harbour Outfitters"
+ },
+ "Busan": {
+  "office": "Camellia Packet Agency",
+  "receiving": "Camellia Freight Depot",
+  "yard": "Camellia Keel Works",
+  "shop": "Camellia Trading Company"
+ },
+ "Nagasaki": {
+  "office": "Dejima Maritime Exchange",
+  "receiving": "Dejima Storehouses",
+  "yard": "Dejima Marine Yard",
+  "shop": "Dejima Chandlery"
+ },
+ "Osaka": {
+  "office": "Rice Exchange Freight Factors",
+  "receiving": "Rice Exchange Quay Stores",
+  "yard": "Rice Exchange Slipway",
+  "shop": "Rice Exchange Mercantile"
+ },
+ "Edo": {
+  "office": "Sumida Shipping House",
+  "receiving": "Sumida Cargo Hall",
+  "yard": "Sumida Shipwrights",
+  "shop": "Sumida Supply Company"
+ },
+ "Hakodate": {
+  "office": "Squid Lantern Packet Office",
+  "receiving": "Squid Lantern Bonded Stores",
+  "yard": "Squid Lantern Boatyard",
+  "shop": "Squid Lantern Outfitters"
+ },
+ "Vladivostok": {
+  "office": "Golden Bay Packet Agency",
+  "receiving": "Golden Bay Freight Depot",
+  "yard": "Golden Bay Keel Works",
+  "shop": "Golden Bay Trading Company"
+ },
+ "Petropavlovsk": {
+  "office": "Volcano Watch Maritime Exchange",
+  "receiving": "Volcano Watch Storehouses",
+  "yard": "Volcano Watch Marine Yard",
+  "shop": "Volcano Watch Chandlery"
+ },
+ "Hagåtña": {
+  "office": "Proa Sail Freight Factors",
+  "receiving": "Proa Sail Quay Stores",
+  "yard": "Proa Sail Slipway",
+  "shop": "Proa Sail Mercantile"
+ },
+ "Port Moresby": {
+  "office": "Coral Sea Shipping House",
+  "receiving": "Coral Sea Cargo Hall",
+  "yard": "Coral Sea Shipwrights",
+  "shop": "Coral Sea Supply Company"
+ },
+ "Honiara": {
+  "office": "Ironwood Sound Packet Office",
+  "receiving": "Ironwood Sound Bonded Stores",
+  "yard": "Ironwood Sound Boatyard",
+  "shop": "Ironwood Sound Outfitters"
+ },
+ "Nouméa": {
+  "office": "Nickel Ridge Packet Agency",
+  "receiving": "Nickel Ridge Freight Depot",
+  "yard": "Nickel Ridge Keel Works",
+  "shop": "Nickel Ridge Trading Company"
+ },
+ "Suva": {
+  "office": "Viti Reed Maritime Exchange",
+  "receiving": "Viti Reed Storehouses",
+  "yard": "Viti Reed Marine Yard",
+  "shop": "Viti Reed Chandlery"
+ },
+ "Apia": {
+  "office": "Breadfruit Cove Freight Factors",
+  "receiving": "Breadfruit Cove Quay Stores",
+  "yard": "Breadfruit Cove Slipway",
+  "shop": "Breadfruit Cove Mercantile"
+ },
+ "Nukuʻalofa": {
+  "office": "Friendly Isle Shipping House",
+  "receiving": "Friendly Isle Cargo Hall",
+  "yard": "Friendly Isle Shipwrights",
+  "shop": "Friendly Isle Supply Company"
+ },
+ "Papeete": {
+  "office": "Black Pearl Packet Office",
+  "receiving": "Black Pearl Bonded Stores",
+  "yard": "Black Pearl Boatyard",
+  "shop": "Black Pearl Outfitters"
+ },
+ "Honolulu": {
+  "office": "Diamond Head Packet Agency",
+  "receiving": "Diamond Head Freight Depot",
+  "yard": "Diamond Head Keel Works",
+  "shop": "Diamond Head Trading Company"
+ },
+ "Hilo": {
+  "office": "Rain Orchid Maritime Exchange",
+  "receiving": "Rain Orchid Storehouses",
+  "yard": "Rain Orchid Marine Yard",
+  "shop": "Rain Orchid Chandlery"
+ },
+ "Darwin": {
+  "office": "Arafura Freight Factors",
+  "receiving": "Arafura Quay Stores",
+  "yard": "Arafura Slipway",
+  "shop": "Arafura Mercantile"
+ },
+ "Fremantle": {
+  "office": "Swan River Shipping House",
+  "receiving": "Swan River Cargo Hall",
+  "yard": "Swan River Shipwrights",
+  "shop": "Swan River Supply Company"
+ },
+ "Adelaide": {
+  "office": "Spencer Gulf Packet Office",
+  "receiving": "Spencer Gulf Bonded Stores",
+  "yard": "Spencer Gulf Boatyard",
+  "shop": "Spencer Gulf Outfitters"
+ },
+ "Melbourne": {
+  "office": "Port Phillip Packet Agency",
+  "receiving": "Port Phillip Freight Depot",
+  "yard": "Port Phillip Keel Works",
+  "shop": "Port Phillip Trading Company"
+ },
+ "Hobart": {
+  "office": "Derwent Pine Maritime Exchange",
+  "receiving": "Derwent Pine Storehouses",
+  "yard": "Derwent Pine Marine Yard",
+  "shop": "Derwent Pine Chandlery"
+ },
+ "Sydney": {
+  "office": "Sandstone Heads Freight Factors",
+  "receiving": "Sandstone Heads Quay Stores",
+  "yard": "Sandstone Heads Slipway",
+  "shop": "Sandstone Heads Mercantile"
+ },
+ "Brisbane": {
+  "office": "Moreton Fig Shipping House",
+  "receiving": "Moreton Fig Cargo Hall",
+  "yard": "Moreton Fig Shipwrights",
+  "shop": "Moreton Fig Supply Company"
+ },
+ "Auckland": {
+  "office": "Two Harbours Packet Office",
+  "receiving": "Two Harbours Bonded Stores",
+  "yard": "Two Harbours Boatyard",
+  "shop": "Two Harbours Outfitters"
+ },
+ "Wellington": {
+  "office": "Cook Strait Packet Agency",
+  "receiving": "Cook Strait Freight Depot",
+  "yard": "Cook Strait Keel Works",
+  "shop": "Cook Strait Trading Company"
+ },
+ "Lyttelton": {
+  "office": "Crater Rim Maritime Exchange",
+  "receiving": "Crater Rim Storehouses",
+  "yard": "Crater Rim Marine Yard",
+  "shop": "Crater Rim Chandlery"
+ },
+ "Unalaska": {
+  "office": "Aleutian Lamp Freight Factors",
+  "receiving": "Aleutian Lamp Quay Stores",
+  "yard": "Aleutian Lamp Slipway",
+  "shop": "Aleutian Lamp Mercantile"
+ },
+ "Kodiak": {
+  "office": "Brown Bear Shipping House",
+  "receiving": "Brown Bear Cargo Hall",
+  "yard": "Brown Bear Shipwrights",
+  "shop": "Brown Bear Supply Company"
+ },
+ "Sitka": {
+  "office": "Sitka Spruce Packet Office",
+  "receiving": "Sitka Spruce Bonded Stores",
+  "yard": "Sitka Spruce Boatyard",
+  "shop": "Sitka Spruce Outfitters"
+ },
+ "Vancouver": {
+  "office": "Salish Cedar Packet Agency",
+  "receiving": "Salish Cedar Freight Depot",
+  "yard": "Salish Cedar Keel Works",
+  "shop": "Salish Cedar Trading Company"
+ },
+ "Seattle": {
+  "office": "Elliott Bay Maritime Exchange",
+  "receiving": "Elliott Bay Storehouses",
+  "yard": "Elliott Bay Marine Yard",
+  "shop": "Elliott Bay Chandlery"
+ },
+ "Astoria": {
+  "office": "Columbia Bar Freight Factors",
+  "receiving": "Columbia Bar Quay Stores",
+  "yard": "Columbia Bar Slipway",
+  "shop": "Columbia Bar Mercantile"
+ },
+ "San Francisco": {
+  "office": "Golden Gate Shipping House",
+  "receiving": "Golden Gate Cargo Hall",
+  "yard": "Golden Gate Shipwrights",
+  "shop": "Golden Gate Supply Company"
+ },
+ "Monterey": {
+  "office": "Cypress Point Packet Office",
+  "receiving": "Cypress Point Bonded Stores",
+  "yard": "Cypress Point Boatyard",
+  "shop": "Cypress Point Outfitters"
+ },
+ "Los Angeles": {
+  "office": "Bight & Kelp Packet Agency",
+  "receiving": "Bight & Kelp Freight Depot",
+  "yard": "Bight & Kelp Keel Works",
+  "shop": "Bight & Kelp Trading Company"
+ },
+ "San Diego": {
+  "office": "Mission Bay Maritime Exchange",
+  "receiving": "Mission Bay Storehouses",
+  "yard": "Mission Bay Marine Yard",
+  "shop": "Mission Bay Chandlery"
+ },
+ "La Paz": {
+  "office": "Sea of Pearls Freight Factors",
+  "receiving": "Sea of Pearls Quay Stores",
+  "yard": "Sea of Pearls Slipway",
+  "shop": "Sea of Pearls Mercantile"
+ },
+ "Mazatlán": {
+  "office": "Deer Island Shipping House",
+  "receiving": "Deer Island Cargo Hall",
+  "yard": "Deer Island Shipwrights",
+  "shop": "Deer Island Supply Company"
+ },
+ "Acapulco": {
+  "office": "Pacific Galleon Packet Office",
+  "receiving": "Pacific Galleon Bonded Stores",
+  "yard": "Pacific Galleon Boatyard",
+  "shop": "Pacific Galleon Outfitters"
+ },
+ "St. Petersburg": {
+  "office": "Neva Amber Packet Agency",
+  "receiving": "Neva Amber Freight Depot",
+  "yard": "Neva Amber Keel Works",
+  "shop": "Neva Amber Trading Company"
+ },
+ "Chicago": {
+  "office": "Windy Quay Maritime Exchange",
+  "receiving": "Windy Quay Storehouses",
+  "yard": "Windy Quay Marine Yard",
+  "shop": "Windy Quay Chandlery"
+ },
+ "Muskegon": {
+  "office": "Dune Grass Freight Factors",
+  "receiving": "Dune Grass Quay Stores",
+  "yard": "Dune Grass Slipway",
+  "shop": "Dune Grass Mercantile"
+ },
+ "Green Bay": {
+  "office": "Fox River Shipping House",
+  "receiving": "Fox River Cargo Hall",
+  "yard": "Fox River Shipwrights",
+  "shop": "Fox River Supply Company"
+ },
+ "Milwaukee": {
+  "office": "Cream City Packet Office",
+  "receiving": "Cream City Bonded Stores",
+  "yard": "Cream City Boatyard",
+  "shop": "Cream City Outfitters"
+ },
+ "Detroit": {
+  "office": "Strait Oak Packet Agency",
+  "receiving": "Strait Oak Freight Depot",
+  "yard": "Strait Oak Keel Works",
+  "shop": "Strait Oak Trading Company"
+ },
+ "Cleveland": {
+  "office": "Cuyahoga Maritime Exchange",
+  "receiving": "Cuyahoga Storehouses",
+  "yard": "Cuyahoga Marine Yard",
+  "shop": "Cuyahoga Chandlery"
+ },
+ "Buffalo": {
+  "office": "Erie Canal Freight Factors",
+  "receiving": "Erie Canal Quay Stores",
+  "yard": "Erie Canal Slipway",
+  "shop": "Erie Canal Mercantile"
+ },
+ "Toronto": {
+  "office": "Silver Birch Shipping House",
+  "receiving": "Silver Birch Cargo Hall",
+  "yard": "Silver Birch Shipwrights",
+  "shop": "Silver Birch Supply Company"
+ }
+}

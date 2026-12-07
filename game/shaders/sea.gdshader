@@ -50,9 +50,16 @@ vec3 sea_state(vec2 p){
 	return shelter(p)*vec3(h,gradient);
 }
 float swell(vec2 p){return sea_state(p).x;}
+float runup(vec2 p,float bed){
+	if(bed < -4. || bed>.4)return 0.;
+	float strength=.10+.15*min(1.5,dot(wind_swell,vec4(1.)));
+	float phase=clock*.87+bed*2.2+.7*sin(p.x*.016+p.y*.021);
+	return shelter(p)*strength*(1.-smoothstep(.3,4.,-bed))*(sin(phase)+.22*sin(phase*2.-.7));
+}
 void vertex(){
     pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz+chart_origin.xyz;
-    VERTEX.y+=swell(pos.xz)*shoaling(chart_height(pos.xz));
+    float bed=chart_height(pos.xz);
+    VERTEX.y+=swell(pos.xz)*shoaling(bed)+runup(pos.xz,bed);
     pos.y=VERTEX.y;
 }
 // Wave displacement matches the hull sampler. UnionBytes normal, distortion, foam
@@ -119,7 +126,7 @@ vec2 irregular(vec2 uv){
 void fragment(){
 	float terrain_height=chart_height(pos.xz)-coastal_drop(CAMERA_POSITION_WORLD+chart_origin,pos.xz);
 	// Test each fragment too. A coarse offshore grid triangle may span a headland.
-	if(terrain_height>=.12){discard;}
+	if(terrain_height>=max(.015,pos.y+.012)){discard;}
 	// Sample the actual walking hull widths in the moving ship frame.
 	if(!open_shallop && hull_length>0. && distance(pos.xz,vessel)<hull_length*.60){
 		vec3 q=(shallop_from_world*vec4(pos-chart_origin,1.)).xyz;
@@ -244,7 +251,13 @@ void fragment(){
 	float trail=dot(offset,aft), beam=abs(dot(offset,vec2(-aft.y,aft.x)));
 	float wake=(1.-smoothstep(.06,.70,abs(beam-1.4-max(trail,0.)*.14)))*smoothstep(-4.,1.,trail)*(1.-smoothstep(7.,43.,trail))*clamp(way*.22,0.,1.);
 	float filaments=texture(foam_map,(p-surface_drift_metres)*.31+warp).r;
-	float shore=(1.-smoothstep(.04,.66,travel))*.55*(1.-smoothstep(1.,4.,terrain_depth));
+	float shore=0.;
+	if(terrain_depth<4.){
+		float phase=clock*.87+terrain_height*2.2+.7*sin(p.x*.016+p.y*.021);
+		float lip=smoothstep(.48,.92,sin(phase));
+		float lace=smoothstep(-.8,.1,sin(phase-.9))*(1.-lip);
+		shore=(lip*.79+lace*.37)*(1.-smoothstep(.05,2.8,terrain_depth))*shelter(p);
+	}
 	float energy=dot(wind_chop,vec4(1.));
 	// Breaking occurs in local packets where a crest has a steep face.
 	// Evaluate at the fragment, independently of the camera-following mesh.

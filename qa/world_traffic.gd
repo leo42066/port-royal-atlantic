@@ -22,7 +22,7 @@ func test():
 		for j in range(1,lane.points.size()):
 			if not a.world.small_clear(lane.points[j-1],lane.points[j],a):print("TRAFFIC shoal ",ship.a," ",ship.b," segment ",j);bad+=1;break
 	print("TRAFFIC ",fleet.catalog.size(), " lane templates, ",calls," arrivals, ",bad," failures")
-	if calls!=414:bad+=1
+	if calls!=2*a.world.mesh.traffic.size():bad+=1
 	var ice=load("res://world/ice.gd").new();root.add_child(ice)
 	var n=0
 	for z in range(-96,-73,4):

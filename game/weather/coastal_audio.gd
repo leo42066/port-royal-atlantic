@@ -7,6 +7,7 @@ const QUAY_LAP_DB := -9.5
 const BOW_WASH_DB := -12.0
 const INDOOR_SEA_GAIN := 0.10
 
+var surf_gain:=0.
 var voices: Array[AudioStreamPlayer] = []
 var weather_bus: StringName
 var filter:= AudioEffectLowPassFilter.new()
@@ -35,7 +36,7 @@ func mix_audio(delta: float, sailing: bool, inland: float, sheltered: bool, way:
 	var sea_db:= (SEA_AT_HELM_DB + 2.0 * rain if sailing else SEA_AT_SHORE_DB - 22.0 * shore_fade)
 	var wind_db:= clampf(-42.0 + wind * 1.2, -39.0, -19.0) - (0.0 if sailing else 4.0)
 	var levels:= PackedFloat32Array([db_to_linear(sea_db), db_to_linear(wind_db),
-		db_to_linear(-18.0) * rain, db_to_linear(BOW_WASH_DB) * smoothstep(0.24, 3.6, way) if sailing else 0.0, 0.0, 0.0 if sailing else db_to_linear(QUAY_LAP_DB - 31.0 * shore_fade)])
+		db_to_linear(-18.0) * rain, db_to_linear(BOW_WASH_DB) * smoothstep(0.24, 3.6, way) if sailing else 0.0, 0.0, db_to_linear(-17.)*surf_gain if sailing else db_to_linear(QUAY_LAP_DB - 31.0 * shore_fade)*(1.+.32*surf_gain)])
 	if sheltered:
 		levels[0] *= INDOOR_SEA_GAIN
 		levels[1] *= 0.16

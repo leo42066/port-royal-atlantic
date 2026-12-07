@@ -30,7 +30,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: game/globe
-          key: chart-${{ hashFiles('tools/earth.py','tools/world_calls.csv') }}
+          key: chart-${{ hashFiles('tools/earth.py','tools/hydrography*','tools/world_calls.csv') }}
       - uses: actions/cache/restore@v4
         id: kit
         with:
@@ -70,9 +70,9 @@ jobs:
         run: |
           $ErrorActionPreference='Stop'
           $PSNativeCommandUseErrorActionPreference=$true
-          $tag='v0.6.4-playtest.5'
-          $name='Port-Royal-Atlantic-0.6.4-playtest.5-Full-Windows-x64.zip'
-          $build='Port-Royal-Atlantic-0.6.4-playtest.5'
+          $tag='v0.6.4-playtest.6'
+          $name='Port-Royal-Atlantic-0.6.4-playtest.6-Full-Windows-x64.zip'
+          $build='Port-Royal-Atlantic-0.6.4-playtest.6'
           gh release download $tag -p SHA256SUMS.txt -p $name
           $expected=(Get-Content SHA256SUMS.txt).Split(' ')[0]
           if((Get-FileHash $name).Hash -ne $expected){throw 'Build checksum mismatch'}

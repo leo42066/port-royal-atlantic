@@ -11,4 +11,5 @@ if [ ! -f .cache/global/waterfront.zip ];then
  curl -fLsS --retry 3 https://github.com/leo42066/port-royal-atlantic/releases/download/waterfront-source/Astra-Waterfront-Buildings.zip -o .cache/global/waterfront.zip
 fi
 if [ ! -s game/globe/graph.json ];then python -u tools/earth.py;fi
+python tools/verify_waterways.py
 if [ -f tools/world_test.sh ];then bash tools/world_test.sh;fi

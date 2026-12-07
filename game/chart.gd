@@ -77,9 +77,10 @@ const GOLD=Color("#f1c879")
 const PAPER=Color("#f1e4c5")
 func project(p:Vector2)->Vector2:return size*.5+(p-focus_point)*zoom
 func _ready():
-	var image=Image.new();image.load_png_from_buffer(FileAccess.get_file_as_bytes("res://americas/chart.map"));image.generate_mipmaps();expanded=ImageTexture.create_from_image(image)
+	var image=Image.new();image.load_png_from_buffer(FileAccess.get_file_as_bytes("res://globe/inland-chart.map"));image.generate_mipmaps();expanded=ImageTexture.create_from_image(image)
 	image=Image.new();image.load_png_from_buffer(FileAccess.get_file_as_bytes("res://globe/chart.map"));image.convert(Image.FORMAT_RGB8);image.generate_mipmaps();global_chart=ImageTexture.create_from_image(image)
 	var shorelines:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/chart_shores.json"))
+	shorelines.merge(preload("res://data/chart_panama.json").data,true)
 	for tile:String in shorelines:
 		var origin:=Vector2(tile.get_slice(",",0).to_float(),tile.get_slice(",",1).to_float())
 		add_tile(shorelines[tile],origin)
@@ -166,7 +167,9 @@ func paint():
 			var pin=q+Vector2(-10,0)
 			ink.draw_line(pin+Vector2(0,-4),pin+Vector2(0,3),GOLD,1.4)
 			ink.draw_arc(pin,3,0,PI,7,GOLD,1.4)
-		ink.draw_circle(q,5 if active else 3.1,GOLD if discovered.has(i) else GRAY,true,-1,true)
+		var radius:=5.2 if active else (3.8 if zoom<.004 else 4.6)
+		ink.draw_circle(q,radius+1.35,Color("#172928"),true,-1,true)
+		ink.draw_circle(q,radius,GOLD if discovered.has(i) else Color("#b1b8bc"),true,-1,true)
 		if active:ink.draw_arc(q,9.,0,TAU,25,GOLD,1.5,true)
 		var name_text:String=atlas.ports[i].name
 		if zoom<.0026 and not active and i!=home and not preload("res://world/yards.gd").HOME.has(name_text) and name_text not in ["Cape Town","Suez","Panama City","Sydney","San Francisco","Auckland","Nuuk","Reykjavík","Valparaíso","Buenos Aires","Mumbai","Singapore"]:continue

@@ -8,33 +8,96 @@ var hauling:=false
 var tip:=Vector3.ZERO
 var velocity:=Vector3.ZERO
 var head:=Node3D.new()
-var line:Array[MeshInstance3D]=[]
-var hemp:=StandardMaterial3D.new()
+var line:=MeshInstance3D.new()
+var coil:=MeshInstance3D.new()
+var line_material:=ShaderMaterial.new()
 var iron:=StandardMaterial3D.new()
 const REACH=27.
-func segment(parent_node:Node3D,radius:float,mat:Material)->MeshInstance3D:
+# Sweep a circular section down a continuous path. UV.y measures metres along the cord.
+func tube(points:PackedVector3Array,radii:PackedFloat32Array,sides:int)->ArrayMesh:
+	var pos:=PackedVector3Array()
+	var normals:=PackedVector3Array()
+	var uv:=PackedVector2Array()
+	var indices:=PackedInt32Array()
+	var distance:=0.
+	var side:=Vector3.RIGHT
+	for i in points.size():
+		var axis:=points[ maxi(i-1,0) ].direction_to(points[mini(i+1,points.size()-1)])
+		side=(side-axis*axis.dot(side)).normalized()
+		if side.length_squared()<.5:side=axis.cross(Vector3.FORWARD).normalized()
+		var across:=axis.cross(side)
+		if i>0:distance+=points[i].distance_to(points[i-1])
+		for j in sides+1:
+			var theta:=float(j)*TAU/sides
+			var n:=side*cos(theta)+across*sin(theta)
+			pos.append(points[i]+n*radii[i])
+			normals.append(n)
+			uv.append(Vector2(float(j)/sides,distance))
+			if i>0 and j<sides:
+				var k:=i*(sides+1)+j
+				var prev:=k-sides-1
+				indices.append_array([prev,k,prev+1,k,k+1,prev+1])
+	var arrays:=[]
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX]=pos
+	arrays[Mesh.ARRAY_NORMAL]=normals
+	arrays[Mesh.ARRAY_TEX_UV]=uv
+	arrays[Mesh.ARRAY_INDEX]=indices
+	var mesh:=ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	return mesh
+
+func sweep(parent:Node3D,points:PackedVector3Array,radii:PackedFloat32Array,material:Material):
 	var piece:=MeshInstance3D.new()
-	var mesh:=CylinderMesh.new()
-	mesh.top_radius=radius;mesh.bottom_radius=radius;mesh.radial_segments=8;mesh.rings=1;mesh.height=1.
-	piece.mesh=mesh;piece.material_override=mat;piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent_node.add_child(piece);return piece
-func join(piece:MeshInstance3D,a:Vector3,b:Vector3):
-	var d:=b-a
-	if d.length()<.0001:piece.hide();return
-	piece.show()
-	piece.transform=Transform3D(Basis(Quaternion(Vector3.UP,d.normalized()))*Basis.from_scale(Vector3(1,d.length(),1)),(a+b)*.5)
+	piece.mesh=tube(points,radii,12)
+	piece.material_override=material
+	parent.add_child(piece)
+
 func setup(owner_deck):
-	deck=owner_deck;game=deck.game
-	add_child(head);hide()
-	hemp.albedo_color=Color(.62,.46,.26);iron.albedo_color=Color(.29,.27,.24);iron.metallic=.63
-	for i in 12:line.append(segment(self,.009,hemp))
-	join(segment(head,.013,iron),Vector3.ZERO,Vector3(0,.21,0))
-	var prev:=Vector3(0,.21,0)
-	for i in range(1,10):
-		var phi:=i*PI*.125
-		var next:=Vector3(.058*(1.-cos(phi)),.21+.058*sin(phi),0)
-		join(segment(head,.012,iron),prev,next);prev=next
-	join(segment(head,.017,hemp),Vector3(0,-.04,0),Vector3(0,.055,0))
+	deck=owner_deck
+	game=deck.game
+	add_child(head)
+	add_child(line)
+	add_child(coil)
+	hide()
+	iron.albedo_color=Color("#504943")
+	iron.metallic=.83
+	iron.roughness=.48
+	var points:=PackedVector3Array([Vector3.ZERO,Vector3(0,.05,0),Vector3(-.006,.17,0)])
+	var radii:=PackedFloat32Array([.012,.015,.014])
+	for i in 25:
+		var t:=float(i)/24.
+		var angle:=t*PI*1.46
+		points.append(Vector3(-.006+.064*(1.-cos(angle)),.178+.064*sin(angle),.01*t*t))
+		radii.append(lerpf(.014,.0015,pow(t,2.8)))
+	sweep(head,points,radii,iron)
+	points.clear()
+	radii.clear()
+	for i in 33:
+		var a:=TAU*i/32.
+		points.append(Vector3(.025*sin(a),-.023+.026*cos(a),0))
+		radii.append(.008)
+	sweep(head,points,radii,iron)
+	var rope:=ShaderMaterial.new()
+	rope.shader=preload("res://art/field/salvage_hemp.gdshader")
+	points.clear()
+	radii.clear()
+	for i in 145:
+		var a:=TAU*i/36.
+		points.append(Vector3(.069*(cos(a)-1.),.098*sin(a),float(i)*.00039))
+		radii.append(.0069)
+	coil.mesh=tube(points,radii,10)
+	coil.material_override=rope
+	line_material.shader=rope.shader
+	points.clear()
+	radii.clear()
+	for i in 33:
+		points.append(Vector3(0,float(i)/32.,0))
+		radii.append(.007)
+	line.mesh=tube(points,radii,8)
+	line.material_override=line_material
+	line.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	line.extra_cull_margin=REACH
 func reset():
 	equipped=false;mode="hand";hauling=false;hide()
 func ready_to_use()->bool:
@@ -103,12 +166,20 @@ func draw():
 	if not equipped:return
 	if not ready_to_use():reset();return
 	var start:=hand()
-	if mode=="hand":tip=start+Vector3.DOWN*.05
+	coil.global_basis=game.eye.global_basis
+	coil.position=start
+	if mode=="hand":
+		head.global_basis=game.eye.global_basis
+		tip=start+head.basis*Vector3(.018,-.073,0)
+	else:
+		head.basis=Basis(Quaternion(Vector3.UP,velocity.normalized())) if mode=="flight" and velocity.length_squared()>.01 else Basis.IDENTITY
 	head.position=tip
-	var prev:=start
-	for i in line.size():
-		var u:=(i+1.)/line.size()
-		var b:=start.lerp(tip,u)-Vector3.UP*minf(1.5,start.distance_to(tip)*(.013 if hauling else .06))*4.*u*(1.-u)
-		join(line[i],prev,b);prev=b
+	var end:=tip+head.basis*Vector3(0,-.042,0)
+	var span:=end-start
+	var length:=maxf(.001,span.length())
+	line.transform=Transform3D(Basis(Quaternion(Vector3.UP,span/length)),start) if length>.001 else Transform3D(Basis.IDENTITY,start)
+	var sag:=minf(1.5,length*(.013 if hauling else .06))
+	line_material.set_shader_parameter("paid_length",length)
+	line_material.set_shader_parameter("down_local",line.basis.inverse()*Vector3.DOWN*sag)
 func hint()->String:
 	return ("Barrel hooked · Hold left to haul" if mode=="caught" else "Aim at barrel · Left to throw" if mode=="hand" else "Hold left to retrieve")+" · Right to stow"

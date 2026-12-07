@@ -4,7 +4,7 @@ func start():
 	var g=load("res://voyage.tscn").instantiate()
 	root.add_child(g);await process_frame
 	var digest=FileAccess.get_sha256("user://americas-v1.cfg")
-	if digest=="" or not g.read_save() or g.last_port!=15 or g.econ.money!=1335 or g.econ.packages.size()<1 or g.econ.stocks.size()!=185:
+	if digest=="" or not g.read_save() or g.last_port!=15 or g.econ.money!=1335 or g.econ.packages.size()<1 or g.econ.stocks.size()!=g.atlas.ports.size():
 		print("CAREER missing restored data");quit(1);return
 	print("CAREER imported 0.5.2 Boston save, 1335 silver, ",g.econ.packages.size()," staged items; merchants ",g.traffic.ships.size())
 	for name_text in ["Passage Fort","London","Nagasaki","Honolulu"]:

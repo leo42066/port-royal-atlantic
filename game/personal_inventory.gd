@@ -1,4 +1,5 @@
 extends PanelContainer
+const Weight = preload("res://ui/weight.gd")
 signal provision_requested(is_food:bool)
 signal hook_requested
 signal fishing_requested
@@ -171,7 +172,7 @@ func draw_detail():
 		var pantry=book.pantry
 		ui.label(paper,("%d silver   ·   "%pantry.price(item) if pantry.fish(item) else "")+"+%d%% fullness"%pantry.fullness(item),18,dark)
 		ui.label(paper,"Quantity    %d"%info.count,16,dark)
-		if item.grams>0:ui.label(paper,"Next fish    %d g   ·   %.1f cm"%[item.grams,item.cm],15,dark)
+		if item.grams>0:ui.label(paper,"Next fish    %s   ·   %.1f cm"%[Weight.grams(item.grams),item.cm],15,dark)
 	else:
 		ui.label(paper,"Quantity    %d"%info.count,18,dark)
 		var notes={"ration":"One meal","water":"One drink per serving","pole":"Auto-baits when you cast.","bait":"One piece per valid cast.","candle":"For ship lanterns."}

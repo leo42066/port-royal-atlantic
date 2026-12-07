@@ -1,13 +1,16 @@
 #!/bin/bash
 set -euo pipefail
-tag=v0.6.4-playtest.5
-zip=Port-Royal-Atlantic-0.6.4-playtest.5-Full-Windows-x64.zip
-dir=Port-Royal-Atlantic-0.6.4-playtest.5
+tag=v0.6.4-playtest.6
+zip=Port-Royal-Atlantic-0.6.4-playtest.6-Full-Windows-x64.zip
+dir=Port-Royal-Atlantic-0.6.4-playtest.6
 src=build/windows
 test -s "$src/PortRoyalAtlantic.exe";test -s "$src/PortRoyalAtlantic.pck";test -s "$src/MUSIC_CREDITS.txt"
 mkdir -p "$src/Review/Augustine"
 cp qa/review/augustine/*.jpg "$src/Review/Augustine/"
-cp PLAYTEST-5.md "$src/"
+cp PLAYTEST-6.md "$src/"
+ECONOMY_REVIEW="$PWD/$src/Review/Economy" godot --headless --main-pack "$src/PortRoyalAtlantic.pck" --script "$PWD/qa/economy_snapshot.gd"
+mkdir -p "$src/Review/Inland"
+cp qa/review/inland/*.jpg "$src/Review/Inland/"
 bash tools/verify_augustine.sh
 cp WORLD.md "$src/WORLD.md"
 cp tools/Log-Voyage.cmd "$src/"
@@ -29,10 +32,11 @@ with open('build/windows/PORTS.csv','w',encoding='utf-8-sig',newline='') as f:
  w=csv.writer(f);w.writerow(['Port ID','Port','Latitude','Longitude'])
  for i,p in enumerate(a):w.writerow([i,{'Charles Town':'Charleston','Saigon':'Ho Chi Minh City'}.get(p['name'],p['name']),p.get('lat'),p.get('lon')])
 PY
-grep -q 'ROOMS 740 variants 48 failed 0' /tmp/world_rooms
+grep -q 'ROOMS 776 variants 48 failed 0' /tmp/world_rooms
 {
- echo "Port Royal Atlantic 0.6.4-playtest.5 worldwide candidate $GITHUB_SHA"
+ echo "Port Royal Atlantic 0.6.4-playtest.6 worldwide candidate $GITHUB_SHA"
  grep -H "^AUGUSTINE" /tmp/augustine-old /tmp/augustine-new
+ grep "^VOYAGE" /tmp/voyage_slots
  grep "^LOCAL" /tmp/local_traffic
  grep "^STERNS" /tmp/clean_sterns
  grep -E "^(CORRECTIVE|POLAR|CAMERA|CHART)" /tmp/corrective
@@ -54,13 +58,12 @@ zip -1 -q -r "$zip" "$dir"
 unzip -tq "$zip"
 sha256sum "$zip" > SHA256SUMS.txt
 cat > release.md <<EOF
-Extract the full Windows x64 ZIP, run PortRoyalAtlantic.exe, and choose Continue. Playtest 5 preserves Playtest 4 career data and the localized merchant traffic system.
+Extract the full Windows x64 ZIP, run PortRoyalAtlantic.exe and choose Continue to resume your voyage. The Load Game menu also lets you select a career, manual save or recent autosave.
 
-This update includes the live chart cache and recenter button, port visit markers, earlier harbor loading, St. Augustine office and sign corrections, shipyard previews and confirmation, keyboard and HUD options, masthead flags and wildlife changes.
+Playtest 6 revises inland waters, freight identification, save slots, waterfront signage and ship lanterns. The 300-silver escort offer has been removed. Existing balances carry forward.
 
-[Changes, measurements and remaining work](https://github.com/$GITHUB_REPOSITORY/blob/$tag/PLAYTEST-5.md) · [Office comparisons](https://github.com/$GITHUB_REPOSITORY/tree/$tag/qa/review/augustine) · [Verification run](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)
+[Changes and verification scope](https://github.com/$GITHUB_REPOSITORY/blob/$tag/PLAYTEST-6.md) · [Build and Windows launch checks](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)
 
-The RX 580 frame rate and real voyage still need a player test. The geography audit identified missing inland water. New waterways, locks and landmarks are still in development.
 EOF
 export GH_REPO="$GITHUB_REPOSITORY"
-gh release create "$tag" "$zip" SHA256SUMS.txt WORLD-TESTS.txt --target "$GITHUB_SHA" --draft --prerelease --title 'Port Royal Atlantic 0.6.4-playtest.5 · Chart and harbor corrections' --notes-file release.md
+gh release create "$tag" "$zip" SHA256SUMS.txt WORLD-TESTS.txt --target "$GITHUB_SHA" --draft --prerelease --title 'Port Royal Atlantic 0.6.4-playtest.6 · Inland waterways and voyage saves' --notes-file release.md

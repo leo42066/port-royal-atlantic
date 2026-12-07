@@ -5,6 +5,7 @@ const PATCH_SIZE := Vector2i(1025,1025)
 const PATCH_INTERVAL := 3.0
 const PATCH_LENGTH := 3072.0
 var pages=ZIPReader.new()
+var inland_pages=ZIPReader.new()
 var deep:=PackedByteArray()
 var origin: Vector2
 var dimensions: Vector2i
@@ -28,11 +29,12 @@ func read_field(path: String, size: Vector2i) -> PackedByteArray:
 func setup(at: Vector2,size: Vector2i,interval: float):
 	origin=at
 	pages.open("res://americas/coasts.zip")
+	inland_pages.open("res://globe/inland-pages.zip")
 	var empty:=Image.create_empty(513,513,false,Image.FORMAT_RH);empty.fill(Color(-30.,0,0));deep=empty.get_data()
 	dimensions=size
 	spacing=interval
 	var far_size:=Vector2i((size.x-1)/4+1,(size.y-1)/4+1)
-	world_texture=texture_from(read_field("res://americas/horizon.bin",far_size),far_size)
+	world_texture=texture_from(read_field("res://globe/inland-horizon.bin",far_size),far_size)
 	passage=read_field("res://terrain/atlas/passage.bin",PATCH_SIZE)
 	passage_texture=texture_from(passage,PATCH_SIZE)
 	focus(Vector2.ZERO)
@@ -43,7 +45,9 @@ func load_tile(key: Vector2i) -> PackedByteArray:
 	if active_tiles.has(key):return active_tiles[key]
 	var name:="h_%d_%d.bin"%[key.x,key.y]
 	var field:=deep
-	if pages.file_exists(name):
+	if inland_pages.file_exists(name):
+		field=inland_pages.read_file(name).decompress(513*513*2,FileAccess.COMPRESSION_DEFLATE)
+	elif pages.file_exists(name):
 		field=pages.read_file(name).decompress(513*513*2,FileAccess.COMPRESSION_DEFLATE)
 	elif FileAccess.file_exists("res://terrain/atlas/"+name):field=read_field("res://terrain/atlas/"+name,Vector2i(513,513))
 	active_tiles[key]=field; recent.append(key)

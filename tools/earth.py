@@ -28,7 +28,21 @@ with zipfile.ZipFile(file) as z: raw=np.frombuffer(z.read('etopo1_ice_g_i2.bin')
 h=raw[(np.clip(90-lat,0,180)*60).astype(int)[:,None],((lon+180)*60).astype(int)[None,:]%21600].astype('f4');del raw
 h=np.where(h<0,np.maximum(-30,h*.35-4),np.maximum(2,h*.068+2))
 h=nd.gaussian_filter(h,.53)
+import hydrography
+old=hydrography.region(old,np.array(a['origin']))
 h[dy:dy+2561,dx:dx+1665]=old[::2,::2]
+surveyed=hydrography.surveyed_mask(h.shape,origin,96.)
+hydrography.carve(h,surveyed)
+# Both sides of the Baltic coastline matter. Elevation rounding alone can turn
+# low-lying coastal land into open water. Keep the surveyed Neva approach wet.
+window=np.ix_((lat>58.36)&(lat<60.89),(lon>20.51)&(lon<30.49))
+bay=h[window]
+bay[surveyed[window]==0]=np.maximum(2.5,bay[surveyed[window]==0])
+h[window]=bay
+del surveyed
+islets=hydrography.surveyed_mask(h.shape,origin,96.,islands=True)
+np.maximum(h,3.,out=h,where=islets>0)
+del islets
 # Game-scale channels preserve narrow passages that disappear at ocean-chart resolution.
 channels=[
  [(31.38,32.32),(30.84,32.32),(30.58,32.30),(30.44,32.38),(30.30,32.44),(30.17,32.57),(29.95,32.55),(29.78,32.56)],
@@ -89,6 +103,9 @@ for row in csv.DictReader(open('tools/world_calls.csv')):
   j=np.argmin(vals)
   if vals[j]<best[0]:best=(vals[j],xy[j],angle)
  _,q,angle=best
+ # Existing careers store berth-relative coordinates in this harbor frame.
+ if name=='Helsinki':
+  q=grid([202188.,-116892.]);angle=math.pi/3
  style=row['style'];template=[15,11,3,2,7,8,5,3,5,2][styles.index(style)]
  port=dict(name=name,lon=ln,lat=lt,p=pos(*q).tolist(),angle=angle,template=template,style=style,export_good=goods[len(ports)%len(goods)])
  if port['export_good'] not in a['items']:port['export_good']='timber'

@@ -476,7 +476,7 @@ func update(step:float,p:Vector2,clock:float,world,w:float):
 		if world is Node and "atmosphere" in world:
 			var local_weather=world.atmosphere.local_weather
 			if local_weather!=null:
-				sun_height=minf(sun_height,lerpf(.06,-.075,maxf(smoothstep(.30,.72,float(local_weather.get("fog",0.))),1.-smoothstep(1400.,3300.,float(local_weather.get("visibility_m",10000.))))))
+				sun_height=minf(sun_height,lerpf(sun_height,-.075,maxf(smoothstep(.30,.72,float(local_weather.get("fog",0.))),1.-smoothstep(1400.,3300.,float(local_weather.get("visibility_m",10000.))))))
 		stern.illumination(sun_height,clock)
 		for key in ["DistantWick","BowWick"]:
 			var light=stern.get_node(key)
@@ -538,17 +538,14 @@ func build_model(kind:int)->Node3D:
 	var lamp:=Lanterns.new()
 	lamp.name="SternLight";lamp.use_working_light()
 	model.add_child(lamp)
-	var rise:float=[1.20,1.05,2.10,5.15,5.35,6.75,5.40][kind]
-	var wick:=Vector3(0,model.deck_height()+rise,model.LENGTH[kind]*.43)
-	lamp.candle_fixture(wick)
-	var bow:=Vector3(0,model.deck_height()+float([1.,1.,1.4,2.25,2.65,3.40,2.8][kind]),-model.LENGTH[kind]*.36)
-	lamp.candle_fixture(bow)
-	for head:Vector3 in [wick,bow]:
-		var standard:=MeshInstance3D.new()
-		var iron:=CylinderMesh.new()
-		iron.height=head.y-.22;iron.top_radius=.024;iron.bottom_radius=.048;iron.radial_segments=8;iron.rings=0
-		var finish:=StandardMaterial3D.new();finish.albedo_color=Color("#473421");iron.material=finish
-		standard.mesh=iron;lamp.add_child(standard);standard.position=Vector3(head.x,iron.height*.5,head.z)
+	# Attachment heights sampled on the rendered traffic hulls at the two deck positions.
+	var stern_deck:float=[1.1333, 0.8487, 1.2287, 4.4386, 5.5371, 6.5671, 5.3491][kind]
+	var bow_deck:float=[1.1136, 0.8036, 1.1836, 2.276, 2.5574, 3.1228, 2.7505][kind]
+	var stern_base:=Vector3(float(model.BEAM[kind])*(.075 if kind>=3 else .05),stern_deck,float(model.LENGTH[kind])*.39)
+	var bow_base:=Vector3(float(model.BEAM[kind])*.05,bow_deck,-float(model.LENGTH[kind])*.36)
+	var fixture_style:String=["","","","french","dutch","spanish",""][kind]
+	var wick:=mount_lantern(lamp,stern_base,.25 if kind<3 else .54,fixture_style)
+	var bow:=mount_lantern(lamp,bow_base,.18 if kind<3 else .34,fixture_style)
 	var glint:=MeshInstance3D.new()
 	glint.name="DistantWick"
 	glint.mesh=QuadMesh.new()
@@ -568,3 +565,19 @@ func build_model(kind:int)->Node3D:
 		rope.mesh=cord;rope.name="Moor%d"%span;model.add_child(rope)
 		rope.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return model
+
+
+func mount_lantern(lamp,base:Vector3,height:float,style:String)->Vector3:
+	var timber:=MeshInstance3D.new()
+	var block:=BoxMesh.new()
+	block.size=Vector3(.19,height,.20)
+	var finish:=StandardMaterial3D.new()
+	finish.albedo_texture=preload("res://assets/wood.jpg")
+	finish.albedo_color=Color("#70503b")
+	block.material=finish
+	timber.mesh=block
+	timber.position=base+Vector3.UP*height*.5
+	lamp.add_child(timber)
+	var burner:=base+Vector3.UP*(height+.115)
+	lamp.fixture(burner-lamp.BURNER,0.,"portable",style)
+	return burner

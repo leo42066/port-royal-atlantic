@@ -43,6 +43,10 @@ static func arrange(ports):
 const District=preload("res://world/district.gd")
 var exteriors:Array=[]
 var models:Array=[]
+const BUSINESSES=preload("res://world/businesses.json")
+const SURFACES=preload("res://world/building_surfaces.json")
+static func business(town:String,role:String)->String:
+	return str(BUSINESSES.data.get(town,{}).get(role,town))
 static func at(room:Dictionary,v:Array)->Vector2:
 	return District.transform_point(room,v) if room.has("yaw") else room.front+offset(v)
 static func inside(room:Dictionary,p:Vector2)->bool:
@@ -75,13 +79,21 @@ func add(harbor,role:String,structure):
 	models.append(ob)
 	var name_text:String=harbor.atlas.ports[harbor.id].name
 	var shop_title:String={"office":"Shipping Office","receiving":"Warehouse","shop":"Provisions","yard":"Shipyard"}[role]
-	for pos in BOARDS.get(room.spec.id,[]):
+	var boards:Array=BOARDS.get(room.spec.id,[])
+	for pos in boards:
 		var wide:float=pos[3];var high:float=pos[4]
 		var center=Vector3(float(pos[0])+wide*.5,float(pos[1])+high*.5,float(pos[2])+.012)
-		timber(ob,center,Vector3(wide+.012,high+.012,.019))
-		var store:String=room.spec.name if room.spec.city==name_text else name_text
-		inscribe(ob,store.to_upper(),center+Vector3(0,high*.14,.014),wide,high*.29,harbor.label_font)
-		inscribe(ob,shop_title.to_upper(),center+Vector3(0,-high*.21,.014),wide,high*.21,harbor.label_font)
+		var mount:=Node3D.new()
+		ob.add_child(mount)
+		mount.position=center
+		if pos.size()>5:
+			mount.position=Vector3(pos[0],pos[1],pos[2])
+			mount.rotation.y=pos[5]
+		center=Vector3.ZERO
+		timber(mount,center,Vector3(wide+.012,high+.012,.019),name_text+role)
+		var store:=business(name_text,role)
+		inscribe(mount,store.to_upper(),center+Vector3(0,high*.14,.014),wide,high*.29,harbor.label_font)
+		inscribe(mount,(name_text+" · "+shop_title).to_upper(),center+Vector3(0,-high*.21,.014),wide,high*.21,harbor.label_font)
 	if not room.has("yaw"):
 		var outside=room.spec.service_route[0]
 		var q:=at(room,[outside[0],0,0])
@@ -102,7 +114,9 @@ func add(harbor,role:String,structure):
 			if away.length_squared()<.1:away=Vector2(0.,-1.).rotated(-yaw)
 			staff+=away*.85
 			facing=atan2(-away.x,-away.y)
-		harbor.actor({"shop":"merchantwoman","office":"clerk","yard":"chandler"}[role],{"shop":"counter","office":"ledger","yard":"twine"}[role],Vector3(staff.x,room.floor,staff.y),facing,harbor.id*.19)
+		var resident=harbor.actor({"shop":"merchantwoman","office":"clerk","yard":"chandler"}[role],{"shop":"counter","office":"ledger","yard":"twine"}[role],Vector3(staff.x,room.floor,staff.y),facing,harbor.id*.19)
+		if role=="office":
+			resident.book.position.y=float(SURFACES.data[room.spec.id].book[1])+.002
 func sky(sun:float):
 	var value:=smoothstep(-.08,.17,sun)
 	var night:=sun<.045
@@ -144,11 +158,13 @@ func staged(harbor,slot:int)->Vector3:
 
 # The Royal quay uses a prebuilt masonry batch. Service boards are independent
 # so rebuilding the facade doesn't require rebaking the entire quay.
-static func timber(parent,site:Vector3,dimensions:Vector3):
+static func timber(parent,site:Vector3,dimensions:Vector3,brand:String):
 	var mesh:=BoxMesh.new();mesh.size=dimensions
 	var material:=StandardMaterial3D.new()
 	material.albedo_texture=preload("res://art/surfaces/brown_planks_03_diff_1k.jpg")
-	material.albedo_color=Color(.35,.28,.20);material.roughness=.85
+	var paints:=[Color("#205354"),Color("#613c32"),Color("#37485c"),Color("#584831"),Color("#334d3c")]
+	material.albedo_color=paints[posmod(brand.hash(),paints.size())]
+	material.roughness=.85
 	mesh.material=material
 	var ob=MeshInstance3D.new();ob.mesh=mesh;ob.position=site
 	parent.add_child(ob)
@@ -159,7 +175,7 @@ static func inscribe(ob:Node3D,words:String,p:Vector3,width:float,height:float,f
 	label.shaded=true;label.outline_size=0;label.double_sided=false
 	label.pixel_size=minf(height/45.,width*.90/maxf(font.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,56).x,1.))
 	label.position=p;ob.add_child(label)
-const BOARDS={"boston/provision_shop": [[-2.44, 2.7433, 0.4289, 2.34, 0.5733]],
+const BOARDS={"port_royal/provision_shop":[[2.82,3.16,.526,2.27,.59,0.],[1.29,3.10,-4.15,1.62,.435,PI*.5],[-5.11,2.99,-3.70,1.56,.42,PI*.5]],"boston/provision_shop": [[-2.44, 2.7433, 0.4289, 2.34, 0.5733]],
 	"boston/shipping_office": [[-1.87, 3.5407, -9.266, 2.28, 0.5586], [-0.0151, 2.8952, 0.4289, 2.57, 0.6296]],
 	"boston/shipyard": [[-1.8903, 2.7482, 0.4289, 2.79, 0.6836], [-1.355, 2.7005, -8.3711, 1.7099, 0.419]],
 	"boston/warehouse": [[-2.0809, 3.5482, 0.4289, 2.79, 0.6836], [-0.4102, 3.0819, -8.331, 1.7801, 0.4362]],

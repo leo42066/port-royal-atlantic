@@ -1,4 +1,5 @@
 extends Node
+const Weight = preload("res://ui/weight.gd")
 # Cargo contacts run in hull coordinates. Ocean translation never teleports the bodies.
 const CASK = preload("res://assets/cask.glb")
 const CRATE = preload("res://assets/wooden_crate_01.glb")
@@ -547,7 +548,7 @@ func handle() -> String:
 	var target:=pick_target()
 	if not target.is_empty():
 		grab(target)
-		return "%s · %d lb" % [Supplies.supply_name(target) if target.has("equipment") else book.job(target.lot).good.capitalize(),target.lb]
+		return "%s · %s" % [Supplies.supply_name(target) if target.has("equipment") else book.freight_label(target),Weight.pounds(target.lb)]
 	if game.ashore and game.foot.distance_to(game.atlas.service_at(game.last_port,"shop"))<4.:
 		for item in book.packages.values():
 			if item.get("shop_display",false) and item.where=="shore" and item.port==game.last_port:
@@ -560,7 +561,7 @@ func handle() -> String:
 			var specific:Dictionary=book.packages[obj.get_meta("package")]
 			if specific.where=="staged":
 				grab(specific)
-				return "%s · %d lb" % [specific.kind,specific.lb]
+				return "%s · %s" % [book.freight_label(specific),Weight.pounds(specific.lb)]
 		return "Aim at a marked crate or barrel in the receiving bay."
 	return "Look at a package within reach."
 

@@ -1,4 +1,5 @@
 extends PanelContainer
+const Weight = preload("res://ui/weight.gd")
 const CoastalAudio = preload("res://weather/coastal_audio.gd")
 const PATH="user://options.cfg"
 const SECTIONS=["Graphics","Audio","Controls","Gameplay","HUD"]
@@ -35,6 +36,7 @@ func persist():
 func setup(voyage):
 	game=voyage;ui=game.ui;ui.root.add_child(self)
 	cfg.load(PATH)
+	Weight.metric=value("Weight Units","Freedom Units")=="Metric"
 	rebuild_keyboard()
 	if not cfg.has_section_key("preferences","Preset"):
 		# Keep graphics and audio choices made in earlier releases.
@@ -121,6 +123,7 @@ func show_section(name_text:String):
 			probability_slider=slider("Rain probability",game.ocean.surface_weather.probability)
 			note("Chance that the next weather system brings rain. 0% gives dry arrivals and 100% gives rainy arrivals. A front already overhead runs its course.")
 		"HUD":
+			choice("Weight Units",["Freedom Units","Metric"],value("Weight Units","Freedom Units"))
 			choice("Clock format",["12-hour","24-hour"],value("Clock format","12-hour"))
 			choice("Survival bars",["Labeled","Compact"],value("Survival bars","Labeled"))
 			check_box("Show percentages",value("Show percentages",true))
@@ -230,6 +233,7 @@ func change(key:String,v:Variant):
 	else:
 		put(key,v)
 		if key in ["Cloud detail","Shadow detail","Harbor reflections"]:put("Preset","Custom")
+	if key=="Weight Units":Weight.metric=v=="Metric"
 	match section:
 		"Gameplay":game.ocean.surface_weather.probability=clampi(int(v),0,100)
 		"Audio":apply_audio()

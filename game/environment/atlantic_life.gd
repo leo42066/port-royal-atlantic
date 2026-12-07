@@ -111,24 +111,11 @@ func cue(key:String,at:Vector3,gain:float,reach:float,local:=false):
 		v.play();audible_events+=1;return
 
 func roof_perch(h, building:String, fraction:float) -> Vector3:
-	for row in h.plan.buildings:
-		if row[0]!=building:continue
-		var mesh:Mesh=h.mesh_for(building)
-		var bounds:=mesh.get_aabb()
-		var point:=bounds.get_center()
-		point.z+=fraction*bounds.size.z
-		point.x+=.035*bounds.size.x
-		var above:=Vector3(point.x,bounds.end.y+1.,point.z)
-		var below:=Vector3(point.x,bounds.position.y-1.,point.z)
-		var surface:Vector3=below
-		var faces:=mesh.get_faces()
-		for j in range(0,faces.size(),3):
-			var hit=Geometry3D.segment_intersects_triangle(above,below,faces[j],faces[j+1],faces[j+2])
-			if hit!=null and hit.y>surface.y:surface=hit
-		if surface.y<=below.y:continue
-		var basis:=Basis(Vector3.UP,-row[3]).scaled_local(Vector3(row[4],row[6],row[5]))
-		return h.transform * (basis*surface+Vector3(row[1],row[7],row[2]))
-	return h.transform * (Vector3(-4.75,1.4425,8.))
+	var room:Dictionary=h.plan.waterfront[building]
+	var seats:Array=h.waterfront.SURFACES.data[room.spec.id].roof
+	var seat:Array=seats[0 if fraction<0. else 1]
+	var xz:Vector2=room.front+Vector2(seat[0],seat[2]).rotated(-float(room.get("yaw",PI*.5)))
+	return h.transform*Vector3(xz.x,room.floor+float(seat[1]),xz.y)
 
 const GULL_NEAR = preload("res://environment/gull-near.scn")
 const GULL_FAR = preload("res://environment/gull-far.scn")

@@ -323,7 +323,16 @@ func buy_ingredient(species:String) -> String:
 	money-=price;pantry.add(species)
 	return "Bought raw "+species.to_lower()+"."
 
-func refit() -> String:
-	var result := super.refit()
-	if not result.begins_with("Refit complete"):return result
-	return "Ketch refitted · escort eligible · +8 water · paid 300 silver." if hull==2 else "Sloop refitted · quicker hoist and reef · +4 water · paid 60 silver."
+func freight_label(box:Dictionary)->String:
+	if box.has("equipment"):return str(box.kind)
+	var lot=job(box.lot)
+	if lot==null:return str(box.kind)
+	var name:String=lot.good.capitalize()
+	if lot.private:return name
+	return "%s · To %s · #%d"%[name,atlas.ports[lot.dest].name,lot.id]
+
+func loaded_freight_lb()->float:
+	var pounds:=0.
+	for box in packages.values():
+		if not box.has("equipment") and box.where in ["deck","hold","transit"]:pounds+=float(box.lb)
+	return pounds

@@ -1,4 +1,5 @@
 extends Node3D
+const Weight = preload("res://ui/weight.gd")
 const Fleet=preload("res://fleet.gd")
 const Harbor=preload("res://harbor.gd")
 const Economy=preload("res://freight_book.gd")
@@ -72,7 +73,9 @@ var low=false
 var muted=false
 var fps=false
 var update_t=0.
-var save_t=0.
+var profiles=preload("res://ui/career_saves.gd").new()
+var next_auto_ms:=0
+var played_seconds:=0.
 var cursor=1
 var route_points:=PackedVector2Array()
 var discovery_note:Label
@@ -386,6 +389,32 @@ func resume():
 	inventory.hide()
 	page="";charts=false;desk.frame.hide();ui.map_panel.hide();ui.play();Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 func menu_cmd(cmd:String):
+	if cmd=="load_list":
+		menu("load_list")
+		var options:OptionButton=ui.options.get_node("SavedVoyages")
+		for path in profiles.list_paths([SAVE,SAVE+".bak",AMERICAS_SAVE,AMERICAS_SAVE+".bak",ATLANTIC,ATLANTIC+".bak",PREVIOUS,PREVIOUS+".bak"]):
+			var c:=ConfigFile.new()
+			if c.load(path)!=OK or c.get_value("meta","version",0) not in [2,3]:continue
+			var category:="Career"
+			var base:String=path.get_file()
+			if base.ends_with(".bak"):category="Backup"
+			if base.begins_with("auto-"):category="Autosave"
+			if base.begins_with("manual-"):category="Manual"
+			var stamp:=Time.get_datetime_string_from_unix_time(FileAccess.get_modified_time(path),true)
+			var summary:String=c.get_value("meta","caption","")
+			if summary=="":
+				var trade:Dictionary=c.get_value("world","trade",{})
+				summary="%s · %s · %d silver"%[Fleet.NAMES[int(trade.get("hull",0))],atlas.ports[int(c.get_value("ship","last_port",0))].name,int(trade.get("money",0))]
+			options.add_item("%s · %s UTC · %s"%[category,stamp,summary])
+			options.set_item_metadata(options.item_count-1,path)
+		return
+	if cmd=="load_selected":
+		var pick:OptionButton=ui.options.get_node("SavedVoyages")
+		if pick.selected>=0 and read_save(pick.get_item_metadata(pick.selected)):
+			inspecting=false
+			active=true
+			resume()
+		return
 	if cmd.begins_with("begin/"):
 		inspecting=false;new_game(int(cmd.get_slice("/",1)));return
 	if cmd=="environment":
@@ -458,13 +487,19 @@ func menu_cmd(cmd:String):
 		"settings":menu("settings")
 		"back":menu("pause" if active else "start")
 		"save":
-			var ok=write_save();resume();ui.message("Voyage saved" if ok else "Could not write save")
+			var ok=write_save("manual");resume();ui.message("Voyage saved" if ok else "Could not write save")
 		"title":
 			if inspecting or write_save():active=false;inspecting=false;p=Vector2.ZERO;tied=true;ashore=false;menu("start")
 		"quit":
 			if active:write_save()
 			get_tree().quit()
 func new_game(start_port:=0,arrival_climate:=-1,start_hull:=0):
+	if not inspecting and not profiles.allocate():
+		menu("start")
+		ui.message("Could not create a new career.")
+		return
+	next_auto_ms=Time.get_ticks_msec()+1800000
+	played_seconds=0.
 	panama.reset();offshore.reset()
 	ui.chart.marks.clear()
 	ui.chart.has_view=false
@@ -476,16 +511,16 @@ func new_game(start_port:=0,arrival_climate:=-1,start_hull:=0):
 	econ=Economy.new();econ.initialize(atlas);econ.hull=start_hull;traffic.econ=econ
 	traffic.setup(atlas,econ)
 	last_port=start_port;p=atlas.ports[start_port].p;foot=Harbor.PIER;heading=float(atlas.ports[start_port].angle);yaw=-.35;pitch=-.12
-	speed=0.;turn=0.;sail=.48;trim=.42;heel=0.;tied=true;ashore=false;helm=true;anchored=false;station="";storm=.03;clock=0.;save_t=0.;active=true
+	speed=0.;turn=0.;sail=.48;trim=.42;heel=0.;tied=true;ashore=false;helm=true;anchored=false;station="";storm=.03;clock=0.;active=true
 	start_weather(arrival_climate)
 	deck_wetness=ocean.surface_weather.sample(p).y
 	below=false;below_at=Vector2.ZERO;town_last=-1;build_ship();snap_berth();set_dest(1 if start_port==0 else (start_port-1 if start_port>=50 else 0));resume();angling.saved_equipment();econ.make_board(start_port);econ.remember(start_port,clock);write_save();ui.message("E to leave the helm, then walk the gangplank. Follow the quay signs to the shipping office.")
 func valid_save()->bool:
-	for f in [SAVE,SAVE+".bak",AMERICAS_SAVE,AMERICAS_SAVE+".bak",ATLANTIC,ATLANTIC+".bak",PREVIOUS,PREVIOUS+".bak"]:
+	for f in profiles.list_paths([SAVE,SAVE+".bak",AMERICAS_SAVE,AMERICAS_SAVE+".bak",ATLANTIC,ATLANTIC+".bak",PREVIOUS,PREVIOUS+".bak"]):
 		var cfg=ConfigFile.new()
 		if cfg.load(f)==OK and cfg.get_value("meta","version",0) in [2,3]:return true
 	return false
-func write_save()->bool:
+func write_save(kind:="resume")->bool:
 	if not active or inspecting:return false
 	stow.snapshot()
 	var c=ConfigFile.new();c.set_value("meta","version",3);c.set_value("meta","wind_model",3);c.set_value("meta","world_atlas",1)
@@ -512,16 +547,18 @@ func write_save()->bool:
 	weather.advance(0.,clock)
 	c.set_value("world","forge_surface",weather.snapshot())
 	c.set_value("world","trade",econ.state());c.set_value("world","traffic",traffic.ships);c.set_value("world","traffic_state",traffic.snapshot())
-	var path=ProjectSettings.globalize_path(SAVE)
-	if c.save(path+".tmp")!=OK:return false
-	if FileAccess.file_exists(path):
-		if FileAccess.file_exists(path+".bak") and DirAccess.remove_absolute(path+".bak")!=OK:return false
-		if DirAccess.rename_absolute(path,path+".bak")!=OK:return false
-	return DirAccess.rename_absolute(path+".tmp",path)==OK
-func read_save()->bool:
+	c.set_value("meta","played_seconds",played_seconds)
+	var nearest:=int(atlas.nearest(p))
+	var location:String=atlas.ports[nearest].name if tied else "At sea near "+str(atlas.ports[nearest].name)
+	var date:=Time.get_datetime_dict_from_unix_time(floori((weather.world.utc(clock)-2440587.5)*86400.+longitude_seconds()))
+	var stamp:=" · %d/%d %02d:%02d"%[date.month,date.day,date.hour,date.minute]
+	c.set_value("meta","caption","%s · %s → %s · %d silver%s · %dh %02dm sailed"%[Fleet.NAMES[econ.hull],location,atlas.ports[dest].name,econ.money,stamp,int(played_seconds)/3600,(int(played_seconds)/60)%60])
+	return profiles.store(c,kind)
+func read_save(selected:="")->bool:
 	sea_work.hook.reset()
 	ocean.life.reset_visit()
-	for path in [SAVE,SAVE+".bak",AMERICAS_SAVE,AMERICAS_SAVE+".bak",ATLANTIC,ATLANTIC+".bak",PREVIOUS,PREVIOUS+".bak"]:
+	var paths:Array=[selected] if selected!="" else profiles.resume_paths([SAVE,SAVE+".bak",AMERICAS_SAVE,AMERICAS_SAVE+".bak",ATLANTIC,ATLANTIC+".bak",PREVIOUS,PREVIOUS+".bak"])
+	for path in paths:
 		var c=ConfigFile.new()
 		if c.load(path)!=OK or c.get_value("meta","version",0) not in [2,3]:continue
 		if path in [SAVE,SAVE+".bak",AMERICAS_SAVE,AMERICAS_SAVE+".bak"] and not c.has_section_key("meta","world_atlas") and not inspecting:
@@ -530,6 +567,9 @@ func read_save()->bool:
 				var outpath:=ProjectSettings.globalize_path(original)
 				if DirAccess.copy_absolute(ProjectSettings.globalize_path(path),outpath+".tmp")!=OK or FileAccess.get_sha256(path)!=FileAccess.get_sha256(original+".tmp") or DirAccess.rename_absolute(outpath+".tmp",outpath)!=OK:
 					push_warning("Could not preserve pre-1.4 weather backup. The normal rolling save is still in use.")
+		profiles.on_load(path)
+		next_auto_ms=Time.get_ticks_msec()+1800000
+		played_seconds=c.get_value("meta","played_seconds",0.)
 		var recording = c.get_value("audio", "voyage_music", {})
 		saved_song = recording if recording is Dictionary else {}
 		for k in SAVE_FIELDS:set(k,c.get_value("ship",k,get(k)))
@@ -625,7 +665,7 @@ func open_desk(type:String):
 	write_save()
 func desk_cmd(cmd:String,val:Variant):
 	var msg=""
-	if cmd in ["refit","hull","service"]:return
+	if cmd in ["refit","hull","return_ship","service"]:return
 	if cmd in ["quote","cancel_order","confirm_order"]:
 		if page!="desk" or journal_page!="yard" or not tied:return
 		if cmd=="quote":desk.quote(last_port,econ,val[0],val[1])
@@ -654,10 +694,10 @@ func desk_cmd(cmd:String,val:Variant):
 		"buy":msg=econ.buy(last_port,val)
 		"water","food":msg=econ.provision(cmd=="food")
 		"refit":msg=econ.refit()
-		"hull","service":
+		"hull","return_ship":
 			if not stow.bodies.is_empty() or econ.carry_id!="" or econ.transit_count()>0:
 				desk.caption.text="Set your freight ashore before changing ships.";return
-			var old=econ.hull;msg=econ.service(last_port) if cmd=="service" else econ.exchange(val)
+			var old=econ.hull;msg=econ.return_merchant_ship() if cmd=="return_ship" else econ.exchange(val)
 			if old!=econ.hull:
 				if cmd=="hull":econ.builder=preload("res://world/yards.gd").made(atlas.ports[last_port].name,econ.hull)
 				econ.pack_lanterns();econ.pantry.exchange_ship();build_ship();snap_berth()
@@ -767,7 +807,7 @@ func _input(e:InputEvent):
 					else:anchored=not anchored;push_off_velocity=Vector2.ZERO;navigation_remainder=Vector2.ZERO;ui.message("Anchor set" if anchored else "Anchor weighed")
 			KEY_1:use_provision(true)
 			KEY_2:use_provision(false)
-			KEY_F5:ui.message("Voyage saved" if write_save() else "Could not write save")
+			KEY_F5:ui.message("Voyage saved" if write_save("manual") else "Could not write save")
 			KEY_H:menu("settings")
 	if active and page=="" and e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and e.pressed:
 		if passage.route==passage.FREE and passage.aiming_at_door():
@@ -872,17 +912,22 @@ func interact():
 	tied=true;anchored=false;last_port=closest;speed=0.;turn=0.;sail=.12;heel=0.;snap_berth()
 	var landed:int=stow.land_old_freight(true) if econ.transit_count()>0 else 0
 	dirty_loads=true
-	econ.make_board(last_port);econ.remember(last_port,clock);set_dest(dest);write_save()
+	econ.make_board(last_port);econ.remember(last_port,clock);set_dest(dest);write_save("auto")
 	ui.message(econ.cargo_notice if landed else "Made fast at "+str(atlas.ports[last_port].name)+". E to leave the helm, then walk ashore.")
 func handle_cargo(_count:int):
+	var contract:Variant=null
+	if econ.packages.has(econ.carry_id):
+		var held:Dictionary=econ.packages[econ.carry_id]
+		if held.has("lot"):contract=econ.job(held.lot)
 	var message:String
 	if sea_work.at_barrel():
 		message=sea_work.recover()
 	else:
 		message=stow.handle()
-	ui.message(message)
 	dirty_loads=true
-	write_save()
+	var completed:bool=contract!=null and not contract.private and contract.done==contract.qty
+	if not write_save("auto" if completed else "resume"):message+=" · Could not write save."
+	ui.message(message)
 
 func key(k:Key)->float:return 1. if page not in ["chart","inventory","chest"] and preferences.held(k) else 0.
 func walk(dt:float):
@@ -982,8 +1027,11 @@ func _physics_process(dt:float):
 	sea_work.step(dt)
 	angling.step(dt)
 	if econ.carry_id!="":stow.turn_held(dt,key(KEY_R)-key(KEY_Q),key(KEY_SHIFT)>0.,key(KEY_CTRL)>0.)
-	save_t+=dt;collision_timer=maxf(0,collision_timer-dt)
-	if save_t>=35:save_t=0;write_save()
+	collision_timer=maxf(0,collision_timer-dt)
+	played_seconds+=dt
+	if not inspecting and Time.get_ticks_msec()>=next_auto_ms:
+		next_auto_ms=Time.get_ticks_msec()+1800000
+		if not write_save("auto"):ui.message("Could not write the timed autosave.")
 	if page=="" and not helm and station=="":
 		var old_route:int=passage.route
 		var old_deck:Vector2=deck
@@ -1251,9 +1299,9 @@ func write_hud():
 	if context!="":ui.prompt.text=context
 	elif econ.carry_id!="":
 		var box:Dictionary=econ.packages[econ.carry_id]
-		ui.prompt.text="%s · %d lb · G release · Wheel reach · Q/R turn · Shift pitch · Ctrl roll%s"%[box.kind,box.lb," · T turn on side" if box.kind=="Barrel" else ""]
+		ui.prompt.text="%s · %s · G release · Wheel reach · Q/R turn · Shift pitch · Ctrl roll%s"%[econ.freight_label(box),Weight.pounds(box.lb)," · T turn on side" if box.kind=="Barrel" else ""]
 		if ashore and tied and foot.distance_to(passage.pier_end)<2.:ui.prompt.text+=" · Walk aboard"
-		elif ashore and atlas.at_receiving(last_port,foot):ui.prompt.text="Receiving A · G hand over package"
+		elif ashore and atlas.at_receiving(last_port,foot):ui.prompt.text=econ.freight_label(box)+" · G hand over package"
 		elif passage.near_hatch():ui.prompt.text+=" · V close hatch" if passage.hatch_open else " · V open hatch"
 	elif not helm:
 		var nearby:Dictionary=stow.pick_target()
@@ -1262,7 +1310,7 @@ func write_hud():
 			if nearby.has("equipment"):
 				ui.prompt.text=stow.Supplies.supply_name(nearby)+(" · F open" if nearby.equipment=="chest" else " · F drink" if nearby.equipment=="cask" else " · F return to bag")+" · G carry"
 				return
-			ui.prompt.text="%s · %s · %d lb · G pick up"%[lot.good.capitalize(),nearby.kind,nearby.lb]
+			ui.prompt.text="%s · %s · %s · G pick up"%[econ.freight_label(nearby),nearby.kind,Weight.pounds(nearby.lb)]
 		elif passage.near_hatch():ui.prompt.text=("Cargo hatch open · Walk the steps · V or click door to close" if passage.hatch_open else "Cargo hatch · V or click door to open")
 		elif tied and not below and not ashore:ui.prompt.text="Walk the gangplank to go ashore  ·  E at the tiller to steer"
 	if (helm or context=="") and panama.notice()!="":ui.prompt.text=panama.notice()

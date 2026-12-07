@@ -179,24 +179,23 @@ func exchange(id:int)->String:
 	var net=int(Fleet.PRICES[id])-floori(float(Fleet.PRICES[hull])*.60)
 	if net>money:return "The shipyard needs %d more silver."%(net-money)
 	money-=net;hull=id;coastal=false;ocean_fit=false;board_port=-1;return "Papers signed. Your new ship is at the berth."
-func service(port:int)->String:
-	if port not in [0,1,2,6,11,12,13,14,15] and atlas.ports[port].name!="London":return "Call at an English shipping yard."
-	if commission.is_empty():
-		if tier()<3:return "The escort assignment requires an ocean-ready ship."
-		if occupied()>Fleet.SLOTS[6]:return "Clear freight until 64 slots will hold your bookings."
-		commission={"hull":hull,"coastal":coastal,"ocean_fit":ocean_fit};hull=6;coastal=false;ocean_fit=false
-		board_port=-1;return "Service papers signed. Your merchant vessel is held for your return."
+func return_merchant_ship()->String:
+	if hull!=6 or commission.is_empty():return "No vessel is held by the yard."
 	if occupied()>Fleet.SLOTS[int(commission.hull)]:return "Clear enough cargo for your merchant ship."
-	hull=commission.hull;coastal=commission.coastal;ocean_fit=commission.ocean_fit;commission={};board_port=-1
-	return "Escort returned to the navy. Your merchant ship is ready."
+	hull=commission.hull
+	coastal=commission.coastal
+	ocean_fit=commission.ocean_fit
+	commission={}
+	board_port=-1
+	return "Your merchant ship is ready."
 func refit()->String:
-	var cost=60 if hull==0 else 300
-	if hull not in [0,2] or (hull==0 and coastal) or (hull==2 and ocean_fit):return "This ship has no outstanding range refit."
-	if money<cost:return "The refit costs %d silver."%cost
-	money-=cost
-	if hull==0:coastal=true;water+=4
-	else:ocean_fit=true;water+=8
-	board_port=-1;return "Refit complete. The clerk can offer longer routes."
+	if hull!=0 or coastal:return "No sail-handling refit available."
+	if money<60:return "The sail-handling refit costs 60 silver."
+	money-=60
+	coastal=true
+	water+=4
+	board_port=-1
+	return "Sloop refitted · quicker hoist and reef · +4 water · paid 60 silver."
 func advance(t:float):
 	if t-last_market<240:return
 	last_market=t

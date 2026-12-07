@@ -35,8 +35,15 @@ var panama
 func wave(p:Vector2, t:float, storm:float)->float:
 	if panama and p.y>=15120. and p.y<=16992. and absf(p.x-panama.center(p.y))<panama.width(p.y)+18.:return panama.surface(p)
 	var calm := .22+.78*smoothstep(22,150,p.distance_to(shelter_at))
-	var depth_factor:=smoothstep(-.12,3.5,-float(atlas.mapped_height(p)))
-	return calm*depth_factor*wind_sea.displacement(p,t)
+	var bed:=float(atlas.mapped_height(p))
+	var depth_factor:=smoothstep(-.12,3.5,-bed)
+	return calm*(depth_factor*wind_sea.displacement(p,t)+shore_wash(p,t,bed))
+
+func shore_wash(point:Vector2,t:float,bed:float)->float:
+	if bed< -4. or bed>.4:return 0.
+	var strength:=.10+.15*minf(1.5,wind_sea.swell.dot(Vector4.ONE))
+	var phase:=t*.87+bed*2.2+.7*sin(point.x*.016+point.y*.021)
+	return strength*(1.-smoothstep(.3,4.,-bed))*(sin(phase)+.22*sin(phase*2.-.7))
 
 func ready_world():
 	surface_weather.initialize(atlas)
@@ -281,6 +288,9 @@ func update_world(t:float,w:float,boat:Vector3,hd:float,speed:float,eye:Vector3,
 	canopy_leaves.set_shader_parameter("wind_direction",-upwind)
 	canopy_leaves.set_shader_parameter("wind_strength",clampf(wind_speed_mps*.012,.015,.29))
 	canopy_leaves.set_shader_parameter("wind_speed",clampf(wind_speed_mps*.20,.32,3.65))
+	var beach_bed:=float(atlas.mapped_height(Vector2(eye.x,eye.z)))
+	var swash:=shore_wash(Vector2(eye.x,eye.z),t,beach_bed)
+	sound.surf_gain=(1.-smoothstep(.3,6.,absf(beach_bed)))*clampf(.25+swash*1.9,.0,1.)
 	sound.mix_audio(get_process_delta_time() if delta<0. else delta,sailing,inland,inside,speed,wind_speed_mps,local_fall,quiet)
 
 func _exit_tree():

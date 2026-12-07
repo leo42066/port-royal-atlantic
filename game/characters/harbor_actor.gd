@@ -200,8 +200,8 @@ func update_actor(t:float,viewer:Vector3,force:=false):
 				"ledger":
 					if side=="r":
 						var pen_x=-.103+fmod(beat*.024,.131)+.009*sin(beat*7.8)
-						wrist=Vector3(pen_x-.029,1.012+.006*cos(beat*7.8),.239+.010*sin(beat*6.9))
-						work_tip=Vector3(pen_x+.010,.955,.367+.011*sin(beat*6.9))
+						wrist=Vector3(pen_x-.029,book.position.y+.079+.006*cos(beat*7.8),.239+.010*sin(beat*6.9))
+						work_tip=Vector3(pen_x+.010,book.position.y+.022,.367+.011*sin(beat*6.9))
 					else:wrist=Vector3(.152,1.000,.246)
 				"counter":wrist=Vector3(sg*(.169+.023*sin(beat*1.27)),1.07+.033*cos(beat*1.27+sg),.239+.046*sin(beat*1.08+sg))
 				"twine":wrist=Vector3(sg*(.110+.033*sin(beat*2.2)),1.032+sg*.022*cos(beat*2.2),.243)
