@@ -133,6 +133,13 @@ m=mask()
 # Protect legacy high resolution coastal detail where it differs from the global field.
 sub=m[dy:dy+2560,dx:dx+1664]
 sub[:]&=(nd.maximum_filter(old.astype('f4'),3)[1::2,1::2]<-1.)
+hydrography.survey_pilot_cells(sub)
+# A graded 12 m harbor patch can introduce a shoal inside a previously wet
+# coarse cell. Each town is centered on a pilot cell centre.
+for town,patch in zip(ports[49:],patches):
+ cx,cy=np.floor(grid(town['p'])).astype(int)
+ fine_max=nd.maximum_filter(patch.astype('f4'),9,mode='nearest')[::8,::8]
+ m[cy-8:cy+9,cx-8:cx+9]&=fine_max < -1.
 m=ocean(m)
 label=np.zeros((H,W),np.int32)-1;positions=[];count=0
 for width in [32,16,8,4,2,1]:
@@ -160,6 +167,7 @@ def join(at):
  x,y=np.floor(grid(at)).astype(int)
  return label[y,x%W]
 # Route legacy harbor exits along surveyed 0.5.2 paths. More than one can attach.
+survey=hydrography.HarborSurvey(np.asarray(a["origin"]))
 for i,p in enumerate(ports[:49]):
  added=set()
  for j in range(49):
@@ -173,12 +181,15 @@ for i,p in enumerate(ports[:49]):
    for at in np.linspace(v,b,2+int(np.linalg.norm(b-v)/48)):
     n=join(at)
     if n<0:continue
-    if n not in added:chain(term[i],route[1:]+[at],n);added.add(n)
+    if n not in added:
+     if not survey.navigable([v,at,points[n]]):continue
+     chain(term[i],route[1:]+[at],n);added.add(n)
     found=True;break
-   if found:break
+   if found or not survey.navigable([v,b]):break
    route.append(b)
   if len(added)>4:break
  assert added,i
+survey.close()
 # Explicit canal lane carries legacy locks into international planning.
 chain(term[18],np.asarray(paths['18-19'])[1:-1],term[19])
 for i,p in enumerate(ports[49:],49):

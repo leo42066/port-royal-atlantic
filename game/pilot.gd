@@ -37,6 +37,10 @@ func wet(a:Vector2,b:Vector2)->bool:
 	for j in range(n+1):
 		if direction(cell(a.lerp(b,float(j)/n)))==255:return false
 	return true
+func safe_shortcut(a:Vector2,b:Vector2,atlas)->bool:
+	if not wet(a,b):return false
+	return atlas.world==null or atlas.world.clear(a,b) or atlas.world.small_clear(a,b,atlas)
+
 func route(at:Vector2,goal:Vector2,atlas)->PackedVector2Array:
 	var point:=cell(at)
 	if direction(point)==255:
@@ -67,13 +71,13 @@ func route(at:Vector2,goal:Vector2,atlas)->PackedVector2Array:
 	while i<path.size()-1:
 		var low:=i+1
 		var high:=mini(path.size()-1,low+1)
-		while wet(out[-1],path[high]):
+		while safe_shortcut(out[-1],path[high],atlas):
 			low=high
 			if high==path.size()-1:break
 			high=mini(path.size()-1,i+(high-i)*2)
 		while high-low>1:
 			var mid:=(low+high)/2
-			if wet(out[-1],path[mid]):low=mid
+			if safe_shortcut(out[-1],path[mid],atlas):low=mid
 			else:high=mid
 		out.append(path[low]);i=low
 	return out

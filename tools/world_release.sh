@@ -1,8 +1,8 @@
 #!/bin/bash
 set -euo pipefail
-tag=v0.6.4-playtest.6
-zip=Port-Royal-Atlantic-0.6.4-playtest.6-Full-Windows-x64.zip
-dir=Port-Royal-Atlantic-0.6.4-playtest.6
+tag=v0.6.4-playtest.6.1
+zip=Port-Royal-Atlantic-0.6.4-playtest.6.1-Full-Windows-x64.zip
+dir=Port-Royal-Atlantic-0.6.4-playtest.6.1
 src=build/windows
 test -s "$src/PortRoyalAtlantic.exe";test -s "$src/PortRoyalAtlantic.pck";test -s "$src/MUSIC_CREDITS.txt"
 mkdir -p "$src/Review/Augustine"
@@ -34,9 +34,10 @@ with open('build/windows/PORTS.csv','w',encoding='utf-8-sig',newline='') as f:
 PY
 grep -q 'ROOMS 776 variants 48 failed 0' /tmp/world_rooms
 {
- echo "Port Royal Atlantic 0.6.4-playtest.6 worldwide candidate $GITHUB_SHA"
+ echo "Port Royal Atlantic 0.6.4-playtest.6.1 worldwide candidate $GITHUB_SHA"
  grep -H "^AUGUSTINE" /tmp/augustine-old /tmp/augustine-new
  grep "^VOYAGE" /tmp/voyage_slots
+ grep "^PASS All destinations from underway" /tmp/passage_442
  grep "^LOCAL" /tmp/local_traffic
  grep "^STERNS" /tmp/clean_sterns
  grep -E "^(CORRECTIVE|POLAR|CAMERA|CHART)" /tmp/corrective
@@ -66,4 +67,4 @@ Playtest 6 revises inland waters, freight identification, save slots, waterfront
 
 EOF
 export GH_REPO="$GITHUB_REPOSITORY"
-gh release create "$tag" "$zip" SHA256SUMS.txt WORLD-TESTS.txt --target "$GITHUB_SHA" --draft --prerelease --title 'Port Royal Atlantic 0.6.4-playtest.6 · Inland waterways and voyage saves' --notes-file release.md
+gh release create "$tag" "$zip" SHA256SUMS.txt WORLD-TESTS.txt --target "$GITHUB_SHA" --draft --prerelease --title 'Port Royal Atlantic 0.6.4-playtest.6.1 · Inland waterways and voyage saves' --notes-file release.md

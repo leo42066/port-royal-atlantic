@@ -40,10 +40,25 @@ func tile(p:Vector2)->int:
 	if y<0 or y>=H:return -1
 	var x:=posmod(floori((p.x-ORIGIN.x)/96.),W)
 	return cells.decode_s32((y*W+x)*4)
+# Visit every intersected 96 m cell, even a short clip across its corner.
 func clear(a:Vector2,b:Vector2)->bool:
-	var n:=ceili(a.distance_to(b)/38.)
-	for i in range(1,n):
-		if tile(a.lerp(b,float(i)/n))<0:return false
+	var delta:=(b-a)/96.
+	var start:=(a-ORIGIN)/96.
+	var cell:=Vector2i(start.floor())
+	var step:=Vector2i(signf(delta.x),signf(delta.y))
+	var end:=Vector2i(((b-ORIGIN)/96.).floor())
+	var stride:=Vector2(INF if delta.x==0. else 1./absf(delta.x),INF if delta.y==0. else 1./absf(delta.y))
+	var fx:=start.x-floorf(start.x)
+	var fy:=start.y-floorf(start.y)
+	var tx:=INF if step.x==0 else (1.-fx if step.x>0 else fx)*stride.x
+	var ty:=INF if step.y==0 else (1.-fy if step.y>0 else fy)*stride.y
+	while true:
+		if cell.y<0 or cell.y>=H or cells.decode_s32((cell.y*W+posmod(cell.x,W))*4)<0:return false
+		if cell==end:return true
+		if cell.x==end.x or (cell.y!=end.y and ty<tx):
+			cell.y+=step.y;ty+=stride.y
+		else:
+			cell.x+=step.x;tx+=stride.x
 	return true
 func small_clear(a:Vector2,b:Vector2,atlas)->bool:
 	var n:=maxi(1,ceili(a.distance_to(b)/9.))

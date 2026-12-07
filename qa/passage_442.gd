@@ -14,9 +14,9 @@ func test():
 	var paths:=0;var dry:=0
 	for id in g.atlas.ports.size():
 		g.set_dest(id)
-		if g.route_points.size()>1 and g.route_points[0]==g.p and g.route_points[-1]==g.atlas.ports[id].p:paths+=1
+		if g.route_points.size()>1 and g.route_points[0]==g.p and g.atlas.world.wrap(g.route_points[-1]).distance_to(g.atlas.ports[id].p)<.12:paths+=1
 		for j in range(1,g.route_points.size()):
-			if not g.pilot.wet(g.route_points[j-1],g.route_points[j]):dry+=1
+			if not g.atlas.world.small_clear(g.route_points[j-1],g.route_points[j],g.atlas):dry+=1
 	check(paths==g.atlas.ports.size() and dry==0,"All destinations from underway · paths %d / dry legs %d"%[paths,dry])
 	g.set_dest(10)
 	var range0:float=g.remaining_nm

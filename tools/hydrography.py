@@ -99,3 +99,71 @@ def region(field, origin):
                 tile += coverage * np.minimum(0., -15.-tile)
                 out.writestr(name,zlib.compress(tile.astype('<f2').tobytes(),4))
     return carved
+
+def survey_pilot_cells(safe):
+    """A 96 m shortcut cell must contain only navigable 12 m terrain vertices."""
+    layout=json.loads(Path('release/layout.json').read_text())
+    with zipfile.ZipFile(LEGACY/'coasts.zip') as coasts, zipfile.ZipFile(GLOBE/'inland-pages.zip') as inland:
+        coast_names=set(coasts.namelist())
+        inland_names=set(inland.namelist())
+        for by in range(40):
+            for bx in range(26):
+                name=f'h_{bx}_{by}.bin'
+                key='terrain/atlas/'+name
+                if name in inland_names:
+                    packed=inland.read(name)
+                elif name in coast_names:
+                    packed=coasts.read(name)
+                elif key in layout['entries']:
+                    packed=Path(layout['blobs'][layout['entries'][key][0]][1]).read_bytes()
+                else:
+                    continue
+                tile=np.frombuffer(zlib.decompress(packed),'<f2').reshape(513,513)
+                wet=tile < -1.
+                fine=wet[:-1,:-1] & wet[1:,:-1] & wet[:-1,1:] & wet[1:,1:]
+                safe[by*64:(by+1)*64,bx*64:(bx+1)*64] &= fine.reshape(64,8,64,8).all(axis=(1,3))
+
+class HarborSurvey:
+    """Sample original harbor approaches on the same triangular 12 m field as the game."""
+    def __init__(self, origin):
+        self.origin=origin
+        self.coasts=zipfile.ZipFile(LEGACY/'coasts.zip')
+        self.inland=zipfile.ZipFile(GLOBE/'inland-pages.zip')
+        self.layout=json.loads(Path('release/layout.json').read_text())
+        self.tiles={}
+
+    def tile(self,x,y):
+        name=f'h_{x}_{y}.bin'
+        if name not in self.tiles:
+            key='terrain/atlas/'+name
+            if name in self.inland.NameToInfo:
+                packed=self.inland.read(name)
+            elif name in self.coasts.NameToInfo:
+                packed=self.coasts.read(name)
+            elif key in self.layout['entries']:
+                packed=Path(self.layout['blobs'][self.layout['entries'][key][0]][1]).read_bytes()
+            else:
+                return None
+            self.tiles[name]=np.frombuffer(zlib.decompress(packed),'<f2').reshape(513,513)
+        return self.tiles[name]
+
+    def navigable(self,path):
+        for a,b in zip(path,path[1:]):
+            points=(np.linspace(a,b,2+int(np.linalg.norm(b-a)/4))-self.origin)/12.
+            keys=np.floor(points/512).astype(int)
+            for x,y in np.unique(keys,axis=0):
+                tile=self.tile(x,y)
+                if tile is None:
+                    continue
+                local=points[(keys[:,0]==x)&(keys[:,1]==y)]-[x*512,y*512]
+                i,j=np.floor(local).astype(int).clip(0,511).T
+                fx,fy=local.T-[i,j]
+                a0=tile[j,i];b0=tile[j,i+1];c0=tile[j+1,i];d0=tile[j+1,i+1]
+                depth=np.where(fx+fy<=1,a0+(b0-a0)*fx+(c0-a0)*fy,d0+(c0-d0)*(1-fx)+(b0-d0)*(1-fy))
+                if np.any(depth>=-.70):return False
+        return True
+
+    def close(self):
+        self.coasts.close()
+        self.inland.close()
+        self.tiles.clear()

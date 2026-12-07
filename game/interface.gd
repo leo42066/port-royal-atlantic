@@ -79,7 +79,7 @@ func show_menu(kind:String,can_resume:bool,heavy:bool,squall:bool,roll:bool,low:
 	for b in options.get_children():options.remove_child(b);b.queue_free()
 	var first:Button
 	if kind=="start":
-		title.text="Port Royal";subtitle.text="A worldwide sailing life     •     0.6.4 Playtest 6\nChoose your first wharf from the world chart."
+		title.text="Port Royal";subtitle.text="A worldwide sailing life     •     0.6.4 Playtest 6 · Revision 1\nChoose your first wharf from the world chart."
 		if can_resume:
 			first=button(options,"Continue","continue")
 			button(options,"Load Game","load_list")
