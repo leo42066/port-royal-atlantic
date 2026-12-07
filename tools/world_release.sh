@@ -79,4 +79,9 @@ Playtest 8 integrates Atmosphere Forge 1.8.0, adds inland lock passages, and cor
 
 EOF
 export GH_REPO="$GITHUB_REPOSITORY"
-gh release create "$tag" "$zip" SHA256SUMS.txt WORLD-TESTS.txt --target "$GITHUB_SHA" --draft --prerelease --title 'Port Royal Atlantic 0.6.4-playtest.8 · Inland locks and Night Watch' --notes-file release.md
+if [[ "$GITHUB_REPOSITORY" == leo42066/port-royal-build-inputs ]]; then
+  gh release view "$tag" >/dev/null
+  gh release upload "$tag" "$zip" SHA256SUMS.txt WORLD-TESTS.txt --clobber
+else
+  gh release create "$tag" "$zip" SHA256SUMS.txt WORLD-TESTS.txt --target "$GITHUB_SHA" --draft --prerelease --title 'Port Royal Atlantic 0.6.4-playtest.8 · Inland locks and Night Watch' --notes-file release.md
+fi

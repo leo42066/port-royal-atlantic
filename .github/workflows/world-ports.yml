@@ -98,6 +98,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash tools/world_release.sh
+      - name: Retain the verified package if release staging fails
+        if: failure() && github.repository == 'leo42066/port-royal-build-inputs'
+        uses: actions/upload-artifact@v4
+        with:
+          name: verified-playtest-8-windows
+          path: |
+            /tmp/Port-Royal-Atlantic-0.6.4-playtest.8-Full-Windows-x64.zip
+            /tmp/SHA256SUMS.txt
+            /tmp/WORLD-TESTS.txt
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: ignore
   windows:
     needs: voyage
     if: contains(github.event.head_commit.message, '[world release]') || inputs.publish == true
