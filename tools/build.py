@@ -15,6 +15,7 @@ from urllib.request import Request, urlopen
 from zipfile import ZipFile
 
 import forge_pack
+import forge_runtime
 
 ROOT = Path(__file__).resolve().parents[1]
 GAME = ROOT / "game"
@@ -68,7 +69,7 @@ def prepare_music(cache, existing_pack):
         list(pool.map(acquire, songs.items()))
 
 
-def write_pack(target, cache, weather_files):
+def write_pack(target, cache, weather_files, night_watch):
     sources = LAYOUT["sources"]
     present = {p.relative_to(GAME).as_posix(): p for p in GAME.rglob("*") if p.is_file() and not any(part.startswith(".") for part in p.relative_to(GAME).parts) and p.suffix != ".uid"}
     if not (GAME / "globe/buildings.json").exists():
@@ -89,8 +90,9 @@ def write_pack(target, cache, weather_files):
                 present[file.relative_to(project).as_posix()]=file
     present.update(weather_files)
     for p in (GAME / "addons/atmosphere_forge").rglob("*"):
-        if p.is_file() and p.suffix in (".gd", ".comp", ".gdshader"):
+        if p.is_file() and p.suffix in (".gd", ".comp", ".gdshader", ".inc", ".gdshaderinc", ".wav"):
             present[p.relative_to(GAME).as_posix()]=p
+    present.update(night_watch)
     changed = {name for name, p in present.items() if name not in sources or digest(p) != sources[name]}
     missing = sources.keys() - present.keys()
     if "project.godot" in missing:
@@ -144,8 +146,11 @@ def main():
     parser.add_argument("--cache", type=Path, default=ROOT / ".cache/music")
     parser.add_argument("--music-from", type=Path, help="Read the recordings from an existing 0.4.28 pack.")
     parser.add_argument("--forge-from", type=Path, help="Use a local copy of the pinned Atmosphere Forge 1.4.0 ZIP.")
+    parser.add_argument("--forge-kit", type=Path, help="Confirmed cumulative 1.8.0 developer kit for local builds.")
+    parser.add_argument("--forge-runtime", type=Path, help="Publisher addon archive; set PRA_FORGE_180_SHA256 for its exact bytes.")
     parser.add_argument("--godot", default="godot", help="Godot 4.7.2 stable executable for texture imports.")
     args = parser.parse_args()
+    runtime_stage, night_watch = forge_runtime.prepare(ROOT, args.forge_kit, args.forge_runtime)
     weather_files = forge_pack.prepare(ROOT, args.forge_from, args.godot)
     out = args.out.resolve()
     if out == ROOT or out in ROOT.parents or out.is_relative_to(GAME) or out.is_relative_to(ROOT / "runtime"):
@@ -156,7 +161,7 @@ def main():
         stage = Path(staging)
         pack = stage / "PortRoyalAtlantic.pck"
         with pack.open("wb") as stream:
-            changes = write_pack(stream, args.cache, weather_files)
+            changes = write_pack(stream, args.cache, weather_files, night_watch)
         if not changes and digest(pack) != LAYOUT["gamepack_sha256"]:
             raise ValueError("Baseline game pack checksum mismatch; check Git status for edited runtime assets.")
         with ZipFile(ROOT / "runtime/windows/godot-template.zip") as template:
@@ -171,6 +176,7 @@ def main():
                 dest = out / path.relative_to(stage)
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 os.replace(path, dest)
+    runtime_stage.cleanup()
     print(f"Built {out / 'PortRoyalAtlantic.exe'} ({changes} updated source paths).")
 
 

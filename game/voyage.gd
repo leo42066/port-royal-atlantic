@@ -98,6 +98,8 @@ const SAVE_FIELDS=["below","below_at","p","foot","deck","heading","yaw","pitch",
 # use a nearby origin so small fittings and camera offsets retain precision.
 var offshore=preload("res://americas/offshore.gd").new()
 var panama=preload("res://americas/panama.gd").new()
+var landmarks=preload("res://world/landmarks.gd").new()
+var inland=preload("res://world/inland_locks.gd").new()
 var chart_origin:=Vector3.ZERO
 var player_frame:=Node3D.new()
 func shift_frame(at:Vector2):
@@ -123,6 +125,8 @@ func _ready():
 	RenderingServer.global_shader_parameter_set("chart_origin",chart_origin)
 	add_child(player_frame)
 	add_child(offshore);add_child(panama);panama.setup(self);ocean.panama=panama
+	add_child(inland);inland.setup(self);ocean.inland=inland
+	add_child(landmarks);landmarks.setup(self)
 	ocean.sound=preload("res://weather/sea_rain_mix.gd").new()
 	ocean.surface_weather=weather
 	atlas.setup();econ.initialize(atlas);ocean.atlas=atlas;add_child(ocean);ocean.ready_world();ocean.stream_at(Vector2.ZERO)
@@ -181,6 +185,9 @@ func _ready():
 	add_child(title_theme)
 	title_theme.setup(ui, preferences.MUSIC_BUS)
 	menu("start")
+	if DisplayServer.get_name()=="headless" and not OS.get_environment("PRA_AUTOSAVE_AUDIT").is_empty():
+		preload("res://review/autosave_audit.gd").run.call_deferred(self)
+
 func build_ship():
 	dock_contact.select_hull(econ.hull)
 	if is_instance_valid(vessel):remove_child(vessel);vessel.queue_free()
@@ -503,7 +510,7 @@ func new_game(start_port:=0,arrival_climate:=-1,start_hull:=0):
 		return
 	next_auto_ms=Time.get_ticks_msec()+1800000
 	played_seconds=0.
-	panama.reset();offshore.reset()
+	panama.reset();inland.reset();offshore.reset()
 	ui.chart.marks.clear()
 	ui.chart.has_view=false
 	saved_song = {}
@@ -529,6 +536,7 @@ func write_save(kind:="resume")->bool:
 	var c=ConfigFile.new();c.set_value("meta","version",3);c.set_value("meta","wind_model",3);c.set_value("meta","world_atlas",1)
 	for k in SAVE_FIELDS:c.set_value("ship",k,get(k))
 	c.set_value("world","panama",panama.snapshot())
+	c.set_value("world","inland_locks",inland.snapshot())
 	c.set_value("world","offshore",offshore.snapshot())
 	c.set_value("ship","lookout",[lookout.chosen,lookout.progress])
 	c.set_value("ship","frost",frost.state())
@@ -580,6 +588,7 @@ func read_save(selected:="")->bool:
 		econ.now=clock
 		econ.restore(c.get_value("world","trade",{}));traffic.ships=c.get_value("world","traffic",[])
 		panama.restore(c.get_value("world","panama",{}))
+		inland.restore(c.get_value("world","inland_locks",{}))
 		offshore.restore(c.get_value("world","offshore",{}))
 		var migrated=c.get_value("meta","version",0)==2
 		if migrated:migrate_world()
@@ -794,8 +803,8 @@ func _input(e:InputEvent):
 			get_viewport().set_input_as_handled();return
 		if passage.route!=passage.FREE and k in [KEY_F,KEY_E,KEY_V,KEY_G,KEY_X]:return
 		if station=="lookout" and k in [KEY_F,KEY_E,KEY_V,KEY_G,KEY_X]:return
-		if k==KEY_F and active and panama.take():return
-		if k==KEY_X and panama.active():return
+		if k==KEY_F and active and (panama.take() or inland.take()):return
+		if k==KEY_X and (panama.active() or inland.cycling()):return
 		if k==KEY_F and active and lookout.board():return
 		if k==KEY_F and active:
 			var supply:Dictionary=stow.pick_target() if econ.carry_id=="" else {}
@@ -1081,8 +1090,10 @@ func _physics_process(dt:float):
 	if helm or station=="sheet":trim=clampf(trim+(key(KEY_R)-key(KEY_Q))*dt*.43,0.,1.)
 	update_weather(dt)
 	panama.step(dt)
+	inland.stream(p)
+	inland.advance(dt)
 	offshore.step(p,clock,muted)
-	if not tied and not panama.active():
+	if not tied and not panama.active() and not inland.cycling():
 		var a=absf(apparent)
 		# A close-hauled sloop's speed polar is measured against true wind.
 		# Boat speed already shifts the apparent wind used for sheet trim and heel.
@@ -1112,6 +1123,10 @@ func _physics_process(dt:float):
 	econ.hunger=maxf(0,econ.hunger-dt*.011);econ.thirst=maxf(0,econ.thirst-dt*(.016+storm*.002));econ.advance(clock)
 func advance_boat(to:Vector2,proposed_heading:float=NAN):
 	var new_heading:float=heading if is_nan(proposed_heading) else proposed_heading
+	if landmarks.contact(to,new_heading):
+		stop_at_obstruction("Landmark structure ahead. Keep the fairway clear.");return
+	if inland.contact(to,new_heading):
+		stop_at_obstruction("Lock wall or closed gate. Check the chamber signal.");return
 	if panama.blocked(to):
 		stop_at_obstruction("Lock entrance · F to hand over the bow line at the helm");return
 	to=atlas.world.wrap(to)
@@ -1191,6 +1206,7 @@ func present_frame(dt:float,fraction:float):
 	var local_view:Vector2=(last_p-relative).lerp(view-relative,f) if f<1. else view-relative
 	view=local_view+relative
 	panama.draw(view,t,dt)
+	inland.stream(view);inland.draw(dt);landmarks.stream(view)
 	var h=ocean.wave(view,t,storm)-stow.draft_change
 	var forward=Vector2(sin(heading),-cos(heading));var right=Vector2(-forward.y,forward.x)
 	var roll_wave=atan((ocean.wave(view+right*1.6,t,storm)-ocean.wave(view-right*1.6,t,storm))/3.2)
@@ -1276,6 +1292,7 @@ func write_hud():
 	if weather.observation.get("precipitation_mm_h",0.)>.02:weather_name=ocean.surface_weather.rain_label(atlas.at(last_port,foot) if ashore else p)
 	elif gust_front>.30:weather_name="SQUALL WINDS"
 	elif ocean.bank_strength>.35:weather_name="SQUALL ON THE HORIZON"
+	weather_name=ForgeVoyageWeather.seasonal_label(weather.observation,weather_name)
 	# January 1, 1691 was Monday, matching the existing voyage bells' epoch.
 	var date:=Time.get_datetime_dict_from_unix_time(floori((weather.world.utc(clock)-2440587.5)*86400.+longitude_seconds()))
 	var months:=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
@@ -1352,6 +1369,9 @@ func write_hud():
 		elif passage.near_hatch():ui.prompt.text=("Cargo hatch open · Walk the steps · V or click door to close" if passage.hatch_open else "Cargo hatch · V or click door to open")
 		elif tied and not below and not ashore:ui.prompt.text="Walk the gangplank to go ashore  ·  E at the tiller to steer"
 	if (helm or context=="") and panama.notice()!="":ui.prompt.text=panama.notice()
+	elif helm:
+		var lock_prompt:String=inland.notice()
+		if lock_prompt!="":ui.prompt.text=lock_prompt
 func _exit_tree():
 	for uniform_name in ["voyage_rain_grid","voyage_roof_map"]:
 		RenderingServer.global_shader_parameter_set(uniform_name,null)

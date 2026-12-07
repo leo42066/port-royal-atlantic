@@ -32,7 +32,11 @@ var resident_origins:Array[Vector3]=[]
 var solid_buildings:Array[Rect2]=[]
 
 var panama
+var inland
 func wave(p:Vector2, t:float, storm:float)->float:
+	if inland and not inland.nearby.is_empty():
+		var elevation:float=inland.raised_surface(p)
+		if is_finite(elevation):return elevation
 	if panama and p.y>=15120. and p.y<=16992. and absf(p.x-panama.center(p.y))<panama.width(p.y)+18.:return panama.surface(p)
 	var calm := .22+.78*smoothstep(22,150,p.distance_to(shelter_at))
 	var bed:=float(atlas.mapped_height(p))

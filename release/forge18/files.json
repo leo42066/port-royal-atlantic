@@ -1,0 +1,145 @@
+{
+  "addons/atmosphere_forge/THUNDER-CREDITS.md": {
+    "input_sha256": "2d84d1e81afecab61b197d3736a01ae2ca8c5419ea071be2d0e9966c7edc5d3b",
+    "sha256": "2d84d1e81afecab61b197d3736a01ae2ca8c5419ea071be2d0e9966c7edc5d3b"
+  },
+  "addons/atmosphere_forge/atmosphere_forge.gd": {
+    "input_sha256": "6f40cab9b068554e7417c0b4fb8696acafac4b3e191a7df32793c32c0d92860c",
+    "sha256": "be180fda32c78d80884a25adb810072d0088d58d4df7b5de313aa9b74e062ef5",
+    "host_patch": "atmosphere_forge.gd.patch"
+  },
+  "addons/atmosphere_forge/data/bering_century.bin": {
+    "input_sha256": "6c26cc012dd3ec7635b2df894b787e2b35684ae7da8120c1578fda0289a477b6",
+    "sha256": "6c26cc012dd3ec7635b2df894b787e2b35684ae7da8120c1578fda0289a477b6"
+  },
+  "addons/atmosphere_forge/data/bering_sources.json": {
+    "input_sha256": "c3aaad996ef9281508ac752be4c97a6a21f2f08fb39d62f810c903be522763b2",
+    "sha256": "c3aaad996ef9281508ac752be4c97a6a21f2f08fb39d62f810c903be522763b2"
+  },
+  "addons/atmosphere_forge/data/bering_wind.json": {
+    "input_sha256": "4b4e2628f1d352a1264a8dc3442b7ac70763fe9e1f67aa434fc4df21699409f7",
+    "sha256": "4b4e2628f1d352a1264a8dc3442b7ac70763fe9e1f67aa434fc4df21699409f7"
+  },
+  "addons/atmosphere_forge/data/cyclone_century.bin": {
+    "input_sha256": "dc439c942c66f85d7431d7b6c1dcef345be890f31e101fe6d2fcfe714a66212a",
+    "sha256": "dc439c942c66f85d7431d7b6c1dcef345be890f31e101fe6d2fcfe714a66212a"
+  },
+  "addons/atmosphere_forge/data/cyclone_months.bin": {
+    "input_sha256": "1b92179bbcd8b8f39cca6b7917658826e98196ff12fb261e0f8ac111892234e5",
+    "sha256": "1b92179bbcd8b8f39cca6b7917658826e98196ff12fb261e0f8ac111892234e5"
+  },
+  "addons/atmosphere_forge/data/monsoon_century.bin": {
+    "input_sha256": "bb6bc9d44a09fb76ef7c4285b0818ca7ab58163e7dda73b1a4539ec3527210ad",
+    "sha256": "bb6bc9d44a09fb76ef7c4285b0818ca7ab58163e7dda73b1a4539ec3527210ad"
+  },
+  "addons/atmosphere_forge/data/season_sources.json": {
+    "input_sha256": "eabc3886ef3064aedacea91249e715e7390a740210aed308190631007504ec29",
+    "sha256": "eabc3886ef3064aedacea91249e715e7390a740210aed308190631007504ec29"
+  },
+  "addons/atmosphere_forge/data/thunder/far-1.wav": {
+    "input_sha256": "d168f459949654bd7821c9cbeb4dd68f0763f85c7db30347fbce5ca2ea06ed75",
+    "sha256": "d168f459949654bd7821c9cbeb4dd68f0763f85c7db30347fbce5ca2ea06ed75"
+  },
+  "addons/atmosphere_forge/data/thunder/far-2.wav": {
+    "input_sha256": "94ea186eac1fa4145daaf57582030a81ce7c854ac8e38457ec21b2ec69a0ed12",
+    "sha256": "94ea186eac1fa4145daaf57582030a81ce7c854ac8e38457ec21b2ec69a0ed12"
+  },
+  "addons/atmosphere_forge/data/thunder/far-3.wav": {
+    "input_sha256": "0de03f0ba55f90f20bb516b843146fece456b247ba0920c99651555bba3ef821",
+    "sha256": "0de03f0ba55f90f20bb516b843146fece456b247ba0920c99651555bba3ef821"
+  },
+  "addons/atmosphere_forge/data/thunder/far-4.wav": {
+    "input_sha256": "5ec1b4de4cf3fa1b94660714bb7af276555a2106339723ba2e31d940796b133a",
+    "sha256": "5ec1b4de4cf3fa1b94660714bb7af276555a2106339723ba2e31d940796b133a"
+  },
+  "addons/atmosphere_forge/data/thunder/near-1.wav": {
+    "input_sha256": "cdcf3c5234a557c7fe5e12a3d4477d8ba69578ea4bb90a971254c9e02047713c",
+    "sha256": "cdcf3c5234a557c7fe5e12a3d4477d8ba69578ea4bb90a971254c9e02047713c"
+  },
+  "addons/atmosphere_forge/data/thunder/near-2.wav": {
+    "input_sha256": "fb323edf54fcc44ec38c70e718ee3622accc7bcc61a48523ec3617ae72000bbf",
+    "sha256": "fb323edf54fcc44ec38c70e718ee3622accc7bcc61a48523ec3617ae72000bbf"
+  },
+  "addons/atmosphere_forge/data/thunder/near-3.wav": {
+    "input_sha256": "d42ffc6fa2b65f21b03123bd48e6963a7167874f98a379c310ffa109b46a7b78",
+    "sha256": "d42ffc6fa2b65f21b03123bd48e6963a7167874f98a379c310ffa109b46a7b78"
+  },
+  "addons/atmosphere_forge/data/thunder/near-4.wav": {
+    "input_sha256": "29e7b65acc321e7c6cb8e7786421f2c25802cc6547644154bf62b804f283e81a",
+    "sha256": "29e7b65acc321e7c6cb8e7786421f2c25802cc6547644154bf62b804f283e81a"
+  },
+  "addons/atmosphere_forge/data/thunder/rolling-1.wav": {
+    "input_sha256": "eacd6c491757d085235949d5957cd9dfbd3349ad18816bd04406e6ee7c488c53",
+    "sha256": "eacd6c491757d085235949d5957cd9dfbd3349ad18816bd04406e6ee7c488c53"
+  },
+  "addons/atmosphere_forge/data/thunder/rolling-2.wav": {
+    "input_sha256": "5513ceaa27a0e2d9af49542f36fcf9c42030438c8fad74bd8d17a1959275fda5",
+    "sha256": "5513ceaa27a0e2d9af49542f36fcf9c42030438c8fad74bd8d17a1959275fda5"
+  },
+  "addons/atmosphere_forge/data/thunder/rolling-3.wav": {
+    "input_sha256": "130df03cdc723ad604b32b7a4cca9be3a181e928be970fe867d95956e85a34f8",
+    "sha256": "130df03cdc723ad604b32b7a4cca9be3a181e928be970fe867d95956e85a34f8"
+  },
+  "addons/atmosphere_forge/fx/ambience.gd": {
+    "input_sha256": "7d78e91cbe59777afb4cfd00aa93d5483b8dc0acc6bb64c87343d3bd968c2822",
+    "sha256": "7d78e91cbe59777afb4cfd00aa93d5483b8dc0acc6bb64c87343d3bd968c2822"
+  },
+  "addons/atmosphere_forge/fx/precipitation.gd": {
+    "input_sha256": "6d385be272d44b46c753af0d4d8c38123cf6b2cb41cda4c77c4d86829e8f96f4",
+    "sha256": "6d385be272d44b46c753af0d4d8c38123cf6b2cb41cda4c77c4d86829e8f96f4"
+  },
+  "addons/atmosphere_forge/fx/thunder_bank.gd": {
+    "input_sha256": "4494ba2f2abf112d71c48b657378af6a462f56b6dcfc32a47b6adcc9dc4c13f1",
+    "sha256": "4494ba2f2abf112d71c48b657378af6a462f56b6dcfc32a47b6adcc9dc4c13f1"
+  },
+  "addons/atmosphere_forge/render/atmosphere.gdshader": {
+    "input_sha256": "e958fef156039e682d54fabd2b69cefc703f46d0a1f1a3001934ab9e5bdcba59",
+    "sha256": "a816dbc9a533c90feddaf792ed16773ae0d90df32287c25e81b30d0474f31368",
+    "host_patch": "atmosphere.gdshader.patch"
+  },
+  "addons/atmosphere_forge/render/cloud.comp": {
+    "input_sha256": "ff45ed7842812032223504371dc6fa2e92b4a9c722682777ef8ba88c85cc0461",
+    "sha256": "ff45ed7842812032223504371dc6fa2e92b4a9c722682777ef8ba88c85cc0461"
+  },
+  "addons/atmosphere_forge/render/cloud_effect.gd": {
+    "input_sha256": "c0ed77a5b6da6739781c0f85115e035b36596bd8feeb0b3bf7859ec01e6ce270",
+    "sha256": "1b4011bb9ea409fc3a43e1eafaea95c577a3e5ba5dfa55f052f54beb4dfd4cc3",
+    "host_patch": "cloud_effect.gd.patch"
+  },
+  "addons/atmosphere_forge/render/common.inc": {
+    "input_sha256": "86fe1a7337a5a4eb376a3748267f024f6f73c25a3ad5de39950fa481078ab304",
+    "sha256": "86fe1a7337a5a4eb376a3748267f024f6f73c25a3ad5de39950fa481078ab304"
+  },
+  "addons/atmosphere_forge/render/compose.comp": {
+    "input_sha256": "d2a84e5f171eaeaba65d58143e255088358c85a3be6508b10c47e2f5348c9f0b",
+    "sha256": "d2a84e5f171eaeaba65d58143e255088358c85a3be6508b10c47e2f5348c9f0b"
+  },
+  "addons/atmosphere_forge/render/night_sky.gdshaderinc": {
+    "input_sha256": "e2c8aa75e280c87e85d1ce01eff84ba8d5a16431ae1d0aff8099abee87c18a26",
+    "sha256": "e2c8aa75e280c87e85d1ce01eff84ba8d5a16431ae1d0aff8099abee87c18a26"
+  },
+  "addons/atmosphere_forge/voyage/bering.gd": {
+    "input_sha256": "c83cf434bb01063b0b066271f43ee6ec07e4a5097c63e018d26ece238705184c",
+    "sha256": "c83cf434bb01063b0b066271f43ee6ec07e4a5097c63e018d26ece238705184c"
+  },
+  "addons/atmosphere_forge/voyage/climatology.gd": {
+    "input_sha256": "bd3cbb582b0fccffeccb03391757eb81813906a99aa6f88d48d041eb98dd1cb7",
+    "sha256": "bd3cbb582b0fccffeccb03391757eb81813906a99aa6f88d48d041eb98dd1cb7"
+  },
+  "addons/atmosphere_forge/voyage/fixtures.gd": {
+    "input_sha256": "3c18c973668d15423c14a67e665bf183d48bc772fdcdc67a3724220d3263673a",
+    "sha256": "3c18c973668d15423c14a67e665bf183d48bc772fdcdc67a3724220d3263673a"
+  },
+  "addons/atmosphere_forge/voyage/seasons.gd": {
+    "input_sha256": "96455788a888e7bae27bc893e9bbdda8e70e79241c6b0612a5802a895eef7cd7",
+    "sha256": "96455788a888e7bae27bc893e9bbdda8e70e79241c6b0612a5802a895eef7cd7"
+  },
+  "addons/atmosphere_forge/voyage/storms.gd": {
+    "input_sha256": "a2b37338936c25a4d8a9572ba36f75dfc99f1183e8cdf3110833becd74fbb4a4",
+    "sha256": "a2b37338936c25a4d8a9572ba36f75dfc99f1183e8cdf3110833becd74fbb4a4"
+  },
+  "addons/atmosphere_forge/voyage/world.gd": {
+    "input_sha256": "d7005f7a375b61e3887a4b9c2a05990153d2f1fb0536b212f2df64597f425981",
+    "sha256": "d7005f7a375b61e3887a4b9c2a05990153d2f1fb0536b212f2df64597f425981"
+  }
+}

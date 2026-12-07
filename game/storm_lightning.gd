@@ -4,6 +4,8 @@ const SOUND_SPEED:= 343.0
 const AUDIO_RADIUS:= 14500.0
 const LOOKBACK:= 45.0
 const THUNDER = preload("res://assets/thunder.wav")
+const ForgeThunder = preload("res://addons/atmosphere_forge/fx/thunder_bank.gd")
+var thunder_bank := ForgeThunder.new()
 var weather_bus: StringName = &"Master"
 var last_query:= - INF
 var bursts: Array = []
@@ -149,8 +151,9 @@ func pulse(burst: Dictionary, t: float) -> float:
 	return power * float(burst.power)
 
 func play_thunder(at: Vector3, distance: float, event_seed: int):
+	if distance >= AUDIO_RADIUS: return
 	var voice:= AudioStreamPlayer3D.new()
-	voice.stream = THUNDER
+	voice.stream = thunder_bank.next_clip(distance,event_seed)
 	voice.bus = weather_bus
 	voice.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
 	voice.max_distance = 0.0
@@ -159,7 +162,7 @@ func play_thunder(at: Vector3, distance: float, event_seed: int):
 	voice.set_meta("natural_gain", voice.volume_db)
 	voice.attenuation_filter_cutoff_hz = lerpf(11000.0, 700.0, sqrt(far))
 	voice.attenuation_filter_db = -16.0
-	voice.pitch_scale = 0.92 + 0.11 * float(posmod(event_seed, 251)) / 250.0 - 0.1 * far
+	voice.pitch_scale = 1.0
 	add_child(voice); voice.global_position = at
 	voices.append(voice)
 	voice.finished.connect(func (): voices.erase(voice); voice.queue_free(), CONNECT_ONE_SHOT)

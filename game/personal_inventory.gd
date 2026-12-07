@@ -120,7 +120,7 @@ func refresh(economy, message:String=""):
 		row.icon=art_for(id,info);row.add_theme_constant_override("icon_max_width",38);row.add_theme_constant_override("h_separation",10);row.toggle_mode=true;row.button_pressed=id==selection
 		if id=="pole":rod_button=row
 		var item:Dictionary=info.item
-		if not item.is_empty():row.tooltip_text=("%d silver · "%pantry.price(item) if pantry.fish(item) else "")+"+%d%% fullness"%pantry.fullness(item)
+		if not item.is_empty():row.tooltip_text=("%d silver · "%book.fish_quote(item,book.board_port) if pantry.fish(item) else "")+"+%d%% fullness"%pantry.fullness(item)
 		row.pressed.connect(func():choose(id))
 		row.gui_input.connect(func(event):
 			if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_RIGHT:
@@ -177,7 +177,7 @@ func draw_detail():
 	graphic.texture=art_for(selection,info)
 	if not item.is_empty():
 		var pantry=book.pantry
-		ui.label(paper,("%d silver   ·   "%pantry.price(item) if pantry.fish(item) else "")+"+%d%% fullness"%pantry.fullness(item),18,dark)
+		ui.label(paper,("%d silver   ·   "%book.fish_quote(item,book.board_port) if pantry.fish(item) else "")+"+%d%% fullness"%pantry.fullness(item),18,dark)
 		ui.label(paper,"Quantity    %d"%info.count,16,dark)
 		if pantry.fish(item):ui.label(paper,"Freshness %d%%  ·  %s"%[roundi(pantry.remaining(item)*100.),item.get("origin_zone","Earlier catch")],15,dark)
 		if item.grams>0:ui.label(paper,"Next fish    %s   ·   %.1f cm"%[Weight.grams(item.grams),item.cm],15,dark)

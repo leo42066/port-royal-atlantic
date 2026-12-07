@@ -1,8 +1,16 @@
 name: Build and sail the world
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the fully tested Playtest 8 release
+        type: boolean
+        default: false
   push:
     branches: [voyage/world-ports]
+env:
+  PRA_FORGE_180_URL: ${{ vars.PRA_FORGE_180_URL }}
+  PRA_FORGE_180_SHA256: ${{ vars.PRA_FORGE_180_SHA256 }}
 permissions:
   contents: write
 concurrency:
@@ -13,6 +21,10 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: Check the pinned 1.8.0 runtime input
+        shell: bash
+        run: |
+          [[ "$PRA_FORGE_180_URL" == https://* && "$PRA_FORGE_180_SHA256" =~ ^[A-Fa-f0-9]{64}$ ]] || { echo 'Configure the publisher addon URL and SHA-256 before building Playtest 8.'; exit 1; }
       - name: Prepare Godot and reference data
         run: |
           curl -fLsS --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip -o /tmp/editor.zip
@@ -53,13 +65,13 @@ jobs:
             .cache/forge
           key: district-import-063-1
       - name: Stage the verified ZIP in a draft release
-        if: contains(github.event.head_commit.message, '[world release]')
+        if: contains(github.event.head_commit.message, '[world release]') || inputs.publish == true
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash tools/world_release.sh
   windows:
     needs: voyage
-    if: contains(github.event.head_commit.message, '[world release]')
+    if: contains(github.event.head_commit.message, '[world release]') || inputs.publish == true
     runs-on: windows-latest
     env:
       GH_TOKEN: ${{ github.token }}
@@ -70,9 +82,9 @@ jobs:
         run: |
           $ErrorActionPreference='Stop'
           $PSNativeCommandUseErrorActionPreference=$true
-          $tag='v0.6.4-playtest.7.1'
-          $name='Port-Royal-Atlantic-0.6.4-playtest.7.1-Full-Windows-x64.zip'
-          $build='Port-Royal-Atlantic-0.6.4-playtest.7.1'
+          $tag='v0.6.4-playtest.8'
+          $name='Port-Royal-Atlantic-0.6.4-playtest.8-Full-Windows-x64.zip'
+          $build='Port-Royal-Atlantic-0.6.4-playtest.8'
           gh release download $tag -p SHA256SUMS.txt -p $name
           $expected=(Get-Content SHA256SUMS.txt).Split(' ')[0]
           if((Get-FileHash $name).Hash -ne $expected){throw 'Build checksum mismatch'}
@@ -87,15 +99,25 @@ jobs:
           $issues=Get-Content $err | Where-Object { ($_ -match 'ERROR:|Parse Error|SCRIPT ERROR') -and ($_ -notmatch 'leak') }
           if($issues){throw ($issues -join ' ')}
           Write-Host "Windows native boot passed on $([System.Environment]::OSVersion), engine exit $($game.ExitCode)"
-          $clockScript=Join-Path $folder 'Review/Playtest7/realtime_autosave.gd'
+          $env:PRA_AUTOSAVE_AUDIT=Join-Path $env:RUNNER_TEMP 'pra-timed-save'
+          New-Item -ItemType Directory -Force $env:PRA_AUTOSAVE_AUDIT | Out-Null
+          $receipt=Join-Path $env:PRA_AUTOSAVE_AUDIT 'WINDOWS-AUTOSAVE.txt'
           $clockOut=Join-Path $folder 'timed-save.log'
           $clockErr=Join-Path $folder 'timed-save-errors.log'
-          $timer=Start-Process -FilePath (Join-Path $folder PortRoyalAtlantic.exe) -ArgumentList '--headless','--max-fps','12','--script',"`"$clockScript`"" -WorkingDirectory $folder -PassThru -RedirectStandardOutput $clockOut -RedirectStandardError $clockErr
-          if(!$timer.WaitForExit(1920000)){throw '30-minute autosave timed out'}
-          $timer.WaitForExit()
-          $real=Get-Content $clockOut | Select-String '^REALTIME.*manual and reload=true'
-          if($timer.ExitCode -ne 0 -or !$real){Get-Content $clockErr | Select-Object -Last 20;throw 'Real-time autosave failed'}
-          Copy-Item $clockOut 'WINDOWS-AUTOSAVE.txt'
+          $timer=Start-Process -FilePath (Join-Path $folder PortRoyalAtlantic.exe) -ArgumentList '--headless','--max-fps','12' -WorkingDirectory $folder -PassThru -RedirectStandardOutput $clockOut -RedirectStandardError $clockErr
+          try {
+            $deadline=(Get-Date).AddSeconds(120)
+            while (!(Test-Path $receipt) -and !$timer.HasExited -and (Get-Date) -lt $deadline) {Start-Sleep 1}
+            if (!(Test-Path $receipt)) {throw 'The packaged autosave audit did not start'}
+            if (!$timer.WaitForExit(1920000)) {throw 'Thirty-minute autosave timed out'}
+            $timer.WaitForExit()
+            $real=Get-Content $receipt | Select-String '^REALTIME.*manual and reload=true'
+            if ($timer.ExitCode -ne 0 -or !$real) {throw 'Real-time autosave failed'}
+            Copy-Item $receipt 'WINDOWS-AUTOSAVE.txt'
+          } finally {
+            if (!$timer.HasExited) {$timer.Kill()}
+            foreach ($file in @($clockOut,$clockErr,$receipt)) {if (Test-Path $file) {Get-Content $file | Select-Object -Last 6}}
+          }
           gh release upload $tag WINDOWS-AUTOSAVE.txt --clobber
           Write-Host $real
           gh release edit $tag --draft=false --prerelease

@@ -1,0 +1,15 @@
+--- a/addons/atmosphere_forge/render/atmosphere.gdshader
++++ b/addons/atmosphere_forge/render/atmosphere.gdshader
+@@ -10,2 +10,3 @@
+ uniform float sky_gain=1.0;
++uniform float storm_envelope=1.;
+ uniform float maritime_sunset=0.0;
+@@ -156,3 +157,3 @@
+ 	vec3 boundary_trans=exp(-vec3(.003,.038,.099)*airmass);
+-	float marine=min(1.,maritime_sunset)*near_horizon*facing;
++	float marine=storm_envelope*min(1.,maritime_sunset)*near_horizon*facing;
+ 	if(maritime_sunset>1.5){
+@@ -160,2 +161,3 @@
+ 		vec3 warm_trans=exp(-vec3(.33,1.12,2.04)*max(.0,.55+.45*facing));
++		low*=storm_envelope;
+ 		color=mix(color,color*warm_trans,low);

@@ -127,7 +127,7 @@ func select_side(taking:bool):
 			var art_id:String="lantern" if key.begins_with("lamp/") else ART.get(key,key)
 			var index:=pane.add_item("%s    × %d"%[r.title,r.count],game.inventory.art_for(art_id,r))
 			pane.set_item_metadata(index,key)
-			if not r.item.is_empty():pane.set_item_tooltip(index,("%d silver · "%e.pantry.price(r.item) if e.pantry.fish(r.item) else "")+"+%d%% fullness"%e.pantry.fullness(r.item))
+			if not r.item.is_empty():pane.set_item_tooltip(index,("%d silver · "%e.fish_quote(r.item,e.board_port) if e.pantry.fish(r.item) else "")+"+%d%% fullness"%e.pantry.fullness(r.item))
 			if key==selection and i==int(side):pane.select(index)
 	update_buttons()
 func chosen(index:int,i:int):

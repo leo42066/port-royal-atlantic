@@ -39,6 +39,17 @@ def surveyed_mask(shape, origin, spacing, islands=False):
                 draw.line(path, fill=255, width=max(1,round(610/spacing)), joint="curve")
             elif len(path)>=3:
                 draw.polygon(path, fill=255 if i == 0 else 0)
+    if not islands:
+        # Calumet Harbor to the Little Calumet, Cal-Sag and Chicago Sanitary
+        # and Ship Canal. The north Chicago River approach remains independent.
+        calumet = [(-87.524,41.747),(-87.530,41.727),(-87.546,41.697),
+                   (-87.551,41.676),(-87.567,41.652),(-87.579,41.645),
+                   (-87.594,41.641),(-87.620,41.648),(-87.665,41.665),
+                   (-87.700,41.662),(-87.790,41.684),(-87.850,41.691),
+                   (-87.917,41.691),(-87.949,41.691),(-87.972,41.688)]
+        points = vertices(calumet, origin, spacing)
+        draw.line([tuple(p) for p in np.rint(points).astype(int)],
+                  fill=255, width=max(1, round(200/spacing)), joint="curve")
     # Preserve the established New Orleans quay and the land behind its four shops.
     # The broad pilot channel runs beside this older, finer waterfront survey.
     if not islands:

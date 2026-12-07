@@ -15,7 +15,7 @@ static func rows(e,selling:bool,port:int)->Dictionary:
 	if selling:
 		for item in e.pantry.bag.values():
 			if not e.pantry.fish(item) or e.pantry.remaining(item)<=0.:continue
-			var price:int=preload("res://career/fisheries.gd").quote(item,e.atlas.ports[port],e.pantry.price(item))
+			var price:int=e.fish_quote(item,port)
 			var key:String=e.pantry.title(item)
 			if item.has("origin_zone"):key+=" · "+str(item.origin_zone)+" · "+str(price)
 			if not result.has(key):result[key]={"title":key,"half":2*price,"ids":[],"limit":0}

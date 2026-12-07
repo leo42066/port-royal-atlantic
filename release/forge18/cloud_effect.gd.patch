@@ -1,0 +1,25 @@
+--- a/addons/atmosphere_forge/render/cloud_effect.gd
++++ b/addons/atmosphere_forge/render/cloud_effect.gd
+@@ -237,3 +237,3 @@
+ 	# Snap in absolute space so resetting the host's floating origin preserves texel centres.
+-	var centre := ((local_eye+offset)*8.).round()/8.-offset
++	var centre := (local_eye+offset).round()-offset
+ 	var sun_row: Vector4=state.rows[0]
+@@ -247,2 +247,3 @@
+ 	var refresh: bool=frame==0 or cut or shadow_inputs.is_empty() or (centre+offset).distance_to(shadow_centre)>.001 or (frame%6==0 and (inputs!=shadow_inputs or turned or moved))
++	var full_shadow:=frame==0 or shadow_inputs.is_empty() or (centre+offset).distance_to(shadow_centre)>.001 or tier==5
+ 	if refresh:
+@@ -259,2 +260,3 @@
+ 	rows[7].z=frame%256
++	rows[7].w=-1. if full_shadow else float(frame%6)
+ 	rows[9].x=shadow_centre.x-offset.x
+@@ -278,3 +280,3 @@
+ 	var k := frame%2
+-	if refresh:
++	if refresh or not full_shadow:
+ 		var side := rd.texture_get_format(shadow_map).width
+@@ -282,3 +284,3 @@
+ 			_dispatch("shadow_seed",common,[_image(5,far_guide),_image(6,near_guide)],Vector2i(1025,1025))
+-		_dispatch("shadow",common,[_image(5,shadow_map),_image(6,near_shadow_map),_sam(7,far_guide,nearest),_sam(8,near_guide,nearest)],Vector2i(side,side))
++		_dispatch("shadow",common,[_image(5,shadow_map),_image(6,near_shadow_map),_sam(7,far_guide,nearest),_sam(8,near_guide,nearest)],Vector2i(side,side if full_shadow else ceili(side/6.)))
+ 	if refresh or not shadow_state.is_empty():

@@ -312,6 +312,13 @@ func land_fish(catch_data:Dictionary,aboard:=false) -> bool:
 	rod.clear()
 	return true
 
+func fish_quote(item:Dictionary,port:int)->int:
+	if pantry.remaining(item)<=0.:return 0
+	var base:int=pantry.price(item)
+	if port<0 or port>=atlas.ports.size():return base
+	var demand:float=float(need(port,"salted fish"))/maxi(1,target(port,"salted fish"))
+	return preload("res://career/fisheries.gd").quote(item,atlas.ports[port],base,demand)
+
 func food_action(id:String,action_name:String,aboard:=false,merchant:=false) -> String:
 	var source:Dictionary=pantry.locker if aboard and pantry.locker.has(id) else pantry.bag
 	if not source.has(id):return "This item is no longer available."
@@ -329,7 +336,7 @@ func food_action(id:String,action_name:String,aboard:=false,merchant:=false) -> 
 		"sell":
 			if not merchant or not pantry.bag.has(id) or not pantry.fish(item):return ""
 			if pantry.remaining(item)<=0.:return "This fish has spoiled."
-			var price:int=preload("res://career/fisheries.gd").quote(item,atlas.ports[maxi(0,board_port)],pantry.price(item))
+			var price:=fish_quote(item,board_port)
 			money+=price;msg="Sold %s for %d silver."%[caption.to_lower(),price]
 		"eat":
 			if pantry.remaining(item)<=0.:return "Spoiled fish cannot be eaten."

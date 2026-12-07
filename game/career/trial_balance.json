@@ -39,7 +39,8 @@
     "regions": 2,
     "species": 4,
     "crossing_m": 70000,
-    "rewards": {}
+    "rewards": {},
+    "long_freight_nm": 40
   },
   "fish_base_silver": {
     "Lake trout": 5,
@@ -63,5 +64,6 @@
     "Scup": 2,
     "Black sea bass": 4,
     "Mahi-mahi": 5
-  }
+  },
+  "fish_shortage_bonus": 0.15
 }

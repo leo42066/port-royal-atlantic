@@ -15,6 +15,8 @@ var body:=VBoxContainer.new()
 var side:=VBoxContainer.new()
 var preview:=AudioStreamPlayer.new()
 var stop_timer:=Timer.new()
+var thunder_choices:=preload("res://addons/atmosphere_forge/fx/thunder_bank.gd").new()
+var thunder_preview_count:=0
 var thunder_preview:=AudioStreamPlayer.new()
 var thunder_timer:=Timer.new()
 var context:="At sea"
@@ -84,7 +86,7 @@ func setup(voyage):
 	add_child(thunder_preview)
 	add_child(thunder_timer)
 	thunder_timer.one_shot=true
-	thunder_preview.stream=game.ocean.lightning.THUNDER
+	thunder_preview.stream=null
 	thunder_timer.timeout.connect(func():thunder_preview.play())
 	add_child(preview);add_child(stop_timer);stop_timer.one_shot=true;stop_timer.wait_time=2.8;stop_timer.timeout.connect(stop_sample)
 	visibility_changed.connect(func():if not visible:stop_sample())
@@ -292,8 +294,11 @@ func audition_sound(channel:String):
 		preview.volume_db=-1. if context=="At sea" else -6. if context=="On the quay" else 0.
 		thunder_preview.bus=preview.bus
 		thunder_preview.volume_db=-9. if context=="Indoors" else -5.
+		var range_m:float=[900.,4800.,10500.][thunder_preview_count%3]
+		thunder_preview_count+=1
+		thunder_preview.stream=thunder_choices.next_clip(range_m,thunder_preview_count)
 		thunder_timer.start(3.)
-		stop_timer.start(9.)
+		stop_timer.start(3.+thunder_preview.stream.get_length())
 	else:stop_timer.start(2.8)
 	listening=channel;preview.play()
 

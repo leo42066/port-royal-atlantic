@@ -1,13 +1,13 @@
 #!/bin/bash
 set -euo pipefail
-tag=v0.6.4-playtest.7.1
-zip=Port-Royal-Atlantic-0.6.4-playtest.7.1-Full-Windows-x64.zip
-dir=Port-Royal-Atlantic-0.6.4-playtest.7.1
+tag=v0.6.4-playtest.8
+zip=Port-Royal-Atlantic-0.6.4-playtest.8-Full-Windows-x64.zip
+dir=Port-Royal-Atlantic-0.6.4-playtest.8
 src=build/windows
 test -s "$src/PortRoyalAtlantic.exe";test -s "$src/PortRoyalAtlantic.pck";test -s "$src/MUSIC_CREDITS.txt"
 mkdir -p "$src/Review/Augustine"
 cp qa/review/augustine/*.jpg "$src/Review/Augustine/"
-cp PLAYTEST-7.md PLAYTEST-7.1.md "$src/"
+cp PLAYTEST-7.md PLAYTEST-7.1.md PLAYTEST-8.md "$src/"
 mkdir -p "$src/Review/Playtest7"
 cp /tmp/review-seven/*.jpg "$src/Review/Playtest7/"
 cp qa/realtime_autosave.gd "$src/Review/Playtest7/"
@@ -41,7 +41,7 @@ with open('build/windows/PORTS.csv','w',encoding='utf-8-sig',newline='') as f:
 PY
 grep -q 'ROOMS 776 variants 48 failed 0' /tmp/world_rooms
 {
- echo "Port Royal Atlantic 0.6.4-playtest.7.1 worldwide candidate $GITHUB_SHA"
+ echo "Port Royal Atlantic 0.6.4-playtest.8 worldwide candidate $GITHUB_SHA"
  grep -H "^AUGUSTINE" /tmp/augustine-old /tmp/augustine-new
  grep "^VOYAGE" /tmp/voyage_slots
  grep "^PASS All destinations from underway" /tmp/passage_442
@@ -49,6 +49,7 @@ grep -q 'ROOMS 776 variants 48 failed 0' /tmp/world_rooms
  grep "^STERNS" /tmp/clean_sterns
  grep -E "^(CORRECTIVE|POLAR|CAMERA|CHART)" /tmp/corrective
  grep -hE '^(DEPARTURES|CAREER7 failures|HULLTRIALS|PARITY|FITTINGS|LIFECYCLE completed)' /tmp/{world_departures,career_systems,hull_trials,passage_parity,port_fittings,port_lifecycle}
+ grep -hE '^(LOCKAGES|MARKET failures|HELM )' /tmp/inland_lockages /tmp/fish_market_awards /tmp/helm_weather_cases
  grep -hE '^(WAYPOINT|GEAR)' /tmp/chart_waypoints /tmp/loose_gear
  grep '^LANTERN failures' /tmp/visual-seven-lantern_visibility
  echo "Verified original art resources are listed in Review/Waterfronts/ART-MANIFEST.json."
@@ -71,10 +72,10 @@ sha256sum "$zip" > SHA256SUMS.txt
 cat > release.md <<EOF
 Extract the full Windows x64 ZIP, run PortRoyalAtlantic.exe and choose Continue to resume your voyage. The Load Game menu also lets you select a career, manual save or recent autosave.
 
-Playtest 7 Revision 1 fixes Pacific chart waypoints, reduces chart marker rendering cost and preserves loose equipment mass and lantern ownership across hull exchanges. It includes the full Playtest 7 gameplay update.
+Playtest 8 integrates Atmosphere Forge 1.8.0, adds inland lock passages, and corrects regional fish trading, career milestones, chart waypoints and loose equipment ownership. See the implementation audit for test coverage and external dependencies.
 
-[Changes and verification scope](https://github.com/$GITHUB_REPOSITORY/blob/$tag/PLAYTEST-7.1.md) · [Build and Windows launch checks](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)
+[Changes and verification scope](https://github.com/$GITHUB_REPOSITORY/blob/$tag/PLAYTEST-8.md) · [Build and Windows launch checks](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)
 
 EOF
 export GH_REPO="$GITHUB_REPOSITORY"
-gh release create "$tag" "$zip" SHA256SUMS.txt WORLD-TESTS.txt --target "$GITHUB_SHA" --draft --prerelease --title 'Port Royal Atlantic 0.6.4-playtest.7.1 · Chart waypoints and loose gear' --notes-file release.md
+gh release create "$tag" "$zip" SHA256SUMS.txt WORLD-TESTS.txt --target "$GITHUB_SHA" --draft --prerelease --title 'Port Royal Atlantic 0.6.4-playtest.8 · Inland locks and Night Watch' --notes-file release.md

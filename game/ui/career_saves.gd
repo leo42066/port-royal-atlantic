@@ -16,7 +16,9 @@ func allocate()->bool:
 
 func files(folder:String,group:String)->Array[String]:
 	var found:Array[String]=[]
-	for file in DirAccess.get_files_at(folder):
+	var directory:=DirAccess.open(ProjectSettings.globalize_path(folder).simplify_path())
+	if directory==null:return found
+	for file in directory.get_files():
 		if file.begins_with(group) and file.ends_with(".cfg"):found.append(folder.path_join(file))
 	found.sort()
 	found.reverse()
@@ -24,8 +26,9 @@ func files(folder:String,group:String)->Array[String]:
 
 func list_paths(legacy:Array)->Array:
 	var paths:Array=[]
-	if DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(ROOT)):
-		for id in DirAccess.get_directories_at(ROOT):
+	var directory:=DirAccess.open(ProjectSettings.globalize_path(ROOT).simplify_path())
+	if directory!=null:
+		for id in directory.get_directories():
 			var folder:=ROOT.path_join(id)
 			for path in files(folder,""):paths.append(path)
 			if FileAccess.file_exists(folder+"/resume.cfg.bak"):

@@ -56,13 +56,25 @@ static func landed(e,box:Dictionary,port:int,pay:int):
 	if records.is_empty() or records[-1].to!=port:return
 	var last:Dictionary=records[-1];last.earnings+=pay;last.delivered+=1
 	if not box.lot in last.contracts:last.contracts.append(box.lot)
+	var lot:Dictionary=e.job(box.lot)
+	if not lot.get("private",false) and lot.done==lot.qty and int(lot.get("paid",0))>0 and lot.origin>=0:
+		var distance:float=e.atlas.length_between(lot.origin,port)/1852.
+		last.longest_freight_nm=maxf(float(last.get("longest_freight_nm",0.)),distance)
 static func awards(g):
 	var won:Dictionary=g.econ.gear.get("achievements",{})
 	var regions:={}
 	for id in g.econ.seen:regions[g.region_for(g.atlas.ports[int(id)])]=true
 	var rules:Dictionary=Rules.data.achievements
 	var events:={"Port discovery":g.econ.seen.size()>=int(rules.ports),"Regional explorer":regions.size()>=int(rules.regions),"Angler":g.econ.gear.get("catch_record",{}).size()>=int(rules.species),"Circumnavigation":absf(g.econ.gear.get("longitude_distance",0.))>=720000.,"Landmark visit":not g.econ.gear.get("landmark_visits",{}).is_empty()}
+	var catches:Dictionary=g.econ.gear.get("catch_record",{})
+	var all_species:bool=not catches.is_empty()
+	for species in preload("res://fishing/catalog.gd").SPECIES:
+		if int(catches.get(species,0))<=0:
+			all_species=false
+			break
+	events["Every fish species"]=all_species
 	for leg in g.econ.gear.get("voyages",[]):
+		if float(leg.get("longest_freight_nm",0.))>=float(rules.long_freight_nm):events["Long-distance trader"]=true
 		if g.region_for(g.atlas.ports[leg.from])!=g.region_for(g.atlas.ports[leg.to]) and leg.m>=float(rules.crossing_m):events["Ocean passage"]=true
 	for key in events:
 		if events[key] and not won.has(key):

@@ -1,0 +1,64 @@
+--- a/addons/atmosphere_forge/atmosphere_forge.gd
++++ b/addons/atmosphere_forge/atmosphere_forge.gd
+@@ -160,8 +160,44 @@
+ 
++var job:Dictionary={}
++var former:=PackedByteArray()
++var target_grid:=PackedByteArray()
++var change_time:=0.
++var blend_t:=-1.
+ func _voyage_grid()->void:
+ 	var anchor:=Vector2i((render_center/8000.).floor())
+-	if anchor==grid_anchor and absf(voyage.seconds-grid_clock)<8. and grid_storm_revision==voyage.storms.revision:return
+-	grid_anchor=anchor;grid_clock=voyage.seconds;grid_storm_revision=voyage.storms.revision
+-	grid=voyage.storms.cloud_texture(anchor,weather.N,8000.,voyage.seconds,voyage.pressure,observer_metres,render_center)
+-	grid_revision+=1
++	var reset:=target_grid.is_empty() or absf(voyage.seconds-grid_clock)>30. or (anchor-grid_anchor).length()>2.
++	if reset or (job.is_empty() and (anchor!=grid_anchor or absf(voyage.seconds-grid_clock)>=8. or grid_storm_revision!=voyage.storms.revision)):
++		grid_anchor=anchor;grid_clock=voyage.seconds;grid_storm_revision=voyage.storms.revision
++		job=voyage.storms.cloud_start(anchor,weather.N,8000.,voyage.seconds,voyage.pressure,observer_metres,render_center)
++	if not job.is_empty():
++		voyage.storms.cloud_rows(job,weather.N*weather.N if reset else weather.N)
++		if job.cursor>=weather.N*weather.N:
++			target_grid=job.bytes;former=grid.duplicate()
++			job={};change_time=elapsed_real;blend_t=-1.
++			if reset:
++				grid=target_grid.duplicate();grid_revision+=1;blend_t=1.
++	var weight=smoothstep(0.,6.,elapsed_real-change_time)
++	if blend_t<1. and (weight-blend_t>=.025 or weight>=1.):
++		blend_t=weight
++		# Publish a new immutable buffer for the render thread.
++		var blended:=former.duplicate()
++		for i in blended.size():blended[i]=roundi(lerpf(former[i],target_grid[i],weight))
++		if grid!=blended:grid=blended;grid_revision+=1
++
++var reading:Dictionary={}
++var cloud_light:Dictionary={}
++var reading_at:=Vector2.INF
++var reading_clock:=-INF
++func sky_reading(dt:float)->Dictionary:
++	if not voyage:return sample_environment(_eye)
++	var jump:=absf(voyage.seconds-reading_clock)>2. or reading_at.distance_to(observer_metres)>1500.
++	if jump or absf(voyage.seconds-reading_clock)>=.15:
++		reading=sample_environment(_eye);reading_clock=voyage.seconds;reading_at=observer_metres
++	var result:=reading.duplicate()
++	for k in ["cloud_cover","precipitation","instability","humidity","fog"]:
++		if reading.has(k):
++			var raw:float=reading[k]
++			cloud_light[k]=raw if jump else lerpf(cloud_light.get(k,raw),raw,1.-exp(-dt/1.7))
++			result[k]=cloud_light[k]
++	return result
+ 
+@@ -299,3 +335,3 @@
+ 		simulation_ms=(Time.get_ticks_usec()-start)*.001/n
+-	local_weather=sample_environment(_eye)
++	local_weather=sky_reading(dt)
+ 	var sim_dt := dt*weather_speed
+@@ -382,5 +418,6 @@
+ 	sky_time+=dt
+-	if voyage or sky_time>.36 or ss.distance_to(last_sky_dir)>.03:
++	if sky_time>.16 or ss.distance_to(last_sky_dir)>.03:
+ 		sky_time=0.;last_sky_dir=ss
+ 		sky_material.set_shader_parameter("sun_dir",ss)
++		sky_material.set_shader_parameter("storm_envelope",visual_weight if voyage else 1.)
+ 		sky_material.set_shader_parameter("maritime_sunset",(2.0 if p.broken_shelf else 1.0) if p.isolated_thunderhead else 0.0)

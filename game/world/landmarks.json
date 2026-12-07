@@ -1,0 +1,14 @@
+[
+  {"id":"mackinac_bridge","name":"Mackinac Bridge","lat":45.8174,"lon":-84.7278,"kind":"bridge","bearing":346,"clearance_m":47.2},
+  {"id":"golden_gate","name":"Golden Gate Bridge","lat":37.8199,"lon":-122.4783,"kind":"bridge","bearing":350,"clearance_m":67.1},
+  {"id":"brooklyn_bridge","name":"Brooklyn Bridge","lat":40.7061,"lon":-73.9969,"kind":"bridge","bearing":308,"clearance_m":38.7},
+  {"id":"manhattan_bridge","name":"Manhattan Bridge","lat":40.7075,"lon":-73.9908,"kind":"bridge","bearing":329,"clearance_m":40.8},
+  {"id":"statue_of_liberty","name":"Statue of Liberty","lat":40.68925,"lon":-74.0445,"kind":"land","bearing":135},
+  {"id":"khufu","name":"Great Pyramid of Giza","lat":29.97917,"lon":31.13417,"kind":"land","bearing":0},
+  {"id":"khafre","name":"Pyramid of Khafre","lat":29.97611,"lon":31.13083,"kind":"land","bearing":0},
+  {"id":"menkaure","name":"Pyramid of Menkaure","lat":29.9725,"lon":31.12833,"kind":"land","bearing":0},
+  {"id":"great_sphinx","name":"Great Sphinx of Giza","lat":29.97528,"lon":31.1375,"kind":"land","bearing":90},
+  {"id":"ahu_tongariki","name":"Ahu Tongariki · Rapa Nui","lat":-27.1259,"lon":-109.2768,"kind":"land","bearing":245},
+  {"id":"geirangerfjord","name":"Geirangerfjord","lat":62.1046,"lon":7.0774,"kind":"terrain","bearing":0},
+  {"id":"naeroyfjord","name":"Nærøyfjord","lat":60.9634,"lon":6.9256,"kind":"terrain","bearing":0}
+]

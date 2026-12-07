@@ -32,7 +32,12 @@ static func population(zone:String,depth:float,offshore:bool,month:int,water_c:f
 			return {"European anchovy":6.,"Atlantic chub mackerel":3.,"Atlantic bluefin tuna":2. if offshore and northern_summer else .03}
 		"Northern Atlantic","Temperate Atlantic","Baltic":
 			var table:={"Atlantic herring":5.,"Atlantic cod":3. if depth>12. else 1.,"Atlantic mackerel":3.}
-			if zone=="Temperate Atlantic" and offshore:table["Atlantic bluefin tuna"]=1.8 if northern_summer else .10
+			if zone=="Temperate Atlantic":
+				if offshore:
+					table["Atlantic bluefin tuna"]=1.8 if northern_summer else .10
+				else:
+					table["Scup"]=5. if depth<12. else 2.
+					table["Black sea bass"]=2. if depth<9. else .3
 			if is_finite(water_c) and water_c<7.:table["Atlantic herring"]=8.
 			return table
 		"Tropical Pacific","Indian Ocean","South Pacific","Southern Atlantic":
@@ -42,10 +47,18 @@ static func population(zone:String,depth:float,offshore:bool,month:int,water_c:f
 static func zone_at(port:Dictionary)->String:
 	return region(port.get("lat",0.),port.get("lon",0.))
 
-static func quote(item:Dictionary,port:Dictionary,base:int)->int:
+static func quote(item:Dictionary,port:Dictionary,base:int,shortage:=0.)->int:
 	if not item.has("origin_zone"):return base
 	var zone:=zone_at(port)
 	var local:=population(zone,20.,true,7,NAN)
-	var rare:float=0. if local.has(item.species) and local[item.species]>.15 else BAL.data.rare_market_bonus
-	var bonus:float=BAL.data.fish_distance_bonus*clampf(float(Vector2(item.get("catch_lon",0.),item.get("catch_lat",0.)).distance_to(Vector2(port.get("lon",0.),port.get("lat",0.))))/100.,0.,1.) if zone!=item.origin_zone else 0.
+	var coast:=population(zone,8.,false,7,NAN)
+	var rare:float=0. if maxf(float(local.get(item.species,0.)),float(coast.get(item.species,0.)))>.15 else BAL.data.rare_market_bonus
+	# Geographic angular separation is continuous at the antimeridian.
+	var origin_lat:=deg_to_rad(float(item.get("catch_lat",0.)))
+	var market_lat:=deg_to_rad(float(port.get("lat",0.)))
+	var lon_gap:=deg_to_rad(float(port.get("lon",0.))-float(item.get("catch_lon",0.)))
+	var cosine:=sin(origin_lat)*sin(market_lat)+cos(origin_lat)*cos(market_lat)*cos(lon_gap)
+	var distance_degrees:=rad_to_deg(acos(clampf(cosine,-1.,1.)))
+	var bonus:float=BAL.data.fish_distance_bonus*clampf(distance_degrees/100.,0.,1.) if zone!=item.origin_zone else 0.
+	bonus+=float(BAL.data.fish_shortage_bonus)*clampf(shortage,0.,1.)
 	return maxi(1,roundi(float(base)*(1.+rare+bonus+(BAL.data.salted_bonus if item.get("salted",false) else 0.))))
