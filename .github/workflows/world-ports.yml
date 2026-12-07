@@ -70,9 +70,9 @@ jobs:
         run: |
           $ErrorActionPreference='Stop'
           $PSNativeCommandUseErrorActionPreference=$true
-          $tag='v0.6.4-playtest.6.1'
-          $name='Port-Royal-Atlantic-0.6.4-playtest.6.1-Full-Windows-x64.zip'
-          $build='Port-Royal-Atlantic-0.6.4-playtest.6.1'
+          $tag='v0.6.4-playtest.7'
+          $name='Port-Royal-Atlantic-0.6.4-playtest.7-Full-Windows-x64.zip'
+          $build='Port-Royal-Atlantic-0.6.4-playtest.7'
           gh release download $tag -p SHA256SUMS.txt -p $name
           $expected=(Get-Content SHA256SUMS.txt).Split(' ')[0]
           if((Get-FileHash $name).Hash -ne $expected){throw 'Build checksum mismatch'}
@@ -87,6 +87,17 @@ jobs:
           $issues=Get-Content $err | Where-Object { ($_ -match 'ERROR:|Parse Error|SCRIPT ERROR') -and ($_ -notmatch 'leak') }
           if($issues){throw ($issues -join ' ')}
           Write-Host "Windows native boot passed on $([System.Environment]::OSVersion), engine exit $($game.ExitCode)"
+          $clockScript=Join-Path $folder 'Review/Playtest7/realtime_autosave.gd'
+          $clockOut=Join-Path $folder 'timed-save.log'
+          $clockErr=Join-Path $folder 'timed-save-errors.log'
+          $timer=Start-Process -FilePath (Join-Path $folder PortRoyalAtlantic.exe) -ArgumentList '--headless','--max-fps','12','--script',"`"$clockScript`"" -WorkingDirectory $folder -PassThru -RedirectStandardOutput $clockOut -RedirectStandardError $clockErr
+          if(!$timer.WaitForExit(1920000)){throw '30-minute autosave timed out'}
+          $timer.WaitForExit()
+          $real=Get-Content $clockOut | Select-String '^REALTIME.*manual and reload=true'
+          if($timer.ExitCode -ne 0 -or !$real){Get-Content $clockErr | Select-Object -Last 20;throw 'Real-time autosave failed'}
+          Copy-Item $clockOut 'WINDOWS-AUTOSAVE.txt'
+          gh release upload $tag WINDOWS-AUTOSAVE.txt --clobber
+          Write-Host $real
           gh release edit $tag --draft=false --prerelease
           curl.exe -fLsS --retry-all-errors --retry 4 "https://github.com/$env:GH_REPO/releases/download/$tag/$name" -o verified.zip
           if((Get-FileHash verified.zip).Hash -ne $expected){throw 'Public download mismatch'}

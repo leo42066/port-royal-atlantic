@@ -215,6 +215,8 @@ func input(e:InputEvent)->bool:
 		KEY_F:
 			if game.econ.carry_id!="" or game.angling.equipped:
 				game.ui.message("Free your hands to take the lantern down.");return true
+			if not game.Stores.fits(game.econ,game.Stores.grams("lantern")):
+				game.ui.message("Too heavy for your bag.");return true
 			item.hull=-1;item.lit=false
 			mounted[i].queue_free();mounted.erase(i)
 			game.ui.message("Lantern packed. Open Inventory to hang it elsewhere.")

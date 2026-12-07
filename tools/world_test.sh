@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euo pipefail
-ls .github/workflows
+python tools/verify_seaways.py > /tmp/seaways
+cat /tmp/seaways
 python - <<'PY'
 import numpy as np,zlib
 from scipy.ndimage import maximum_filter
@@ -25,7 +26,7 @@ if [ "${GITHUB_ACTIONS:-}" = true ];then
  XDG_DATA_HOME=$(mktemp -d) bash tools/world_review.sh > /tmp/review_run 2>&1 & review=$!
 fi
 fail=0
-for test in voyage_slots passage_442 clean_sterns corrective world_ports world_traffic local_traffic district_cargo world_rooms;do
+for test in voyage_slots passage_442 clean_sterns corrective world_ports world_traffic local_traffic district_cargo world_rooms world_departures career_systems hull_trials passage_parity port_fittings port_lifecycle;do
  if [ -f qa/$test.gd ];then
   timeout 650 godot --headless --fixed-fps 60 --main-pack build/windows/PortRoyalAtlantic.pck --script "$PWD/qa/$test.gd" >"/tmp/$test" 2>&1 & pid=$!
   while kill -0 "$pid" 2>/dev/null;do

@@ -94,10 +94,17 @@ func transfer(i:int,action:String):
 	if game.page!="grill":return
 	var pantry=game.econ.pantry
 	var moved:=0
+	if action in ["return","collect"]:
+		var items:Array=pantry.grates[i].output if action=="collect" else pantry.grates[i].input
+		var grams:=0.;var count:=0
+		for j in range(items.size()-1,-1,-1):
+			grams+=game.Stores.meal(items[j])
+			if not game.Stores.fits(game.econ,grams):break
+			count+=1
+		if not count:note.text="No room in your bag.";return
+		moved=pantry.collect(i,action=="collect",count)
 	match action:
 		"one","stack":moved=pantry.stack(i,selected,1 if action=="one" else pantry.input_limit)
-		"return":moved=pantry.collect(i,false,pantry.input_limit)
-		"collect":moved=pantry.collect(i,true,pantry.output_limit)
 	if moved:
 		note.text="%d moved to your bag."%moved if action in ["return","collect"] else "%d added to the grate."%moved
 		game.write_save()

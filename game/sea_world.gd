@@ -248,7 +248,11 @@ func update_world(t:float,w:float,boat:Vector3,hd:float,speed:float,eye:Vector3,
 					nearest_distance=ds
 					nearest_berth=berth
 					nearest_harbor=h
-		if h.position.distance_to(eye)<(700. if h.id==0 else 210.):h.animate(t,eye+global_position)
+		if h.position.distance_to(eye)<(700. if h.id==0 else 210.):
+			if "world" in surface_weather:
+				var date:float=surface_weather.world.utc(t)
+				h.civil_hour=fposmod((date+.5)*24.+float(h.atlas.ports[h.id].lon)/15.,24.)
+			h.animate(t,eye+global_position)
 	if nearest_harbor:
 		var wicks := PackedVector4Array()
 		var corners := PackedVector2Array()

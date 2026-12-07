@@ -1,13 +1,18 @@
 #!/bin/bash
 set -euo pipefail
-tag=v0.6.4-playtest.6.1
-zip=Port-Royal-Atlantic-0.6.4-playtest.6.1-Full-Windows-x64.zip
-dir=Port-Royal-Atlantic-0.6.4-playtest.6.1
+tag=v0.6.4-playtest.7
+zip=Port-Royal-Atlantic-0.6.4-playtest.7-Full-Windows-x64.zip
+dir=Port-Royal-Atlantic-0.6.4-playtest.7
 src=build/windows
 test -s "$src/PortRoyalAtlantic.exe";test -s "$src/PortRoyalAtlantic.pck";test -s "$src/MUSIC_CREDITS.txt"
 mkdir -p "$src/Review/Augustine"
 cp qa/review/augustine/*.jpg "$src/Review/Augustine/"
-cp PLAYTEST-6.md "$src/"
+cp PLAYTEST-7.md "$src/"
+mkdir -p "$src/Review/Playtest7"
+cp /tmp/review-seven/*.jpg "$src/Review/Playtest7/"
+cp qa/realtime_autosave.gd "$src/Review/Playtest7/"
+cp qa/review/playtest7/measurements.csv "$src/Review/Playtest7/"
+cp game/career/trial_balance.json "$src/Review/Playtest7/provisional-balance.json"
 ECONOMY_REVIEW="$PWD/$src/Review/Economy" godot --headless --main-pack "$src/PortRoyalAtlantic.pck" --script "$PWD/qa/economy_snapshot.gd"
 mkdir -p "$src/Review/Inland"
 cp qa/review/inland/*.jpg "$src/Review/Inland/"
@@ -34,13 +39,15 @@ with open('build/windows/PORTS.csv','w',encoding='utf-8-sig',newline='') as f:
 PY
 grep -q 'ROOMS 776 variants 48 failed 0' /tmp/world_rooms
 {
- echo "Port Royal Atlantic 0.6.4-playtest.6.1 worldwide candidate $GITHUB_SHA"
+ echo "Port Royal Atlantic 0.6.4-playtest.7 worldwide candidate $GITHUB_SHA"
  grep -H "^AUGUSTINE" /tmp/augustine-old /tmp/augustine-new
  grep "^VOYAGE" /tmp/voyage_slots
  grep "^PASS All destinations from underway" /tmp/passage_442
  grep "^LOCAL" /tmp/local_traffic
  grep "^STERNS" /tmp/clean_sterns
  grep -E "^(CORRECTIVE|POLAR|CAMERA|CHART)" /tmp/corrective
+ grep -hE '^(DEPARTURES|CAREER7 failures|HULLTRIALS|PARITY|FITTINGS|LIFECYCLE completed)' /tmp/{world_departures,career_systems,hull_trials,passage_parity,port_fittings,port_lifecycle}
+ grep '^LANTERN failures' /tmp/visual-seven-lantern_visibility
  echo "Verified original art resources are listed in Review/Waterfronts/ART-MANIFEST.json."
  (cd "$src" && sha256sum PortRoyalAtlantic.pck PortRoyalAtlantic.exe)
  echo "https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
@@ -61,10 +68,10 @@ sha256sum "$zip" > SHA256SUMS.txt
 cat > release.md <<EOF
 Extract the full Windows x64 ZIP, run PortRoyalAtlantic.exe and choose Continue to resume your voyage. The Load Game menu also lets you select a career, manual save or recent autosave.
 
-Playtest 6 revises inland waters, freight identification, save slots, waterfront signage and ship lanterns. The 300-silver escort offer has been removed. Existing balances carry forward.
+Playtest 7 adds physical ship icing, an ice mallet, temperature beside the clock, weighted storage, fish preservation, the worldwide ship catalog, delivery orders, grounding recovery and a voyage log. Review/Playtest7 includes captures, sailing measurements and provisional settings.
 
-[Changes and verification scope](https://github.com/$GITHUB_REPOSITORY/blob/$tag/PLAYTEST-6.md) · [Build and Windows launch checks](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)
+[Changes and verification scope](https://github.com/$GITHUB_REPOSITORY/blob/$tag/PLAYTEST-7.md) · [Build and Windows launch checks](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)
 
 EOF
 export GH_REPO="$GITHUB_REPOSITORY"
-gh release create "$tag" "$zip" SHA256SUMS.txt WORLD-TESTS.txt --target "$GITHUB_SHA" --draft --prerelease --title 'Port Royal Atlantic 0.6.4-playtest.6.1 · Inland waterways and voyage saves' --notes-file release.md
+gh release create "$tag" "$zip" SHA256SUMS.txt WORLD-TESTS.txt --target "$GITHUB_SHA" --draft --prerelease --title 'Port Royal Atlantic 0.6.4-playtest.7 · Ship icing, stores and worldwide shipyards' --notes-file release.md

@@ -12,6 +12,8 @@ var ink:=Node2D.new()
 var cached_key:Array=[]
 var cached_focus:=Vector2.ZERO
 var discovered:Dictionary={}
+var port_widths:Dictionary={}
+var sea_widths:Dictionary={}
 const BLEED=32.
 const GRAY=Color("#b3bab7")
 func refresh_live():queue_redraw()
@@ -137,10 +139,16 @@ func paint_base():
 	if cached_key.is_empty():return
 	base_ink.draw_rect(Rect2(Vector2.ZERO,paper_size),Color("#274448"))
 	if atlas==null:return
+	var area:=Rect2(Vector2.ZERO,paper_size)
 	for dx in [-720000.,0.,720000.]:
-		base_ink.draw_texture_rect(global_chart,Rect2(on_sheet(atlas.world.ORIGIN+Vector2(dx,0)),atlas.world.SIZE*zoom),false)
-		var inset=Rect2(on_sheet(atlas.origins+Vector2(dx,0)),atlas.extent*zoom)
-		if zoom>.007 and inset.encloses(Rect2(Vector2.ONE*BLEED,size)):base_ink.draw_texture_rect(expanded,inset,false)
+		var shift:=Vector2(dx,0.)
+		var world_rect:=Rect2(on_sheet(atlas.world.ORIGIN+shift),atlas.world.SIZE*zoom)
+		if not world_rect.intersects(area):continue
+		var inset:=Rect2(on_sheet(atlas.origins+shift),atlas.extent*zoom)
+		if zoom>.007 and inset.encloses(Rect2(Vector2.ONE*BLEED,size)):
+			if not inset.encloses(area):base_ink.draw_texture_rect(global_chart,world_rect,false)
+			base_ink.draw_texture_rect(expanded,inset,false)
+		else:base_ink.draw_texture_rect(global_chart,world_rect,false)
 func paint():
 	if cached_key.is_empty():return
 	var spacing=1000. if zoom>.08 else (5000. if zoom>.007 else 40000.)
@@ -173,7 +181,8 @@ func paint():
 		if active:ink.draw_arc(q,9.,0,TAU,25,GOLD,1.5,true)
 		var name_text:String=atlas.ports[i].name
 		if zoom<.0026 and not active and i!=home and not preload("res://world/yards.gd").HOME.has(name_text) and name_text not in ["Cape Town","Suez","Panama City","Sydney","San Francisco","Auckland","Nuuk","Reykjavík","Valparaíso","Buenos Aires","Mumbai","Singapore"]:continue
-		var width=font.get_string_size(name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x
+		if not port_widths.has(name_text):port_widths[name_text]=font.get_string_size(name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x
+		var width:float=port_widths[name_text]
 		for shift in [Vector2(8,-6),Vector2(-width-8,-6),Vector2(8,14),Vector2(-width-8,14),Vector2(12,-23),Vector2(-width-12,-23),Vector2(12,30),Vector2(-width-12,30),Vector2(12,46),Vector2(-width-12,46)]:
 			var tx=q+shift;var rect=Rect2(tx-Vector2(2,14),Vector2(width+4,17))
 			var clear=Rect2(Vector2.ZERO,paper_size).encloses(rect)
@@ -189,7 +198,8 @@ func paint():
 		var lat:=float(item[1])
 		var y:=34530.-2000.*rad_to_deg(asinh(tan(deg_to_rad(lat)))) if lat>=10. else 14428.+(10.-lat)*2224.
 		var center=on_sheet(atlas.world.near_to(Vector2(152270.+2000.*float(item[2]),y),cached_focus))
-		var width=font.get_string_size(item[0],HORIZONTAL_ALIGNMENT_LEFT,-1,15).x
+		if not sea_widths.has(item[0]):sea_widths[item[0]]=font.get_string_size(item[0],HORIZONTAL_ALIGNMENT_LEFT,-1,15).x
+		var width:float=sea_widths[item[0]]
 		var r=Rect2(center-Vector2(width*.5,10),Vector2(width,20))
 		if not Rect2(Vector2.ZERO,paper_size).encloses(r):continue
 		var clear=true

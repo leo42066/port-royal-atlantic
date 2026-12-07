@@ -62,6 +62,9 @@ func setup():
 			var v:=Vector2(pos[0],pos[1])
 			if points.size():distance+=points[-1].distance_to(v)
 			points.append(v)
+		points=preload("res://career/coastal_turns.gd").surveyed(points)
+		distance=0.
+		for i in range(1,points.size()):distance+=points[i-1].distance_to(points[i])
 		routes[key]=points
 		distances[key]=distance
 func route(a:int,b:int)->PackedVector2Array:

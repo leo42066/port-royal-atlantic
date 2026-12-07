@@ -95,7 +95,7 @@ func node_path(node:int,dest:int,start:Vector2)->PackedVector2Array:
 				if safe[middle] and clear(points[i],points[middle]):low=middle
 				else:high=middle
 		out.append(points[low]);i=low
-	return out
+	return preload("res://career/coastal_turns.gd").surveyed(out)
 func route(a:int,b:int)->PackedVector2Array:
 	return node_path(int(mesh.base)+a,b,vertices[int(mesh.base)+a])
 func from_ship(here:Vector2,dest:int,atlas)->PackedVector2Array:

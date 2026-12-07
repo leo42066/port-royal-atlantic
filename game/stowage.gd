@@ -1,4 +1,5 @@
 extends Node
+const Stores=preload("res://career/stores.gd")
 const Weight = preload("res://ui/weight.gd")
 # Cargo contacts run in hull coordinates. Ocean translation never teleports the bodies.
 const CASK = preload("res://assets/cask.glb")
@@ -13,6 +14,8 @@ var bodies := {}
 var visuals := {}
 var deck_width := 0.0
 var length := 0.0
+var draft_change:=0.
+var heel_response:=1.
 var mass_fraction := 0.0
 var list_angle := 0.0
 var trim_angle := 0.0
@@ -585,6 +588,23 @@ func step(dt: float):
 	var kg:=legacy_mass_kg
 	var lateral:=0.
 	var longitudinal:=0.
+	var vertical:=0.
+	if is_instance_valid(game.frost):
+		kg+=game.frost.mass_kg;lateral+=game.frost.moment.x;longitudinal+=game.frost.moment.z;vertical+=game.frost.moment.y
+	if not game.ashore:
+		var bag_kg:=Stores.carried(e)*.001
+		kg+=bag_kg;vertical+=bag_kg*(game.vessel.deck_height()+.8)
+		lateral+=bag_kg*game.deck.x;longitudinal+=bag_kg*game.deck.y
+	for lamp in e.gear.lamps:
+		if lamp.hull==e.hull:
+			var mass:=Stores.grams("lantern")*.001
+			kg+=mass
+			var socket:Vector3=lamp.get("at",Vector3.ZERO)
+			lateral+=socket.x*mass;longitudinal+=socket.z*mass;vertical+=socket.y*mass
+	kg+=Stores.meals(e.pantry.locker)*.001
+	for grate in e.pantry.grates:
+		for group in [grate.input,grate.output]:
+			for meal in group:kg+=Stores.meal(meal)*.001
 	var tilted:Vector3=game.vessel.global_basis.inverse()*Vector3.DOWN
 	var acceleration:Vector3=Vector3(-game.speed*game.turn,0.,clampf((game.speed-last_speed)/maxf(dt,.001),-2.,2.))
 	last_speed=game.speed
@@ -627,6 +647,11 @@ func step(dt: float):
 		if box.get("equipment","")=="cask":
 			spill_tick(visuals[uid],box,(game.vessel.global_basis*body.basis.y).y,dt)
 			if absf(body.mass-box.lb*.453592)>.05:body.mass=box.lb*.453592
+		if box.get("equipment","")=="chest":
+			body.mass=box.lb*.453592+Stores.chest(e,box)*.001
+		elif box.get("equipment","")=="salter":
+			body.mass=box.lb*.453592+Stores.meals(box.get("cured",{}))*.001
+		vertical+=body.mass*(local.y+(0. if not hold else game.interior.position.y))
 		kg+=body.mass
 		lateral+=body.mass*local.x
 		longitudinal+=body.mass*local.z
@@ -636,12 +661,19 @@ func step(dt: float):
 		spill_tick(held_view,e.packages[e.carry_id],held_view.global_basis.y.y,dt)
 	if e.carry_id!="" and not game.ashore:
 		var hand_mass:float=e.packages[e.carry_id].lb*.453592
+		if e.packages[e.carry_id].get("equipment","")=="chest":hand_mass+=Stores.chest(e,e.packages[e.carry_id])*.001
+		if e.packages[e.carry_id].get("equipment","")=="salter":hand_mass+=Stores.meals(e.packages[e.carry_id].get("cured",{}))*.001
 		kg+=hand_mass
 		lateral+=hand_mass*game.deck.x
 		longitudinal+=hand_mass*game.deck.y
 	var rated:float=game.Fleet.SLOTS[e.hull]*30.
 	mass_fraction=kg/rated
-	list_angle=lerpf(list_angle,clampf(-lateral/(rated*deck_width*.48)*.48,-.42,.42),1.-exp(-dt*1.5))
+	# Archimedes' displacement with a hull-shaped waterplane; high loads reduce the righting lever.
+	draft_change=kg/(1025.*length*deck_width*.66)
+	var lightship_kg:float=1025.*length*deck_width*.56*maxf(.60,deck_width*.29)
+	var raised_cg:=vertical/maxf(1.,lightship_kg+kg)
+	heel_response=clampf(1./maxf(.42,1.-raised_cg/(deck_width*.27)),.7,2.35)
+	list_angle=lerpf(list_angle,clampf(-lateral*heel_response/(rated*deck_width*.48)*.48,-.42,.42),1.-exp(-dt*1.5))
 	trim_angle=lerpf(trim_angle,clampf(longitudinal/(rated*length*.38)*.22,-.17,.17),1.-exp(-dt*1.5))
 	for uid in visuals.keys():
 		var box:Dictionary=boxes[uid]

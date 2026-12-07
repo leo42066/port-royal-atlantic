@@ -1,4 +1,5 @@
 extends PanelContainer
+const Stores=preload("res://career/stores.gd")
 const Weight = preload("res://ui/weight.gd")
 signal provision_requested(is_food:bool)
 signal hook_requested
@@ -93,6 +94,8 @@ func refresh(economy, message:String=""):
 	if not stored:
 		add_entry("ration","Food rations",book.food,1,"hunger");add_entry("water","Fresh water",book.water,1,"thirst")
 		if book.gear.get("hook",false):add_entry("hook","Rope hook · K on deck",1,3,"gear")
+		for key in Stores.EXTRA:
+			if int(book.gear.get(key,0))>0:add_entry(key,Stores.EXTRA[key],int(book.gear[key]),3,"gear")
 		if book.gear.pole:add_entry("pole","Fishing pole",1,3,"gear")
 		add_entry("bait","Fishing bait",book.gear.bait,3,"bait");add_entry("candle","Spare candles",book.gear.candles,3,"candle")
 		add_entry("charcoal","Charcoal",book.gear.charcoal,3,"charcoal")
@@ -103,6 +106,8 @@ func refresh(economy, message:String=""):
 	for id in container:
 		var item:Dictionary=container[id]
 		var group:String="food/%s/%s"%[item.species,item.cooked]
+		if item.get("salted",false):group+="/salted"
+		if pantry.remaining(item)<=0.:group+="/spoiled"
 		if entries.has(group):
 			entries[group].count+=1
 		else:
@@ -120,7 +125,7 @@ func refresh(economy, message:String=""):
 		row.gui_input.connect(func(event):
 			if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_RIGHT:
 				choose(id);open_actions();row.accept_event())
-	silver.text="%s silver"%preload("res://provisions.gd").silver(roundi(book.money*2.))
+	silver.text="%s silver  ·  Bag %s / %s"%[preload("res://provisions.gd").silver(roundi(book.money*2.)),Weight.grams(Stores.carried(book)),Weight.grams(Stores.TRIAL.data.personal_kg*1000.)]
 	draw_detail()
 	var lot=book.job(book.carrying())
 	feedback.text=message if message!="" else ("Carrying %s × %d"%[str(lot.good).capitalize(),lot.hand] if lot!=null else "Select an item or right-click for actions.")
@@ -143,6 +148,8 @@ func actions() -> Dictionary:
 		return available
 	if selection.begins_with("lantern/"):return {"mount":"Hang aboard","carry":"Carry loose"} if aboard else {"carry":"Carry loose"}
 	if selection=="candle" and book.gear.candles>0:return {"carry":"Carry one candle"}
+	if selection=="coat":return {"wear":"Remove coat" if book.gear.get("coat_worn",false) else "Wear coat"}
+	if selection=="mallet":return {"mallet":"Equip ice mallet"}
 	if selection=="hook":return {"hook":"Equip on deck"}
 	if selection=="pole":return {"pole":("Put away" if book.gear.pole_out else "Equip pole")+"  ["+equip_key+"]"}
 	if selection=="ration" and book.food>0:return {"ration":"Eat   [1]"}
@@ -172,6 +179,7 @@ func draw_detail():
 		var pantry=book.pantry
 		ui.label(paper,("%d silver   ·   "%pantry.price(item) if pantry.fish(item) else "")+"+%d%% fullness"%pantry.fullness(item),18,dark)
 		ui.label(paper,"Quantity    %d"%info.count,16,dark)
+		if pantry.fish(item):ui.label(paper,"Freshness %d%%  ·  %s"%[roundi(pantry.remaining(item)*100.),item.get("origin_zone","Earlier catch")],15,dark)
 		if item.grams>0:ui.label(paper,"Next fish    %s   ·   %.1f cm"%[Weight.grams(item.grams),item.cm],15,dark)
 	else:
 		ui.label(paper,"Quantity    %d"%info.count,18,dark)
@@ -192,6 +200,14 @@ func perform(action:String):
 		"ration","water":provision_requested.emit(action=="ration")
 		"pole":fishing_requested.emit()
 		"hook":hook_requested.emit()
+		"wear":
+			book.gear.coat_worn=not book.gear.get("coat_worn",false)
+			ui.get_parent().write_save();refresh(book)
+		"mallet":
+			if aboard and not ui.get_parent().helm and book.carry_id=="":
+				closed.emit()
+				ui.get_parent().frost.equip()
+			else:feedback.text="Walk on deck with empty hands first."
 		"carry":carry_supply.emit(selection)
 		"mount":mount_lantern.emit(int(selection.get_slice("/",1)))
 		_:fish_action.emit(str(entries[selection].item.id),action)

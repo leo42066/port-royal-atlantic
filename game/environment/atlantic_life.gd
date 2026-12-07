@@ -9,7 +9,7 @@ const LIGHT_SITE=Vector2(11268.,-58752.)
 var beacon:Node3D
 var lantern:MeshInstance3D
 var range_glow:Sprite3D
-var spout:=MeshInstance3D.new()
+var spout:MeshInstance3D
 var vapor:=ShaderMaterial.new()
 var candle_light:OmniLight3D
 var glow_material:=StandardMaterial3D.new()
@@ -45,6 +45,7 @@ var audible_events:=0
 
 var resident:Node3D
 func setup(atlas,weather_bus:StringName):
+	spout=MeshInstance3D.new()
 	resident=WHALE.instantiate()
 	add_child(resident)
 	whale_motion.bind(resident,false)

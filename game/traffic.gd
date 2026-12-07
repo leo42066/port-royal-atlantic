@@ -142,6 +142,7 @@ func reset_views():
 func recycle(i:int):
 	if not visuals.has(i):return
 	var boat=visuals[i]
+	crew(boat,INF,0.,Vector3.ZERO)
 	boat.hide()
 	boat.process_mode=Node.PROCESS_MODE_DISABLED
 	pool[boat.kind].append(boat)
@@ -335,8 +336,10 @@ func move_merchant(s:Dictionary,lane:Dictionary,i:int,air:Vector2,dt:float):
 	var start:float=berth(s,lane,true).warp
 	var stop:float=lane.length-float(berth(s,lane,false).warp)
 	var length:float=FLEET.LENGTH[s.type]
-	var turn_factor:float=[1.,1.,1.,1.,.86,.76,1.14][s.type]
-	var rate:float=(.074+.245*clampf(s.speed/2.9,0.,1.))*sqrt(10.5/length)*turn_factor
+	# Standard freight packages use the same rated payload as player stowage.
+	var kg:float=s.get("load_kg",float(s.n)*float(s.get("package_lb",65.))*.453592)
+	var fill:float=kg/(FLEET.SLOTS[s.type]*30.)
+	var rate:=RESPONSE.rudder(s.type,s.speed,fill)
 	var phase:String=s.phase
 	if phase!="sea":
 		s.canvas=move_toward(s.canvas,0.,dt*.085)
@@ -397,11 +400,13 @@ func move_merchant(s:Dictionary,lane:Dictionary,i:int,air:Vector2,dt:float):
 	s.side=side
 	var aim:Vector2=position_on(s,lane,minf(limit,d+clampf(length*.65,9.,19.)))-s.at
 	var target_bow:=aim.angle()
-	var pilot:bool=remain<55. or d-start<35.
-	if not pilot and absf(tangent.angle_to(upwind))<.89:
+	if room and remain<7. and off*off<9.:
+		# Within actual line-handling range the crew takes up the mooring line.
+		s.phase="warp_in";return
+	if absf(tangent.angle_to(upwind))<.89:
 		var order:=tangent.angle_to(upwind)+side*1.03
 		target_bow=tangent.angle()+order
-	elif not pilot and absf(angle_difference(target_bow,upwind.angle()))<.91:
+	elif absf(angle_difference(target_bow,upwind.angle()))<.91:
 		target_bow=upwind.angle()+signf(upwind.angle_to(tangent))*.94
 	s.bow=rotate_toward(s.bow,target_bow,rate*dt)
 	var forward:=Vector2.from_angle(s.bow)
@@ -409,15 +414,18 @@ func move_merchant(s:Dictionary,lane:Dictionary,i:int,air:Vector2,dt:float):
 	var true_angle:=absf(forward.angle_to(upwind))
 	var pressure:=RESPONSE.drive(int(s.type)==0,wind_angle,true_angle)
 	var canvas:=clampf(.69*7./maxf(7.,air.length()),.38,.69)
-	canvas*=smoothstep(0.,64.,remain)
+	canvas*=lerpf(.16,1.,smoothstep(0.,64.,remain))
 	s.canvas=move_toward(float(s.canvas),canvas,.09*dt)
 	var sheet:=clampf((wind_angle-.48)/2.58,0.,1.)
 	s.trim=move_toward(s.trim,sheet,dt*.16)
-	var target:=RESPONSE.target(length,air.length(),pressure,s.canvas,maxf(.06,1.-1.55*absf(s.trim-sheet)),.035*s.n)
-	target*=float([1.,1.,1.,1.,.93,.96,1.085][s.type])
-	if pilot:target=maxf(.83,target)
-	var inertia:float=[1.,1.,1.,1.,1.22,1.39,.84][s.type]
-	s.speed=lerpf(float(s.speed),target,1.-exp(-dt/((7.+length*.19)*inertia)))
+	for other in ships:
+		if other.get("uid",-1)==i or not other.has("at"):continue
+		var relative:Vector2=a.world.near_to(other.at,s.at)-s.at
+		var along:=relative.dot(forward)
+		if along>0. and along<length*2.2 and absf(relative.cross(forward))<FLEET.BEAM[s.type]*1.8 and (i>int(other.get("uid",0)) or other.get("phase","sea")!="sea"):
+			s.canvas=minf(s.canvas,canvas*smoothstep(length*.75,length*2.2,along))
+			break
+	s.speed=RESPONSE.speed_step(s.type,s.speed,air.length(),pressure,s.canvas,maxf(.06,1.-1.55*absf(s.trim-sheet)),fill,dt)
 	if remain<20.:
 		s.speed=minf(s.speed,sqrt(.28*remain))*maxf(.05,cos(angle_difference(s.bow,target_bow)))
 	# Integrate the bow vector in open water. Never relocate the hull by a lane
@@ -426,6 +434,9 @@ func move_merchant(s:Dictionary,lane:Dictionary,i:int,air:Vector2,dt:float):
 	var change:Vector2=step+s.rem
 	var pos:Vector2=s.at+change
 	s.rem=change-(pos-s.at)
+	if s.width<80. and a.height_at(pos)>=-.64:
+		s.side=-s.side;s.rem=Vector2.ZERO;s.speed*=.5
+		return
 	s.at=pos
 	var lead:float=(pos-center).dot(tangent)
 	s.distance=clampf(d+clampf(lead,-.45*dt,6.*dt),start,maxf(limit,d))
@@ -435,6 +446,35 @@ func assign(s:Dictionary):
 	visuals[s.uid]=boat
 	YARDS.reflag(boat,s.get("builder",YARDS.CLASSIC[s.type]))
 	boat.process_mode=Node.PROCESS_MODE_INHERIT
+
+var deckhands:Array=[]
+func crew(boat,distance:float,t:float,viewer:Vector3):
+	if distance>115.:
+		for hand in deckhands:
+			if hand.get_parent()==boat:hand.reparent(self,false);hand.hide()
+		return
+	var places:=[]
+	for hand in deckhands:
+		if hand.get_parent()==boat:places.append(hand)
+	if distance<90. and places.size()<2:
+		var hand
+		for available in deckhands:
+			if available.get_parent()==self:hand=available;break
+		if hand==null and deckhands.size()<4:
+			hand=preload("res://characters/harbor_actor.gd").new()
+			add_child(hand);hand.configure("porter","crew",float(deckhands.size())+.7);deckhands.append(hand)
+		if hand!=null:
+			hand.reparent(boat,false);hand.show();places.append(hand)
+	for i in places.size():
+		var hand=places[i]
+		var k:int=boat.kind
+		var lookout:=posmod(floori(t/90.)+k,3)
+		var point:=Vector3(.13,boat.deck_height(),FLEET.LENGTH[k]*.26) if i==0 else Vector3(FLEET.BEAM[k]*.16,boat.deck_height(),-FLEET.LENGTH[k]*(.23 if lookout==1 else .06))
+		if hand.get_meta("hull_id",-1)!=boat.get_instance_id():hand.position=point;hand.set_meta("hull_id",boat.get_instance_id())
+		hand.position=hand.position.move_toward(point,.16)
+		hand.rotation.y=PI if i==0 else (PI*.63 if lookout==2 else PI)
+		hand.activity="Helm" if i==0 else ["Deck watch","Bow lookout","Tend sheets"][lookout]
+		hand.update_actor(t,viewer)
 
 func update(step:float,p:Vector2,clock:float,world,w:float):
 	for j in range(ships.size()-1,-1,-1):
@@ -471,16 +511,20 @@ func update(step:float,p:Vector2,clock:float,world,w:float):
 			motion[i]=[previous,boat.transform,0.]
 		else:motion.erase(i)
 		if not boat.visible:boat.show()
+		crew(boat,point.distance_to(p),clock,to_global(Vector3(p.x,2.,p.y)))
 		var stern=boat.get_node("SternLight")
+		var visibility:=60000.
 		var sun_height:float=weather.sky(point,clock).sun.y
 		if world is Node and "atmosphere" in world:
 			var local_weather=world.atmosphere.local_weather
 			if local_weather!=null:
+				visibility=maxf(15.,float(local_weather.get("visibility_m",60000.)))
 				sun_height=minf(sun_height,lerpf(sun_height,-.075,maxf(smoothstep(.30,.72,float(local_weather.get("fog",0.))),1.-smoothstep(1400.,3300.,float(local_weather.get("visibility_m",10000.))))))
 		stern.illumination(sun_height,clock)
 		for key in ["DistantWick","BowWick"]:
 			var light=stern.get_node(key)
 			light.visible=sun_height<.06
+			light.set_instance_shader_parameter("visibility_metres",visibility)
 			light.set_instance_shader_parameter("brightness",1.-smoothstep(-.018,.06,sun_height))
 		var incoming:Vector2=-air+forward*float(s.speed)
 		preload("res://world/yards.gd").fly(boat,forward.angle_to(incoming),incoming.length(),dt)

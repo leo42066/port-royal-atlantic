@@ -124,7 +124,16 @@ func cast():
 	var port:int=game.atlas.nearest(at)
 	var depth:float=-game.atlas.height_at(at)
 	var offshore:bool=at.distance_to(game.atlas.ports[port].p)>950. and depth>12.
-	var catch_data:=Catalog.choose(book.dice,port if port<17 else (12 if game.atlas.ports[port].lat < -30. else 0),depth,offshore)
+	var area:Vector2=game.geographic(at)
+	var lat:=area.x
+	var lon:=area.y
+	var fisheries=preload("res://career/fisheries.gd")
+	var zone:String=fisheries.region(lat,lon)
+	var conditions:Dictionary=game.weather.sampled(at)
+	var date:=Time.get_date_dict_from_unix_time(floori((game.weather.world.utc(game.clock)-2440587.5)*86400.))
+	var table:Dictionary=fisheries.population(zone,depth,offshore,date.month,conditions.get("water_temperature_c",NAN))
+	var catch_data:=Catalog.sample_table(book.dice,table)
+	catch_data.merge({"origin_zone":zone,"catch_lat":lat,"catch_lon":lon,"origin_port":port})
 	var base:=Vector2(game.eye.global_position.x+game.chart_origin.x,game.eye.global_position.z+game.chart_origin.z)
 	var close_at:=at
 	for i in range(1,10):
@@ -214,9 +223,10 @@ func step(dt:float):
 			r.age+=dt
 			if r.age>=sim.landing:
 				var species:String=r.species;var grams:int=r.grams
-				game.econ.land_fish(r)
+				var aboard_locker:bool=not game.ashore and not game.Stores.fits(game.econ,grams)
+				var kept:bool=game.econ.land_fish(r,not game.ashore)
 				tackle.clear_water();tackle.sound("land",game.eye.global_position,game.muted)
-				game.ui.message("Landed %s · %s · added to inventory."%[species,Weight.grams(grams)])
+				game.ui.message(("Landed %s · %s · stowed aboard." if kept and aboard_locker else "Landed %s · %s · added to inventory." if kept else "Released %s · %s · bag too heavy.")%[species,Weight.grams(grams)])
 				game.write_save()
 
 func draw(t:float):

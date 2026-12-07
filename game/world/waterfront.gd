@@ -80,6 +80,9 @@ func add(harbor,role:String,structure):
 	var name_text:String=harbor.atlas.ports[harbor.id].name
 	var shop_title:String={"office":"Shipping Office","receiving":"Warehouse","shop":"Provisions","yard":"Shipyard"}[role]
 	var boards:Array=BOARDS.get(room.spec.id,[])
+	var frontage:Array=[]
+	for board in boards:
+		if frontage.is_empty() or board[2]>frontage[2]:frontage=board
 	for pos in boards:
 		var wide:float=pos[3];var high:float=pos[4]
 		var center=Vector3(float(pos[0])+wide*.5,float(pos[1])+high*.5,float(pos[2])+.012)
@@ -91,6 +94,7 @@ func add(harbor,role:String,structure):
 			mount.rotation.y=pos[5]
 		center=Vector3.ZERO
 		timber(mount,center,Vector3(wide+.012,high+.012,.019),name_text+role)
+		if pos!=frontage:continue
 		var store:=business(name_text,role)
 		inscribe(mount,store.to_upper(),center+Vector3(0,high*.14,.014),wide,high*.29,harbor.label_font)
 		inscribe(mount,(name_text+" · "+shop_title).to_upper(),center+Vector3(0,-high*.21,.014),wide,high*.21,harbor.label_font)

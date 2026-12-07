@@ -556,7 +556,48 @@ func recover_inland_foot(p: Vector2) -> Vector2:
 			if accessible(candidate): return candidate
 	return PIER
 
+var civil_hour:=12.
+var grid_progress:=0
+var grid_ready:=false
+var footpaths:AStarGrid2D
+const STEP:=3.
+func walking_route(from:Vector2,to:Vector2)->PackedVector2Array:
+	if footpaths==null:
+		footpaths=AStarGrid2D.new()
+		var rect:=Rect2(Vector2(-float(plan.L)-145.,-105.),Vector2(150.,210.))
+		for room in plan.waterfront.values():rect=rect.expand(room.front)
+		rect=rect.grow(12.)
+		footpaths.region=Rect2i(Vector2i((rect.position/STEP).floor()),Vector2i((rect.size/STEP).ceil()))
+		footpaths.cell_size=Vector2.ONE*STEP
+		footpaths.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+		footpaths.update()
+	if not grid_ready:return PackedVector2Array()
+	var ends:Array[Vector2i]=[]
+	for point in [from,to]:
+		var best:=INF;var nearest:=Vector2i.ZERO
+		var middle:=Vector2i((Vector2(point)/STEP).round())
+		for x in range(-3,4):
+			for y in range(-3,4):
+				var cell:=middle+Vector2i(x,y)
+				if not footpaths.is_in_boundsv(cell) or footpaths.is_point_solid(cell):continue
+				var d:=Vector2(point).distance_squared_to(Vector2(cell)*STEP)
+				if d<best:best=d;nearest=cell
+		if best==INF:return PackedVector2Array()
+		ends.append(nearest)
+	return footpaths.get_point_path(ends[0],ends[1])
+
+func survey_streets():
+	if footpaths==null or grid_ready:return
+	var region:=footpaths.region
+	var until:=Time.get_ticks_usec()+500
+	while grid_progress<region.size.x*region.size.y:
+		var cell:=region.position+Vector2i(grid_progress%region.size.x,grid_progress/region.size.x)
+		if not accessible(Vector2(cell)*STEP):footpaths.set_point_solid(cell)
+		grid_progress+=1
+		if Time.get_ticks_usec()>=until:return
+	grid_ready=true
 func animate(t:float,viewer:Vector3):
+	survey_streets()
 	for resident in people:resident.update_actor(t,viewer)
 	if planting!=null:
 		var eye=to_local(viewer)

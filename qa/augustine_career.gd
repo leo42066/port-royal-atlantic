@@ -2,6 +2,12 @@ extends SceneTree
 var failed:=false
 func check(ok:bool,reason:String):
 	if not ok:print("FAIL ",reason);failed=true
+func retained(old:Variant,updated:Variant)->bool:
+	if old is Dictionary and updated is Dictionary:
+		for key in old:
+			if not updated.has(key) or not retained(old[key],updated[key]):return false
+		return true
+	return str_to_var(var_to_str(old))==str_to_var(var_to_str(updated))
 func _initialize():call_deferred("run")
 func account(g)->Dictionary:
 	return {"silver":g.econ.money,"hull":g.econ.hull,"water":g.econ.water,"fit":g.econ.ocean_fit,"gear":g.econ.gear,"pantry":g.econ.pantry.data(),"cargo":g.econ.packages,"contracts":g.econ.lots,"position":g.p,"port":g.last_port,"time":g.clock,"dest":g.dest,"seen":g.econ.seen,"marks":g.ui.chart.marks}.duplicate(true)
@@ -35,7 +41,7 @@ func run():
 		var expected:Dictionary=FileAccess.open(fixture,FileAccess.READ).get_var()
 		var current=account(g)
 		for k in expected:
-			check(str_to_var(var_to_str(expected[k]))==str_to_var(var_to_str(current[k])),k)
+			check(retained(expected[k],current[k]),k)
 		check(g.stow.bodies.size()==6 and g.econ.lots.size()==3,"physical freight")
 		g.open_desk("yard");g.desk_cmd("quote",["refit",2]);g.desk_cmd("confirm_order",0)
 		check(g.econ.money==513,"repeat purchase")

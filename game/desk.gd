@@ -33,11 +33,11 @@ func control(parent,text:String,cmd:String,v:Variant,enabled=true):
 	parent.add_child(b);b.pressed.connect(func():action.emit(cmd,v));return b
 func line(t:String):ui.label(list,t,16,ui.SOFT)
 func display(type:String,port:int,e,a):
-	portrait.visible=type!="manifest"
+	portrait.visible=type in ["clerk","shop","yard"]
 	if portrait.visible:portrait.texture=load("res://characters/portraits/"+str({"clerk":"clerk","shop":"merchantwoman","yard":"chandler"}[type])+".jpg")
 	page=type;frame.show();clear(tabs);clear(list)
 	var name:String=a.ports[port].name
-	title.text={"clerk":"Shipping Office","shop":"Town Merchant","yard":"Shipyard","manifest":"Cargo Manifest"}[type]
+	title.text={"clerk":"Shipping Office","shop":"Town Merchant","yard":"Shipyard","manifest":"Cargo Manifest","salter":"Fish-salting barrel","log":"Captain’s logbook","awards":"Achievements","catalog":"Shipbuilder catalog","recovery":"Grounding recovery"}[type]
 	if type in ["clerk","shop","yard"]:
 		title.text=preload("res://world/waterfront.gd").business(name,{"clerk":"office","shop":"shop","yard":"yard"}[type])
 	balance.text="%d silver    •    %d / %d slots booked"%[e.money,e.occupied(),e.Fleet.SLOTS[e.hull]]

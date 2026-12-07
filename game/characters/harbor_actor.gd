@@ -114,6 +114,34 @@ func palm(side:String,direction:Vector3,across:Vector3):
 	var posed=Basis(x,forward.cross(x),forward)
 	set_bone_world_basis("hand_"+side,posed*neutral.inverse())
 
+var activity:=""
+var itinerary:=PackedVector2Array()
+var leg_index:=0
+var next_plan:=0.
+func scheduled(t:float,dt:float)->void:
+	var town=get_parent()
+	var hour:=fposmod(float(town.civil_hour)+seed_phase*.055,24.)
+	var next:="Home" if hour<6. or hour>=21. else ("Dock work" if hour<12. or hour>=14. and hour<17. else ("Visit merchant" if hour<14. else "Social visit"))
+	var at:=Vector2(position.x,position.z)
+	if next!=activity or t>=next_plan and (itinerary.is_empty() or leg_index<itinerary.size()):
+		activity=next
+		var goal:=Vector2(home.x,home.z)
+		match next:
+			"Dock work":goal=town.service("receiving")+Vector2(4.,2.+fmod(seed_phase,4.))
+			"Visit merchant":goal=town.service("shop")+Vector2(3.,1.)
+			"Social visit":goal=town.service("office")+Vector2(5.,-2.)
+		itinerary=town.walking_route(at,goal)
+		leg_index=0;next_plan=t+(120. if not itinerary.is_empty() else 1.5)
+	if leg_index>=itinerary.size():pace=0.;return
+	var dest:=itinerary[leg_index]
+	if at.distance_to(dest)<.35:leg_index+=1;return
+	var step:=at.move_toward(dest,walking_speed*dt)
+	if not town.accessible(step):
+		leg_index=itinerary.size();pace=0.;return
+	position=Vector3(step.x,town.floor_at(step),step.y)
+	rotation.y=lerp_angle(rotation.y,atan2(dest.x-at.x,dest.y-at.y),minf(1.,dt*6.))
+	pace=1.;stride+=step.distance_to(at)/1.13
+
 func route_motion(t:float):
 	var leg_time=travel_span/walking_speed
 	var turn_time=dwell
@@ -154,7 +182,10 @@ func update_actor(t:float,viewer:Vector3,force:=false):
 		var offset=to_local(viewer)
 		if not force and distance<2.1 and offset.z>0 and absf(offset.x)<.85:
 			clock_offset+=dt
-		route_motion(t-clock_offset)
+		if ground_follow and get_parent().completed:
+			if distance<2.1 and offset.z>0 and absf(offset.x)<.85:pace=0.
+			else:scheduled(t,dt)
+		else:route_motion(t-clock_offset)
 	var eye=to_local(viewer);var near_visitor=eye.z>-.30 and distance<(3.0 if visitor_present else 2.5)
 	if near_visitor and not visitor_present:greeting_started=t
 	visitor_present=near_visitor
@@ -209,6 +240,10 @@ func update_actor(t:float,viewer:Vector3,force:=false):
 			if side=="r":
 				wrist=wrist.lerp(Vector3(-.175,1.225,.190),attention*.85)
 				fingers=fingers.lerp(Vector3(.22,.54,.82),attention*.82)
+		elif duty=="crew":
+			if activity=="Helm":wrist=Vector3(sg*.20,1.10,.30)
+			elif activity=="Tend sheets":wrist=Vector3(sg*.13,1.07+.12*sin(beat+sg),.27)
+			elif activity=="Bow lookout" and side=="r":wrist=Vector3(-.15,1.53,.17)
 		elif duty=="carry":
 			wrist=Vector3(sg*.227,.995,.237)*height_ratio
 			fingers=Vector3(-sg*.78,-.13,.63);across=Vector3(0,.9,.1)
@@ -229,7 +264,7 @@ func update_actor(t:float,viewer:Vector3,force:=false):
 	if ground_follow:
 		var left=rig.get_bone_global_pose(bones["foot_l"]).origin.y-rest["foot_l"].y
 		var right=rig.get_bone_global_pose(bones["foot_r"]).origin.y-rest["foot_r"].y
-		position.y-=minf(left,right)+.009
+		position.y=get_parent().floor_at(Vector2(position.x,position.z))-minf(left,right)-.009
 
 	if hand_prop:
 		if duty=="ledger":

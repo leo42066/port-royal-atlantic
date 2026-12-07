@@ -1,7 +1,13 @@
 extends "res://desk.gd"
+const Stores=preload("res://career/stores.gd")
 const Weight = preload("res://ui/weight.gd")
 const Marks=preload("res://package_marks.gd")
 const Market=preload("res://provisions.gd")
+const Ledger=preload("res://career/ledger.gd")
+var catalog_hull:=-1
+var source_yard:=-1
+var salting:Dictionary={}
+var portion:SpinBox
 var selling:=false
 var quantities:={}
 var footer:HBoxContainer
@@ -47,6 +53,22 @@ func display(type:String,port:int,e,a):
 				marks.offset_right=-2
 				b.tooltip_text="%d crates, %d barrels · %s each · %d silver per package"%[marks.crates,marks.barrels,Weight.pounds(o.lb),o.rate+o.bonus]
 		if e.board.is_empty(): line("All freight on this board has been booked.")
+	elif type=="salter":
+		clear(list);portrait.hide()
+		title.text="Fish-salting barrel"
+		line("%d portions of salt · %d barrel uses remaining"%[e.gear.get("salt",0),salting.uses])
+		var counts:={}
+		portion=SpinBox.new();portion.min_value=1;portion.max_value=999;portion.value=1
+		list.add_child(portion)
+		for take in [false,true]:
+			counts.clear()
+			var group:Dictionary=salting.cured if take else e.pantry.bag.duplicate()
+			if not take:group.merge(e.pantry.locker)
+			for item in group.values():
+				if not take and (not e.pantry.fish(item) or item.cooked or item.get("salted",false) or e.pantry.remaining(item)<=0.):continue
+				counts[item.species]=int(counts.get(item.species,0))+1
+			for species in counts:
+				control(list,"%s %s · %d available"%["Retrieve" if take else "Salt",species,counts[species]],"brine",[species,take])
 	elif type=="shop":
 		clear(list)
 		control(tabs,"Buy","market_tab",false,selling)
@@ -71,7 +93,9 @@ func display(type:String,port:int,e,a):
 			bar.add_child(icon)
 			var label:Label=ui.label(bar,row.title,15)
 			label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-			ui.label(bar,Market.silver(row.half)+" silver each",14)
+			var each:=Stores.shop_weight(e,key)
+			if selling:each=Stores.meal(e.pantry.bag[row.ids[0]])
+			ui.label(bar,Market.silver(row.half)+" silver each"+(" · "+Weight.grams(each) if each>0. else ""),14)
 			if selling or row.has("good"):ui.label(bar,"%d %s"%[row.limit,"held" if selling else "in stock"],14)
 			var count:=SpinBox.new()
 			count.min_value=0
@@ -94,7 +118,49 @@ func display(type:String,port:int,e,a):
 		check=control(footer,"Confirm","checkout",0)
 		control(footer,"Clear","market_clear",0)
 		refresh_bill(e,port,supply_rows)
+	elif type in ["catalog","awards","log","recovery"]:
+		portrait.hide()
+		var g=get_parent()
+		if type=="catalog":
+			control(tabs,"Local stock","book_page","yard")
+			var order:Dictionary=e.gear.get("ship_order",{})
+			if not order.is_empty():
+				yard_note("%s to %s · ready %s"%[e.Fleet.NAMES[order.hull],a.ports[order.port].name,Ledger.timestamp(g,order.arrival)])
+				control(list,"Collect and exchange current hull","collect_import",0,g.clock>=order.arrival and order.port==port)
+			for hull in e.Fleet.NAMES.size():
+				control(list,e.Fleet.NAMES[hull],"catalog_hull",hull,catalog_hull!=hull)
+				if catalog_hull!=hull:continue
+				preview(hull,a.ports[source_yard].name if source_yard>=0 else Ledger.Yards.CLASSIC[hull])
+				yard_note(specs(e,hull)+" · "+Weight.grams(e.Fleet.SLOTS[hull]*30000.)+" · "+Ledger.RIG[hull])
+				if hull==6:yard_note("Service vessel · unavailable for civilian purchase.");continue
+				line("Hull price · %d silver"%e.Fleet.PRICES[hull])
+				for name in Ledger.Yards.HOME:
+					if hull not in Ledger.Yards.stock(name):continue
+					var id:=Ledger.yard_index(a,name)
+					if id==port:yard_note(name+" · available in local stock");continue
+					control(list,"Inspect delivery from "+name,"catalog_yard",id)
+				if source_yard>=0:
+					var q:=Ledger.offer(g,hull,source_yard)
+					if not q.is_empty():
+						yard_note("Freight %d silver · total %d silver in advance · ready at %s on %s. At collection your current hull earns 60%% trade-in."%[q.fee,q.total,a.ports[port].name,Ledger.timestamp(g,q.arrival)])
+						control(list,"Confirm order · %d silver"%q.total,"order_import",[hull,source_yard],e.money>=q.total and order.is_empty() and e.commission.is_empty())
+		elif type=="recovery":
+			var quote:=Ledger.rescue(g,false)
+			line(quote)
+			if quote.begins_with("Move"):control(list,"Confirm local recovery","recover",0)
+		elif type=="awards":
+			Ledger.awards(g)
+			if e.gear.achievements.is_empty():line("No milestones recorded yet.")
+			for key in e.gear.achievements:line(key+" · "+Ledger.timestamp(g,e.gear.achievements[key]))
+		else:
+			var trips:Array=e.gear.get("voyages",[]).duplicate()
+			trips.reverse()
+			if trips.is_empty():line("Completed passages appear on arrival.")
+			for trip in trips:
+				yard_note("%s → %s%s · %s to %s · %.1f h · %.2f NM · %d packages · %d silver · contracts %s"%[a.ports[trip.from].name,a.ports[trip.to].name," (new port)" if trip.discovery else "",Ledger.timestamp(g,trip.start),Ledger.timestamp(g,trip.end),(trip.end-trip.start)/3600.,trip.m/1852.,trip.delivered,trip.earnings,str(trip.contracts)])
+		if type!="catalog":control(tabs,"Manifest","book_page","manifest")
 	elif type=="manifest":
+		for item in [["Logbook","log"],["Achievements","awards"],["Grounding recovery","recovery"]]:control(tabs,item[0],"book_page",item[1])
 		clear(list)
 		line("Freight aboard · %s   /   Rated payload · %s   /   %d package slots"%[Weight.pounds(e.loaded_freight_lb()),Weight.grams(e.Fleet.SLOTS[e.hull]*30000.),e.Fleet.SLOTS[e.hull]])
 		if e.lots.is_empty():line("No freight booked.")
@@ -107,6 +173,7 @@ func display(type:String,port:int,e,a):
 				detail+="   ·   All %d due in %s · %d silver"%[lot.qty,time_left(lot.deadline-e.now),lot.fee] if e.now<=lot.deadline else "   ·   Expired · warehouse delivery still required · 0 silver"
 			line(detail)
 	elif type=="yard":
+		control(tabs,"Worldwide catalog","book_page","catalog")
 		for b in list.get_children():
 			if b is Button:
 				b.text=b.text.replace("Jamaican coast","sail handling and supplies").replace("Atlantic freight","extra provisions")

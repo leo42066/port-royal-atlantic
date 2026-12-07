@@ -1,4 +1,5 @@
 extends Node3D
+const Stores=preload("res://career/stores.gd")
 const Weight = preload("res://ui/weight.gd")
 const Fleet=preload("res://fleet.gd")
 const Harbor=preload("res://harbor.gd")
@@ -217,6 +218,8 @@ func build_ship():
 	ocean.water_mat.set_shader_parameter("open_shallop",econ.hull==1)
 	deck=helm_position();dirty_loads=true
 	stow.reset_ship()
+	frost=preload("res://career/ship_icing.gd").new()
+	frost.setup(self)
 	var widths:=PackedFloat32Array()
 	for i in 25:
 		var z:float=(i/24.-.5)*stow.length
@@ -528,6 +531,7 @@ func write_save(kind:="resume")->bool:
 	c.set_value("world","panama",panama.snapshot())
 	c.set_value("world","offshore",offshore.snapshot())
 	c.set_value("ship","lookout",[lookout.chosen,lookout.progress])
+	c.set_value("ship","frost",frost.state())
 	c.set_value("ship","hatch_open",passage.hatch_open)
 	c.set_value("ship","walk_passage",passage.route)
 	c.set_value("ship","walk_progress",passage.progress)
@@ -594,7 +598,7 @@ func read_save(selected:="")->bool:
 		update_weather(0.)
 		if econ.check_old_layout and not inspecting and not FileAccess.file_exists("user://atlantic-before-0.4.23.cfg"):
 			DirAccess.copy_absolute(ProjectSettings.globalize_path(path),ProjectSettings.globalize_path("user://atlantic-before-0.4.23.cfg"))
-		var old=deck;build_ship();deck=old
+		var old=deck;build_ship();frost.restore(c.get_value("ship","frost",{}));deck=old
 		station=""
 		var saved_lookout:Array=c.get_value("ship","lookout",[-1,0.])
 		if not ashore and not below and not helm and int(saved_lookout[0])>=0 and int(saved_lookout[0])<lookout.ways.size():
@@ -682,6 +686,19 @@ func desk_cmd(cmd:String,val:Variant):
 		"market_clear":pass
 		"checkout":
 			if journal_page=="shop":msg=desk.Market.checkout(econ,last_port,desk.selling,desk.basket())
+		"book_page":
+			if val in ["catalog","yard"] and journal_page not in ["catalog","yard"]:return
+			journal_page=val;desk.catalog_hull=-1;desk.source_yard=-1
+		"catalog_hull":desk.catalog_hull=val;desk.source_yard=-1
+		"catalog_yard":desk.source_yard=val
+		"order_import":
+			if journal_page=="catalog":msg=Ledger.order(self,val[0],val[1])
+		"collect_import":
+			if journal_page=="catalog":msg=Ledger.collect(self)
+		"recover":
+			if journal_page=="recovery":msg=Ledger.rescue(self,true)
+		"brine":
+			if journal_page=="salter" and econ.packages.has(desk.salting.get("uid","")):msg=econ.salt_fish(desk.salting,val[0],int(desk.portion.value),val[1])
 		"gear":msg=econ.trade_gear(val)
 		"sell_fish":msg=econ.food_action(val,"sell",false,journal_page=="shop")
 		"raw_food":
@@ -721,6 +738,13 @@ func chart():
 		ch.has_view=true
 	ch.queue_redraw()
 func _input(e:InputEvent):
+	if active and page=="" and is_instance_valid(frost) and frost.armed and e is InputEventMouseButton and e.pressed:
+		if e.button_index==MOUSE_BUTTON_LEFT:
+			var kg:float=frost.strike()
+			if kg>0.:ui.message("Ice knocked free · "+Weight.grams(kg*1000.));write_save()
+			get_viewport().set_input_as_handled();return
+		if e.button_index==MOUSE_BUTTON_RIGHT:
+			frost.put_away();get_viewport().set_input_as_handled();return
 	if not is_instance_valid(ui.status):return
 	var raw:=e
 	if preferences.capture_keyboard(e):get_viewport().set_input_as_handled();return
@@ -777,8 +801,12 @@ func _input(e:InputEvent):
 			var supply:Dictionary=stow.pick_target() if econ.carry_id=="" else {}
 			if supply.has("equipment"):
 				if supply.equipment=="chest":supply_chest.open(supply)
+				elif supply.equipment=="salter":
+					desk.salting=supply;open_desk("salter")
 				elif supply.equipment=="cask":ui.message(stow.Supplies.drink(econ,supply));write_save()
-				else:stow.pack_supply(supply);ui.message("Returned to your bag.");write_save()
+				else:
+					if not Stores.fits(econ,Stores.grams("lantern" if supply.equipment=="lantern" else "candles")):ui.message("Too heavy for your bag.");return
+					stow.pack_supply(supply);ui.message("Returned to your bag.");write_save()
 				return
 			var salvage:Dictionary=stow.salvage_target()
 			if not salvage.is_empty():
@@ -895,6 +923,7 @@ func interact():
 				toggle_walk()
 				ui.message("At the helm. F casts off.")
 			return
+		Ledger.depart(self)
 		tied=false;anchored=false;start_push_off()
 		ui.message("Lines clear. W raises sail. A/D steer; Q/R trim the sheet.")
 		write_save();return
@@ -910,6 +939,7 @@ func interact():
 		ui.message("Approach the outer face of the T-shaped pier and turn alongside.")
 		return
 	tied=true;anchored=false;last_port=closest;speed=0.;turn=0.;sail=.12;heel=0.;snap_berth()
+	Ledger.arrive(self)
 	var landed:int=stow.land_old_freight(true) if econ.transit_count()>0 else 0
 	dirty_loads=true
 	econ.make_board(last_port);econ.remember(last_port,clock);set_dest(dest);write_save("auto")
@@ -934,6 +964,9 @@ func walk(dt:float):
 	var d=Vector2(key(KEY_D)-key(KEY_A),key(KEY_S)-key(KEY_W)).limit_length().rotated(yaw)
 	apply_walk(d,dt)
 func apply_walk(d:Vector2,dt:float):
+	var load_ratio:float=Stores.carried(econ)/(Stores.TRIAL.data.personal_kg*1000.)
+	dt*=clampf(1./maxf(1.,load_ratio),.34,1.)
+	if is_instance_valid(frost):dt*=1.-.22*frost.exposure
 	if passage.route!=passage.FREE:
 		passage.step(d,dt)
 		return
@@ -993,6 +1026,7 @@ func update_weather(dt:float):
 	var observed:Vector2=atlas.at(last_port,foot) if ashore else p
 	storm=ocean.surface_weather.sample(observed).x
 	var local:Dictionary=weather.sampled(observed)
+	if is_instance_valid(frost):frost.tick(dt,local)
 	gust_front=local.instability
 	ocean.bank_strength=local.cell.get("strength",0.)
 	ocean.wind_bearing=from
@@ -1002,6 +1036,9 @@ func update_weather(dt:float):
 	apparent_speed=airflow.length()
 	apparent=wrapf(atan2(airflow.x,-airflow.y)-heading,-PI,PI)
 
+const Ledger=preload("res://career/ledger.gd")
+var ledger_tick:=0.
+var frost
 var last_p:=Vector2.ZERO
 var last_deck:=Vector3.ZERO
 var last_below:=Vector2.ZERO
@@ -1051,20 +1088,11 @@ func _physics_process(dt:float):
 		# Boat speed already shifts the apparent wind used for sheet trim and heel.
 		var drive:=SailResponse.drive(vessel.sloop!=null,a,absf(angle_difference(heading,from)))
 		var efficiency=maxf(.06,1.-1.55*absf(clampf((a-.48)/2.58,0,1)-trim))
-		var fill:float=stow.mass_fraction;var length:float=Fleet.LENGTH[econ.hull]
-		var target=SailResponse.target(length,wind_speed,drive,sail,efficiency,fill)
-		var inertia=1.;var turn_factor=1.
-		if vessel.ocean_rig:
-			target*=float(vessel.ocean_rig.spec.speed)
-			inertia=float(vessel.ocean_rig.spec.inertia);turn_factor=float(vessel.ocean_rig.spec.turn)
-		var response_seconds: float = (7.0 + length * .19 + fill * 4.0) * inertia
-		# When the sails luff during a tack the hull carries way through the eye of the wind.
-		if vessel.sloop and not anchored and target < speed:
-			response_seconds *= 2.7
-		speed = lerpf(speed, 0.0 if anchored else target, 1.0 - exp(-dt / response_seconds))
-		turn=lerpf(turn,(key(KEY_D)-key(KEY_A) if helm else 0.)*(.074+.245*clampf(speed/2.9,0,1))*sqrt(10.5/length)*turn_factor/(1.+.20*fill),1.-exp(-dt*1.8))
+		var fill:float=stow.mass_fraction
+		speed=SailResponse.speed_step(econ.hull,speed,wind_speed,drive,sail,efficiency,fill,dt,anchored)
+		turn=lerpf(turn,(key(KEY_D)-key(KEY_A) if helm else 0.)*SailResponse.rudder(econ.hull,speed,fill),1.-exp(-dt*1.8))
 		var next_heading:=wrapf(heading+turn*dt,-PI,PI)
-		heel=lerpf(heel,sin(apparent)*drive*sail*clampf(.077*pow(wind_speed/6.3,1.55),.027,.23),1.-exp(-dt*1.5))
+		heel=lerpf(heel,stow.heel_response*sin(apparent)*drive*sail*clampf(.077*pow(wind_speed/6.3,1.55),.027,.23),1.-exp(-dt*1.5))
 		var drift=Vector2(-sin(from),cos(from))*(wind_speed*.0095)
 		# Larger hulls retain more lateral way while their stern swings clear.
 		var lateral_decay := maxf(4.2, dock_contact.reach*.79)
@@ -1076,6 +1104,10 @@ func _physics_process(dt:float):
 		# Only carry rounding error, never unspent travel from a collision.
 		navigation_remainder = Vector2.ZERO if anchored else travel-(next-p)
 		advance_boat(p if anchored else next,next_heading)
+		Ledger.movement(self)
+	ledger_tick+=dt
+	if ledger_tick>=5.:
+		ledger_tick=0.;Ledger.pulse(self)
 	refresh_distance()
 	econ.hunger=maxf(0,econ.hunger-dt*.011);econ.thirst=maxf(0,econ.thirst-dt*(.016+storm*.002));econ.advance(clock)
 func advance_boat(to:Vector2,proposed_heading:float=NAN):
@@ -1159,7 +1191,7 @@ func present_frame(dt:float,fraction:float):
 	var local_view:Vector2=(last_p-relative).lerp(view-relative,f) if f<1. else view-relative
 	view=local_view+relative
 	panama.draw(view,t,dt)
-	var h=ocean.wave(view,t,storm)-minf(.72,.18*stow.mass_fraction)
+	var h=ocean.wave(view,t,storm)-stow.draft_change
 	var forward=Vector2(sin(heading),-cos(heading));var right=Vector2(-forward.y,forward.x)
 	var roll_wave=atan((ocean.wave(view+right*1.6,t,storm)-ocean.wave(view-right*1.6,t,storm))/3.2)
 	var pitch_wave=atan((ocean.wave(view+forward*3.,t,storm)-ocean.wave(view-forward*3.,t,storm))/6.)
@@ -1229,6 +1261,8 @@ func present_frame(dt:float,fraction:float):
 		dirty_loads=false;town_last=closest
 	ui.tick(dt);update_t-=dt
 	if active and update_t<=0:update_t=.13;hud()
+func geographic(at:Vector2)->Vector2:
+	return ForgeVoyageMap.geographic(weather.chart.chart_metres(at))
 func longitude_seconds()->float:
 	return ForgeVoyageMap.geographic(weather.chart.chart_metres(p)).y*240.
 
@@ -1246,6 +1280,9 @@ func write_hud():
 	var date:=Time.get_datetime_dict_from_unix_time(floori((weather.world.utc(clock)-2440587.5)*86400.+longitude_seconds()))
 	var months:=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
 	ui.status.text="%s   •   %s   •   %d %s   ·   %s"%[str(location).to_upper(),weather_name,date.day,months[date.month-1],clock_text(date.hour,date.minute)]
+	var air:Dictionary=weather.sampled(p)
+	if air.has("temperature_c"):
+		ui.status.text+="   ·   %d °%s"%[roundi(air.temperature_c if Weight.metric else air.temperature_c*1.8+32.),"C" if Weight.metric else "F"]
 	var tgt=atlas.ports[dest].p if route_points.size()<2 else route_points[mini(cursor,route_points.size()-1)]
 	var diff:Vector2=tgt-p
 	ui.objective.text=("Alongside  ·  "+str(atlas.ports[last_port].name)) if tied else ("%s   ·   steer %03d° to chart waypoint"%[atlas.ports[dest].name,posmod(roundi(rad_to_deg(atan2(diff.x,-diff.y))),360)] if not anchored else "At anchor")
@@ -1258,6 +1295,7 @@ func write_hud():
 	ui.set_navigation(base_values,ashore,Engine.get_frames_per_second() if fps else -1)
 	ui.vitals.update_values(econ.health,econ.hunger,econ.thirst)
 	ui.needs.text=angling.hint()+"  ·  %d bait"%econ.gear.bait if econ.gear.pole and angling.blocker()=="" else ""
+	if is_instance_valid(frost) and frost.exposure>.1:ui.needs.text+="  Cold exposure · %d%%"%roundi(frost.exposure*100.)
 	ui.needs.visible=ui.needs.text!=""
 	if below:
 		ui.prompt.text="Cargo hold   ·   WASD walk   ·   J manifest   ·   Walk up the cargo steps"
@@ -1308,12 +1346,15 @@ func write_hud():
 		if not nearby.is_empty():
 			var lot=econ.job(nearby.lot)
 			if nearby.has("equipment"):
-				ui.prompt.text=stow.Supplies.supply_name(nearby)+(" · F open" if nearby.equipment=="chest" else " · F drink" if nearby.equipment=="cask" else " · F return to bag")+" · G carry"
+				ui.prompt.text=stow.Supplies.supply_name(nearby)+(" · F open" if nearby.equipment in ["chest","salter"] else " · F drink" if nearby.equipment=="cask" else " · F return to bag")+" · G carry"
 				return
 			ui.prompt.text="%s · %s · %s · G pick up"%[econ.freight_label(nearby),nearby.kind,Weight.pounds(nearby.lb)]
 		elif passage.near_hatch():ui.prompt.text=("Cargo hatch open · Walk the steps · V or click door to close" if passage.hatch_open else "Cargo hatch · V or click door to open")
 		elif tied and not below and not ashore:ui.prompt.text="Walk the gangplank to go ashore  ·  E at the tiller to steer"
 	if (helm or context=="") and panama.notice()!="":ui.prompt.text=panama.notice()
+func _exit_tree():
+	for uniform_name in ["voyage_rain_grid","voyage_roof_map"]:
+		RenderingServer.global_shader_parameter_set(uniform_name,null)
 func _notification(what):
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and angling:angling.pulling=false
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and active:write_save()

@@ -1,4 +1,5 @@
 extends PanelContainer
+const Stores=preload("res://career/stores.gd")
 
 var game
 var uid:=""
@@ -7,14 +8,14 @@ var selection:=""
 var panes:Array[ItemList]=[]
 var cards:Array[Dictionary]=[{},{}]
 var totals:Array[Label]=[]
-var detail:=Label.new()
-var feedback:=Label.new()
+var detail:Label
+var feedback:Label
 var amount:=LineEdit.new()
 var minus:=Button.new()
 var plus:=Button.new()
 var move:=Button.new()
 var stack:=Button.new()
-const COUNTS={"food":"Ship’s biscuit","water":"Drinking water","bait":"Fishing bait","candles":"Candles","charcoal":"Charcoal"}
+const COUNTS={"food":"Ship’s biscuit","water":"Drinking water","bait":"Fishing bait","candles":"Candles","charcoal":"Charcoal","salt":"Preserving salt","coat":"Wool sea coat","mallet":"Ice mallet","pole":"Fishing pole","hook":"Rope hook"}
 const ART={"food":"ration","candles":"candle"}
 const DARK=Color("#132829")
 const PAPER=Color("#e8d9bb")
@@ -106,7 +107,7 @@ func select_side(taking:bool):
 		var entries:Dictionary=cards[i]
 		entries.clear()
 		for key in COUNTS:
-			var n:=int(box.contents.get(key,0)) if i==1 else int(e.get(key) if key in ["food","water"] else e.gear[key])
+			var n:=int(box.contents.get(key,0)) if i==1 else int(e.get(key) if key in ["food","water"] else e.gear.get(key,0))
 			if n>0:entries[key]={"title":COUNTS[key],"count":n,"icon":("hunger" if key=="food" else "thirst" if key=="water" else ART.get(key,key)),"item":{}}
 		var src:Dictionary=box.contents.get("meals",{}) if i==1 else e.pantry.bag
 		for item in src.values():
@@ -119,7 +120,7 @@ func select_side(taking:bool):
 			if (lamp.get("chest","")==uid if i==1 else lamp.hull==-1 and not lamp.has("chest")):
 				entries["lamp/"+str(k)]={"title":"Lantern · %d%% candle"%ceili(lamp.wax),"count":1,"icon":"lantern","item":{}}
 		var pane:=panes[i];pane.clear()
-		totals[i].text="%d %s"%[entries.size(),"stack" if entries.size()==1 else "stacks"]
+		totals[i].text="%s / %s"%[game.Weight.grams(Stores.carried(e) if i==0 else Stores.chest(e,box)),game.Weight.grams(1000.*(Stores.TRIAL.data.personal_kg if i==0 else Stores.TRIAL.data.chest_kg))]
 		if entries.is_empty():pane.add_item("Nothing stored here" if i else "Bag is empty",null,false)
 		for key:String in entries:
 			var r:Dictionary=entries[key]
@@ -160,15 +161,33 @@ func send(whole:bool):
 func transfer(key:String,amount:int):
 	if game.page!="chest" or amount<1 or not game.econ.packages.has(uid):return
 	var e=game.econ
-	var store:Dictionary=e.packages[uid].contents
+	var box:Dictionary=e.packages[uid]
+	var store:Dictionary=box.contents
+	var grams:=Stores.grams("lantern" if key.begins_with("lamp/") else key)*amount
+	if key.begins_with("meal/"):
+		var source:Dictionary=store.get("meals",{}) if side else e.pantry.bag
+		var count:=0
+		for item in source.values():
+			if e.pantry.title(item)==key.substr(5) and count<amount:
+				grams+=Stores.meal(item);count+=1
+	if not (Stores.fits(e,grams) if side else Stores.chest_fits(e,box,grams)):
+		feedback.text="Too heavy for the destination. Choose a smaller quantity.";return
+	if key in ["pole","hook","mallet"] and side and e.gear.get(key,false):
+		feedback.text="You already carry this tool.";return
 	if COUNTS.has(key):
-		var in_bag:=int(e.get(key) if key in ["water","food"] else e.gear[key])
+		var in_bag:=int(e.get(key) if key in ["water","food"] else e.gear.get(key,0))
 		var in_chest:=int(store.get(key,0))
 		if amount>(in_chest if side else in_bag):return
 		var moved:=amount if side else -amount
 		store[key]=in_chest-moved
 		if key in ["water","food"]:e.set(key,in_bag+moved)
+		elif key in ["pole","hook","mallet"]:
+			e.gear[key]=bool(in_bag+moved)
+			if not side and key=="pole":game.angling.put_away(false)
+			if not side and key=="hook":game.sea_work.hook.reset()
+			if not side and key=="mallet":game.frost.put_away()
 		else:e.gear[key]=in_bag+moved
+		if key=="coat" and not e.gear.coat:e.gear.coat_worn=false
 	elif key.begins_with("meal/"):
 		if not store.has("meals"):store.meals={}
 		var src:Dictionary=store.meals if side else e.pantry.bag
