@@ -49,7 +49,7 @@ grep -q 'ROOMS 776 variants 48 failed 0' /tmp/world_rooms
  grep "^STERNS" /tmp/clean_sterns
  grep -E "^(CORRECTIVE|POLAR|CAMERA|CHART)" /tmp/corrective
  grep -hE '^(DEPARTURES|CAREER7 failures|HULLTRIALS|PARITY|FITTINGS|LIFECYCLE completed)' /tmp/{world_departures,career_systems,hull_trials,passage_parity,port_fittings,port_lifecycle}
- grep -hE '^(LOCKAGES|MARKET failures|HELM )' /tmp/inland_lockages /tmp/fish_market_awards /tmp/helm_weather_cases
+ grep -hE '^(LOCKAGES|MARKET failures|HELM |SEA STRIKE|CUTOFF)' /tmp/inland_lockages /tmp/fish_market_awards /tmp/helm_weather_cases /tmp/sea_strike_audio
  grep -hE '^(WAYPOINT|GEAR)' /tmp/chart_waypoints /tmp/loose_gear
  grep '^LANTERN failures' /tmp/visual-seven-lantern_visibility
  echo "Verified original art resources are listed in Review/Waterfronts/ART-MANIFEST.json."

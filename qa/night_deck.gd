@@ -49,7 +49,7 @@ func run():
 			game.present_frame(.1,1.)
 			await RenderingServer.frame_post_draw
 		var frame:=root.get_texture().get_image()
-		var path:=out+"/Deck-"+scene+("-4K.png" if width==3840 else "-preview.png")
+		var path:String=out+"/Deck-"+scene+("-4K.png" if width==3840 else "-preview.png")
 		var sun:Vector3=sky.sun
 		var pixel:Vector2=game.eye.unproject_position(game.eye.global_position+1000.*moon) if moon.y>0. else Vector2(-1,-1)
 		print("DECK ",scene," size=",frame.get_size()," fov=",game.eye.fov," seed=",selected_seed," h=",selected_time/3600.," longitude/latitude=",ForgeVoyageMap.geographic(point)," cloud/fog score=",best," sun_alt=",rad_to_deg(asin(sun.y))," moon_alt=",rad_to_deg(asin(moon.y))," phase=",sky.phase," moon_px=",pixel," sky mode=",game.ocean.environment.background_mode)

@@ -6,7 +6,8 @@ const GRID_SIDE := 5
 const GRID_STEP := 160.
 var world := ForgeVoyageWeather.new()
 var chart := preload("res://world/weather_map.gd").new()
-var ear := ForgeStormListener.new()
+const ShipListener=preload("res://weather/ship_storm_listener.gd")
+var ear := ShipListener.new()
 var probability := 25:
 	set(value):
 		probability = clampi(value, 0, 100)
@@ -32,7 +33,7 @@ func initialize(host):
 
 func configure(seed_value:int):
 	world.initialize(seed_value, EPOCH_JD, probability / 100.)
-	ear = ForgeStormListener.new()
+	ear = ShipListener.new()
 	ready_field = true
 	observation_time = -INF
 	grid_time = -INF

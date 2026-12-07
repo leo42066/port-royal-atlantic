@@ -31,6 +31,8 @@ func run():
 	var h
 	var full=OS.get_environment("AUDIT_ALL")!="no"
 	var ports=0
+	var distinct_signs:Dictionary={}
+	var placed_signs:=0
 	for id in a.ports.size():
 		if not full and not preload("res://world/yards.gd").HOME.has(a.ports[id].name):continue
 		ports+=1
@@ -39,7 +41,18 @@ func run():
 		h.build(a.ports[id],id,g.ocean.foliage)
 		h.position=Vector3(0,5000,0)
 		await physics_frame
+		var frontage:Dictionary={}
+		for label in h.find_children("*","Label3D",true,false):
+			var label_text:String=label.text.replace("\n"," ")
+			frontage[label_text]=int(frontage.get(label_text,0))+1
 		for key in h.plan.waterfront:
+			var local_name:String=h.waterfront.business(a.ports[id].name,key).to_upper()
+			if frontage.get(local_name,0)!=1 or distinct_signs.has(local_name):
+				print("SIGN FAIL ",a.ports[id].name," ",key," ",local_name," count=",frontage.get(local_name,0))
+				failures+=1
+			else:
+				distinct_signs[local_name]=true
+				placed_signs+=1
 			var room:Dictionary=h.plan.waterfront[key]
 			var points:PackedVector2Array=[]
 			var first:Vector2=room.front+h.waterfront.offset(room.spec.service_route[0])
@@ -63,5 +76,6 @@ func run():
 		h.free()
 	g.free()
 	await process_frame
+	print("BUSINESS SIGNS placed=",placed_signs," distinct=",distinct_signs.size())
 	print("ROOMS ",walks," variants ",variants.size()," failed ",failures)
 	quit(int(failures!=0 or walks!=ports*4 or variants.size()!=48))

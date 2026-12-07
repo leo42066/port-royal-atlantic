@@ -49,7 +49,7 @@ The Windows owner build combines the worldwide game, the previous chart and equi
 | 33 | Captain’s logbook | Stores endpoints, dates, distance, delivery IDs and earnings. Completed paid freight distance is now retained for qualifying voyages. |
 | 34 | Achievements | The complete catch collection and long-distance paid freight milestones now exist. Wrong-destination, incomplete collection, persistence and duplicate handling are covered. Numeric thresholds and rewards await owner review. Historical voyages without enough retained detail cannot prove a past long-distance delivery. |
 | 35 | Economy review | The offer export uses existing freight prices. Samples and provisional settings are separate from final economy approval. |
-| 36 | Weather responsibility | The specialist simulation supplies weather. This candidate integrates its host effects and sound in the sailing game. |
+| 36 | Weather responsibility | The specialist simulation supplies weather. This candidate integrates its host effects and sound in the sailing game. A listener aboard ship now uses the nearest part of Forge’s sea-strike channel, enabling the close thunder bank and its correct travel time. |
 | 37 | Temperature HUD | The weather tests query real hosted observations and the in-game status line in tropical and Bering conditions. |
 | 38 | Winter clothing | Regional purchase, carrying, equipping and exposure response are implemented. The final wearable model is pending from Blender. |
 | 39 | Accumulating ship ice | Per-patch deposits affect weight and distribution. The career test exercises asymmetric icing, draft, a local strike, melting and persistence. Winter observations also run through the game host. |
