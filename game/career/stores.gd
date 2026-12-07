@@ -3,6 +3,10 @@ const TRIAL=preload("res://career/trial_balance.json")
 const EXTRA={"mallet":"Ice mallet","coat":"Wool sea coat","salt":"Preserving salt"}
 static func grams(key:String)->float:
 	return TRIAL.data.item_grams.get(key,0.)
+static func loose_pounds(equipment:String)->float:
+	var key := "candles" if equipment=="candle" else equipment
+	return grams(key)/preload("res://ui/weight.gd").GRAMS_PER_POUND
+
 static func meal(item:Dictionary)->float:
 	return float(item.grams) if item.get("grams",0)>0 else grams("provision")
 static func meals(group:Dictionary)->float:

@@ -733,13 +733,13 @@ func unpack_supply(id:String)->bool:
 	var kit:={"equipment":"","lot":-1,"where":"inventory","port":game.last_port}
 	if id=="candle" and e.gear.candles>0:
 		e.gear.candles-=1
-		kit.merge({"kind":"Candle","lb":.18})
+		kit.merge({"kind":"Candle","lb":Stores.loose_pounds("candle")})
 		kit.equipment="candle"
 	elif id.begins_with("lantern/"):
 		var index:=int(id.get_slice("/",1))
 		if index<0 or index>=e.gear.lamps.size() or e.gear.lamps[index].hull!=-1:return false
 		e.gear.lamps[index].hull=-3
-		kit.merge({"kind":"Lantern","lb":2.,"lamp":index})
+		kit.merge({"kind":"Lantern","lb":Stores.loose_pounds("lantern"),"lamp":index})
 		kit.equipment="lantern"
 	else:return false
 	e.serial+=1

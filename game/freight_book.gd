@@ -44,6 +44,14 @@ func restore(snapshot: Dictionary):
 	packages = extension.get("packages", {}).duplicate(true)
 	gear=INITIAL_GEAR.duplicate(true)
 	gear.merge(extension.get("gear", {}).duplicate(true), true)
+	for box in packages.values():
+		var kind:String=box.get("equipment","")
+		if kind in ["candle","lantern"]:
+			box.lb=Stores.loose_pounds(kind)
+		if kind=="lantern":
+			var index:int=box.get("lamp",-1)
+			if index>=0 and index<gear.lamps.size() and gear.lamps[index].hull==-1:
+				gear.lamps[index].hull=-3
 	drift = extension.get("drift", {}).duplicate(true)
 	if extension.has("flotsam_state"):flotsam.state=extension.flotsam_state
 	else:flotsam.seed=int(extension.get("dice",1691))
@@ -268,7 +276,7 @@ func new_lantern()->Dictionary:
 
 func pack_lanterns():
 	for lamp in gear.lamps:
-		if lamp.has("chest"):continue
+		if lamp.hull<0 or lamp.has("chest"):continue
 		lamp.hull=-1
 		lamp.lit=false
 

@@ -14,6 +14,11 @@ var cached_focus:=Vector2.ZERO
 var discovered:Dictionary={}
 var port_widths:Dictionary={}
 var sea_widths:Dictionary={}
+# A shared supersampled atlas keeps port pins crisp at different UI scales.
+const PIN_SIZE := 16
+const PIN_SCALE := 4
+const PIN_RADII := [3.8, 4.6, 5.2]
+var port_pins:ImageTexture
 const BLEED=32.
 const GRAY=Color("#b3bab7")
 func refresh_live():queue_redraw()
@@ -78,7 +83,28 @@ var track:=PackedVector2Array()
 const GOLD=Color("#f1c879")
 const PAPER=Color("#f1e4c5")
 func project(p:Vector2)->Vector2:return size*.5+(p-focus_point)*zoom
+func project_mark(mark:Vector2)->Vector2:
+	return project(atlas.world.near_to(mark,focus_point))
+
+func make_port_pins()->ImageTexture:
+	var tile := PIN_SIZE*PIN_SCALE
+	var image := Image.create_empty(tile*PIN_RADII.size(), tile*2, false, Image.FORMAT_RGBA8)
+	var outline := Color("#172928")
+	for row in 2:
+		var fill := GOLD if row else Color("#b1b8bc")
+		for column in PIN_RADII.size():
+			var radius:float=PIN_RADII[column]
+			for y in tile:
+				for x in tile:
+					var distance := ((Vector2(x,y)+Vector2(0.5,0.5))/PIN_SCALE-Vector2.ONE*PIN_SIZE*0.5).length()
+					var color := outline.lerp(fill, clampf(radius+0.5-distance,0.,1.))
+					color.a=clampf(radius+1.35+0.5-distance,0.,1.)
+					image.set_pixel(column*tile+x,row*tile+y,color)
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
+
 func _ready():
+	port_pins=make_port_pins()
 	var image=Image.new();image.load_png_from_buffer(FileAccess.get_file_as_bytes("res://globe/inland-chart.map"));image.generate_mipmaps();expanded=ImageTexture.create_from_image(image)
 	image=Image.new();image.load_png_from_buffer(FileAccess.get_file_as_bytes("res://globe/chart.map"));image.convert(Image.FORMAT_RGB8);image.generate_mipmaps();global_chart=ImageTexture.create_from_image(image)
 	var shorelines:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/chart_shores.json"))
@@ -101,12 +127,12 @@ func _gui_input(e):
 		var world:Vector2=focus_point+(e.position-size*.5)/zoom
 		var index:=-1
 		for j in marks.size():
-			if project(marks[j]).distance_to(e.position)<=11.:index=j;break
+			if project_mark(marks[j]).distance_to(e.position)<=11.:index=j;break
 		if e.pressed and e.button_index==MOUSE_BUTTON_RIGHT and index>=0:
 			marks.remove_at(index);edited.emit();queue_redraw();accept_event();return
 		if e.button_index==MOUSE_BUTTON_LEFT:
 			if e.pressed and e.shift_pressed:
-				marks.append(world);moving_mark=marks.size()-1;dragged=true;edited.emit();accept_event();return
+				marks.append(atlas.world.wrap(world));moving_mark=marks.size()-1;dragged=true;edited.emit();accept_event();return
 			if e.pressed and index>=0:
 				moving_mark=index;dragged=true;accept_event();return
 			if not e.pressed and moving_mark>=0:
@@ -125,7 +151,7 @@ func _gui_input(e):
 				if closest>=0:selected.emit(closest)
 	if e is InputEventMouseMotion and (e.button_mask&MOUSE_BUTTON_MASK_LEFT):
 		if moving_mark>=0 and moving_mark<marks.size():
-			marks[moving_mark]=focus_point+(e.position-size*.5)/zoom;edited.emit();queue_redraw();return
+			marks[moving_mark]=atlas.world.wrap(focus_point+(e.position-size*.5)/zoom);edited.emit();queue_redraw();return
 		if e.relative.length()>.2:dragged=true
 		focus_point=atlas.world.wrap(focus_point-e.relative/zoom);queue_redraw()
 func show_region():
@@ -149,6 +175,22 @@ func paint_base():
 			if not inset.encloses(area):base_ink.draw_texture_rect(global_chart,world_rect,false)
 			base_ink.draw_texture_rect(expanded,inset,false)
 		else:base_ink.draw_texture_rect(global_chart,world_rect,false)
+# A label only collides with labels that occupy the same horizontal band.
+const LABEL_BAND_HEIGHT := 32.
+
+func label_clear(bands:Dictionary, rect:Rect2)->bool:
+	for band in range(floori(rect.position.y/LABEL_BAND_HEIGHT), ceili(rect.end.y/LABEL_BAND_HEIGHT)):
+		for other:Rect2 in bands.get(band, []):
+			if rect.intersects(other):
+				return false
+	return true
+
+func reserve_label(bands:Dictionary, rect:Rect2):
+	for band in range(floori(rect.position.y/LABEL_BAND_HEIGHT), ceili(rect.end.y/LABEL_BAND_HEIGHT)):
+		if not bands.has(band):
+			bands[band]=[]
+		bands[band].append(rect)
+
 func paint():
 	if cached_key.is_empty():return
 	var spacing=1000. if zoom>.08 else (5000. if zoom>.007 else 40000.)
@@ -161,7 +203,9 @@ func paint():
 	for z in [15120.,16300.,16840.]:
 		var point=on_sheet(Vector2(-7284.,z));ink.draw_line(point-Vector2(4,0),point+Vector2(4,0),GOLD,2.)
 		if zoom>.07:ink.draw_string(ThemeDB.fallback_font,point+Vector2(9,-4),{15120.:"Gatún",16300.:"Pedro Miguel",16840.:"Miraflores"}[z],HORIZONTAL_ALIGNMENT_LEFT,-1,13,PAPER)
-	var placed:Array[Rect2]=[]
+	var label_bands:Dictionary={}
+	var area:=Rect2(Vector2.ZERO,paper_size)
+	var pin_area:=area.grow(12.)
 	var order=[destination,0,15,16,4,9,7,11,14,13,12,10,8,6,5,3,2,1]
 	order.append_array(range(17,atlas.ports.size()))
 	var marked={}
@@ -170,14 +214,16 @@ func paint():
 		if marked.has(i):continue
 		marked[i]=true
 		var q=on_sheet(atlas.world.near_to(atlas.ports[i].p,cached_focus));var active=i==destination
-		if not Rect2(Vector2.ZERO,paper_size).grow(12).has_point(q):continue
+		if not pin_area.has_point(q):continue
 		if zoom>.012 and preload("res://world/yards.gd").sells(atlas.ports[i].name):
 			var pin=q+Vector2(-10,0)
 			ink.draw_line(pin+Vector2(0,-4),pin+Vector2(0,3),GOLD,1.4)
 			ink.draw_arc(pin,3,0,PI,7,GOLD,1.4)
-		var radius:=5.2 if active else (3.8 if zoom<.004 else 4.6)
-		ink.draw_circle(q,radius+1.35,Color("#172928"),true,-1,true)
-		ink.draw_circle(q,radius,GOLD if discovered.has(i) else Color("#b1b8bc"),true,-1,true)
+		var column := 2 if active else (0 if zoom<.004 else 1)
+		var row := int(discovered.has(i))
+		var pin_rect := Rect2(q-Vector2.ONE*PIN_SIZE*.5, Vector2.ONE*PIN_SIZE)
+		var source := Rect2(Vector2(column,row)*PIN_SIZE*PIN_SCALE,Vector2.ONE*PIN_SIZE*PIN_SCALE)
+		ink.draw_texture_rect_region(port_pins,pin_rect,source)
 		if active:ink.draw_arc(q,9.,0,TAU,25,GOLD,1.5,true)
 		var name_text:String=atlas.ports[i].name
 		if zoom<.0026 and not active and i!=home and not preload("res://world/yards.gd").HOME.has(name_text) and name_text not in ["Cape Town","Suez","Panama City","Sydney","San Francisco","Auckland","Nuuk","Reykjavík","Valparaíso","Buenos Aires","Mumbai","Singapore"]:continue
@@ -185,13 +231,12 @@ func paint():
 		var width:float=port_widths[name_text]
 		for shift in [Vector2(8,-6),Vector2(-width-8,-6),Vector2(8,14),Vector2(-width-8,14),Vector2(12,-23),Vector2(-width-12,-23),Vector2(12,30),Vector2(-width-12,30),Vector2(12,46),Vector2(-width-12,46)]:
 			var tx=q+shift;var rect=Rect2(tx-Vector2(2,14),Vector2(width+4,17))
-			var clear=Rect2(Vector2.ZERO,paper_size).encloses(rect)
-			for other in placed:
-				if rect.intersects(other):clear=false;break
-			if clear:
+			if area.encloses(rect) and label_clear(label_bands,rect):
 				if absf(shift.y)>15.:ink.draw_line(q,tx+Vector2(0 if shift.x>0 else width,-5),Color("#d9d5ba91"),1.,true)
 				ink.draw_string_outline(font,tx,name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,14,3,Color("#243c3b"))
-				ink.draw_string(font,tx,name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,14,PAPER);placed.append(rect);break
+				ink.draw_string(font,tx,name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,14,PAPER)
+				reserve_label(label_bands,rect)
+				break
 	# Water names yield to port labels at every scale.
 	for item in WATER:
 		if zoom<float(item[3]):continue
@@ -201,13 +246,9 @@ func paint():
 		if not sea_widths.has(item[0]):sea_widths[item[0]]=font.get_string_size(item[0],HORIZONTAL_ALIGNMENT_LEFT,-1,15).x
 		var width:float=sea_widths[item[0]]
 		var r=Rect2(center-Vector2(width*.5,10),Vector2(width,20))
-		if not Rect2(Vector2.ZERO,paper_size).encloses(r):continue
-		var clear=true
-		for other in placed:
-			if r.grow(4).intersects(other):clear=false;break
-		if clear:
+		if area.encloses(r) and label_clear(label_bands,r.grow(4)):
 			ink.draw_string(font,r.position+Vector2(0,16),item[0],HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color("#a4caca"))
-			placed.append(r)
+			reserve_label(label_bands,r)
 func _draw():
 	if atlas==null:return
 	paper_size=size+Vector2.ONE*2.*BLEED
@@ -221,7 +262,7 @@ func _draw():
 		ink.queue_redraw();base_ink.scale=ink.scale;coast_ink.queue_redraw();base_ink.queue_redraw();sheet.render_target_update_mode=SubViewport.UPDATE_ONCE
 	draw_texture_rect_region(sheet.get_texture(),Rect2(Vector2.ZERO,size),Rect2((Vector2.ONE*BLEED-shift)*ink.scale,size*ink.scale))
 	for j in marks.size():
-		var where:=project(marks[j])
+		var where:=project_mark(marks[j])
 		draw_arc(where,5,0,TAU,16,GOLD,2,true)
 		draw_string(ThemeDB.fallback_font,where+Vector2(7,-5),str(j+1),HORIZONTAL_ALIGNMENT_LEFT,-1,14,PAPER)
 	for i in range(1,track.size()):
