@@ -1,0 +1,26 @@
+{
+  "Port-Royal-Atlantic-0.6.4-playtest.8-Full-Windows-x64.zip": {
+    "size": 1264976578,
+    "digest": "sha256:7c359e67169e3a3805b8c08645bbaf83ceb7569999ab656693c5f6d637f67781"
+  },
+  "SHA256SUMS.txt": {
+    "size": 124,
+    "digest": "sha256:df86035fb721e2bb0f05d7dc671d2834a1f1255a6307aa2c06a323f574ecf9d9"
+  },
+  "WORLD-TESTS.txt": {
+    "size": 6508,
+    "digest": "sha256:aa2dc40f14ae3c228080101372bc1d8dfa3cc0ef2679a16929e84da198b3de04"
+  },
+  "WINDOWS-AUTOSAVE.txt": {
+    "size": 1152,
+    "digest": "sha256:b884053eaef226675b0ea2de777d6a5fcb5f605387931fb5d503905faeccda93"
+  },
+  "RENDERED-WATCH.zip": {
+    "size": 1859,
+    "digest": "sha256:4fe344d407dbb865d05a99002b50491e122d351efa802344fde5bf9b39efcf1d"
+  },
+  "FORGE-ACCEPTANCE.txt": {
+    "size": 12410,
+    "digest": "sha256:04d503fedb3d7a7aa9745d6a085b1ba92fb24285f3df5bb760d6084a4f56fd5e"
+  }
+}

@@ -1,0 +1,20 @@
+name: Stage the verified Playtest 8 download
+on:
+  push:
+    branches: [release/publish-playtest-8]
+permissions:
+  contents: write
+jobs:
+  stage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Stage the verified Windows game
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PRA_SOURCE: d1c57ca47e8eaaedcf3553767e4033b5f8d84c4c
+        run: python3 tools/promote_playtest.py
