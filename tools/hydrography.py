@@ -10,6 +10,7 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 
 FEATURES = json.loads(gzip.decompress(Path(__file__).with_name("hydrography.json.gz").read_bytes()))
+LANDMARK_WATER = json.loads(Path(__file__).with_name("hydrography_landmarks.json").read_text())
 GLOBE = Path("game/globe")
 LEGACY = Path("game/americas")
 
@@ -50,6 +51,22 @@ def surveyed_mask(shape, origin, spacing, islands=False):
         points = vertices(calumet, origin, spacing)
         draw.line([tuple(p) for p in np.rint(points).astype(int)],
                   fill=255, width=max(1, round(200/spacing)), joint="curve")
+    if not islands:
+        # These fairways follow the Natural Earth 1:10m ocean outline into the two
+        # UNESCO fjords. Continue the narrow upper reaches to Geiranger and Gudvangen.
+        # The pilot grid needs wet corners as well as a wet centre.
+        for key in ("geiranger", "naeroy"):
+            points = vertices(LANDMARK_WATER[key], origin, spacing)
+            draw.line([tuple(p) for p in np.rint(points).astype(int)],
+                      fill=255, width=max(3, round(215 / spacing)), joint="curve")
+        points = (np.asarray(LANDMARK_WATER["east_river"]) - origin) / spacing
+        draw.line([tuple(p) for p in np.rint(points).astype(int)],
+                  fill=255, width=max(1, round(100 / spacing)), joint="curve")
+    else:
+        # The small coast terrace beneath Ahu Tongariki falls between the coarse
+        # ocean survey vertices. Support the onshore platform at the actual coordinate.
+        x, y = vertices([(-109.2768, -27.1259)], origin, spacing)[0]
+        draw.rectangle((int(np.floor(x)), int(np.floor(y)), int(np.ceil(x)), int(np.ceil(y))), fill=255)
     # Preserve the established New Orleans quay and the land behind its four shops.
     # The broad pilot channel runs beside this older, finer waterfront survey.
     if not islands:

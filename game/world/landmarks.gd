@@ -10,11 +10,17 @@ var last_scan:=Vector2.INF
 var hull_shape:=BoxShape3D.new()
 var host
 
+static func chart_point(site:Dictionary)->Vector2:
+	# The existing New York waterfront uses a finer local survey than the ocean grid.
+	if site.has("harbor_point"):
+		return Vector2(site.harbor_point[0],site.harbor_point[1])
+	return ChartProjection.point(site.lat,site.lon)
+
 func setup(game):
 	host=game
 	for row in Registry.data:
 		var site:Dictionary=row.duplicate()
-		site.point=ChartProjection.point(site.lat,site.lon)
+		site.point=chart_point(site)
 		site.path="res://art/landmarks/%s.tscn"%site.id
 		if ResourceLoader.exists(site.path,"PackedScene"):available.append(site)
 
@@ -32,6 +38,8 @@ func stream(at:Vector2):
 			add_child(model)
 			model.position=Vector3(site.point.x,float(site.get("clearance_m",height)),site.point.y)
 			model.rotation.y=-deg_to_rad(float(site.bearing))
+			if model is StaticBody3D:
+				model.collision_layer=OBSTRUCTION_LAYER
 			for body in model.find_children("*","StaticBody3D",true,false):
 				body.collision_layer=OBSTRUCTION_LAYER
 			loaded[site.id]=model
@@ -42,8 +50,6 @@ func stream(at:Vector2):
 func contact(at:Vector2,heading:float)->bool:
 	if loaded.is_empty():return false
 	var hull:int=host.econ.hull
-	var mast:float=12.
-	for spar in Fleet.MASTS[hull]:mast=maxf(mast,float(spar[1]))
 	var space:=get_world_3d().direct_space_state
 	var query:=PhysicsShapeQueryParameters3D.new()
 	query.shape=hull_shape
@@ -54,6 +60,11 @@ func contact(at:Vector2,heading:float)->bool:
 	hull_shape.size=Vector3(Fleet.BEAM[hull],4.,Fleet.LENGTH[hull])
 	query.transform=Transform3D(orientation,origin+Vector3.UP)
 	if not space.intersect_shape(query,1).is_empty():return true
-	hull_shape.size=Vector3(.8,mast,.8)
-	query.transform=Transform3D(orientation,origin+Vector3.UP*(mast*.5))
-	return not space.intersect_shape(query,1).is_empty()
+	var spars:Array=Fleet.MASTS[hull] if hull!=0 else [[-1.28,10.5]]
+	for spar in spars:
+		var height:float=spar[1]
+		var center:=Vector3(0.,height*.5,float(spar[0]))
+		hull_shape.size=Vector3(.8,height,.8)
+		query.transform=Transform3D(orientation,origin+orientation*center)
+		if not space.intersect_shape(query,1).is_empty():return true
+	return false

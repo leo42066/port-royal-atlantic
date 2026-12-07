@@ -5,7 +5,7 @@ review="$PWD/build/windows/Review/Playtest8"
 export PRA_CAPTURES="$review" XDG_DATA_HOME="$RUNNER_TEMP/forge-capture-profile"
 mkdir -p "$review/Checks" "$XDG_DATA_HOME"
 export LP_NUM_THREADS=3
-for name in world_departures world_rooms port_lifecycle voyage_slots loose_gear hull_trials passage_parity inland_lockages fish_market_awards sea_strike_audio; do
+for name in world_departures world_rooms port_lifecycle voyage_slots loose_gear hull_trials passage_parity inland_lockages landmark_clearance fish_market_awards sea_strike_audio; do
   cp "/tmp/$name" "$review/Checks/$name.log"
 done
 for scene in helm_weather_cases night_deck; do
