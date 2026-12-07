@@ -15,7 +15,8 @@ import zipfile
 TAG = "v0.6.4-playtest.8"
 GAME = "Port-Royal-Atlantic-0.6.4-playtest.8"
 ARCHIVE = GAME + "-Full-Windows-x64.zip"
-FORM = "approved-playtest-transfer.cms"
+FORM = "verified-game-transfer.cms"
+OLD_FORM = "approved-playtest-transfer.cms"
 DRAFT_ID = 472966397
 BEGIN_KEY = "<!-- playtest-transfer-certificate"
 END_KEY = "end-playtest-transfer-certificate -->"
@@ -46,6 +47,9 @@ def restore_notes():
         _, _, suffix = rest.partition(END_KEY)
         save_notes(prefix.rstrip() + suffix)
 
+def delete_asset(asset):
+    gh("api", "--method", "DELETE", f"repos/{REPO}/releases/assets/{asset['id']}")
+
 def receive_form():
     # Only this ephemeral release runner can decrypt the current handoff.
     subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:3072", "-noenc", "-days", "1",
@@ -63,7 +67,10 @@ def receive_form():
             time.sleep(12)
         else:
             raise RuntimeError("The encrypted handoff did not arrive")
-        gh("release", "download", TAG, "-p", FORM)
+        asset = next(a for a in release()["assets"] if a["name"] == FORM)
+        with open(FORM, "wb") as out:
+            subprocess.run(["gh", "api", "-H", "Accept: application/octet-stream",
+                            f"repos/{REPO}/releases/assets/{asset['id']}"], stdout=out, check=True)
         subprocess.run(["openssl", "cms", "-decrypt", "-binary", "-inform", "DER", "-in", FORM,
                         "-recip", "release.crt", "-inkey", "release.key", "-out", "transfer.json"],
                        check=True, stderr=subprocess.DEVNULL)
@@ -137,15 +144,21 @@ def main():
             fetch(item)
         validate_package()
         current = {a["name"]: a["digest"] for a in target["assets"]}
-        require(set(current) <= NAMES | {FORM}, "Unexpected pre-existing release asset")
+        require(set(current) <= NAMES | {FORM, OLD_FORM}, "Unexpected pre-existing release asset")
         for name in sorted(NAMES):
             if name in current:
                 require(current[name] == CHECKSUMS[name]["digest"], "Existing asset differs: " + name)
             else:
-                gh("release", "upload", TAG, name)
+                sent = subprocess.run(["curl", "--silent", "--show-error", "--fail", "--output", os.devnull,
+                                "-H", "Authorization: Bearer " + os.environ["GH_TOKEN"],
+                                "-H", "Content-Type: application/octet-stream", "--data-binary", "@" + name,
+                                f"https://uploads.github.com/repos/{REPO}/releases/{DRAFT_ID}/assets?name={name}"])
+                require(sent.returncode == 0, "Upload failed for " + name)
         latest = {a["name"]: a["digest"] for a in release()["assets"]}
         require(all(latest.get(n) == CHECKSUMS[n]["digest"] for n in NAMES), "GitHub upload digest mismatch")
-        gh("release", "delete-asset", TAG, FORM, "--yes")
+        for asset in release()["assets"]:
+            if asset["name"] in {FORM, OLD_FORM}:
+                delete_asset(asset)
         require({a["name"] for a in release()["assets"]} == NAMES, "Draft still has a temporary transfer asset")
         print("Ready for publication. The release draft contains the verified game and its five receipts.")
 
