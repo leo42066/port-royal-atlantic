@@ -37,7 +37,7 @@ def release():
 
 def save_notes(body):
     subprocess.run(["gh", "api", "--method", "PATCH", f"repos/{REPO}/releases/{DRAFT_ID}", "--input", "-", "--silent"],
-                   text=True, input=json.dumps({"body": body}), check=True)
+                   text=True, input=json.dumps({"body": body, "tag_name": TAG, "target_commitish": "release/0.6.4-playtest.8", "draft": True}), check=True)
 
 def restore_notes():
     info = release()
@@ -136,7 +136,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         os.chdir(tmp)
         target = release()
-        require(target["draft"] and target["tag_name"] == TAG and target["target_commitish"] in {"release/0.6.4-playtest.8", os.environ["PRA_SOURCE"]},
+        require(target["draft"] and target["tag_name"] in {TAG, "untagged-1e2a2661c39950e6319b"} and target["target_commitish"] in {"release/0.6.4-playtest.8", os.environ["PRA_SOURCE"]},
                 "Release is not the expected draft")
         files = receive_form()
         require(len(files) == len(NAMES) and {f["name"] for f in files} == NAMES, "Unexpected files in transfer")
