@@ -512,20 +512,10 @@ func update(step:float,p:Vector2,clock:float,world,w:float):
 		else:motion.erase(i)
 		if not boat.visible:boat.show()
 		crew(boat,point.distance_to(p),clock,to_global(Vector3(p.x,2.,p.y)))
-		var stern=boat.get_node("SternLight")
-		var visibility:=60000.
-		var sun_height:float=weather.sky(point,clock).sun.y
+		var local_weather:Dictionary={}
 		if world is Node and "atmosphere" in world:
-			var local_weather=world.atmosphere.local_weather
-			if local_weather!=null:
-				visibility=maxf(15.,float(local_weather.get("visibility_m",60000.)))
-				sun_height=minf(sun_height,lerpf(sun_height,-.075,maxf(smoothstep(.30,.72,float(local_weather.get("fog",0.))),1.-smoothstep(1400.,3300.,float(local_weather.get("visibility_m",10000.))))))
-		stern.illumination(sun_height,clock)
-		for key in ["DistantWick","BowWick"]:
-			var light=stern.get_node(key)
-			light.visible=sun_height<.06
-			light.set_instance_shader_parameter("visibility_metres",visibility)
-			light.set_instance_shader_parameter("brightness",1.-smoothstep(-.018,.06,sun_height))
+			local_weather=world.atmosphere.local_weather
+		update_lanterns(boat,weather.sky(point,clock).sun.y,clock,local_weather)
 		var incoming:Vector2=-air+forward*float(s.speed)
 		preload("res://world/yards.gd").fly(boat,forward.angle_to(incoming),incoming.length(),dt)
 		boat.animate(dt,s.trim,forward.angle_to(incoming),s.canvas,clock)
@@ -625,3 +615,16 @@ func mount_lantern(lamp,base:Vector3,height:float,style:String)->Vector3:
 	var burner:=base+Vector3.UP*(height+.115)
 	lamp.fixture(burner-lamp.BURNER,0.,"portable",style)
 	return burner
+
+func update_lanterns(boat:Node3D,sun_height:float,clock:float,reading:Dictionary):
+	var visibility:=maxf(15.,float(reading.get("visibility_m",60000.)))
+	var fog:=smoothstep(.30,.72,float(reading.get("fog",0.)))
+	var obscured:=maxf(fog,1.-smoothstep(1400.,3300.,visibility))
+	var effective_sun:=minf(sun_height,lerpf(sun_height,-.075,obscured))
+	var fixture=boat.get_node("SternLight")
+	fixture.illumination(effective_sun,clock)
+	for wick_name in ["DistantWick","BowWick"]:
+		var wick:MeshInstance3D=fixture.get_node(wick_name)
+		wick.visible=effective_sun<.06
+		wick.set_instance_shader_parameter("visibility_metres",visibility)
+		wick.set_instance_shader_parameter("brightness",1.-smoothstep(-.018,.06,effective_sun))

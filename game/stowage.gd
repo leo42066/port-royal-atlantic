@@ -599,7 +599,7 @@ func step(dt: float):
 		if lamp.hull==e.hull:
 			var mass:=Stores.grams("lantern")*.001
 			kg+=mass
-			var socket:Vector3=lamp.get("at",Vector3.ZERO)
+			var socket:Vector3=lamp.get("anchor",Vector3.ZERO)
 			lateral+=socket.x*mass;longitudinal+=socket.z*mass;vertical+=socket.y*mass
 	kg+=Stores.meals(e.pantry.locker)*.001
 	for grate in e.pantry.grates:

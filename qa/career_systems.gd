@@ -70,6 +70,28 @@ func run():
 	c.transfer("meal/"+e.pantry.title(e.pantry.bag[fish_id]),1)
 	check(boxes[1].contents.meals.has(fish_id) and absf(e.pantry.remaining(boxes[1].contents.meals[fish_id])-fresh)<.001,"preserved fish in separate chest")
 	g.resume();g.helm=false;g.tied=false;g.ashore=false;g.below=false
+	g.deck=Vector2.ZERO
+	var lamp:Dictionary=e.new_lantern()
+	lamp.merge({"hull":e.hull,"anchor":Vector3(3.,2.,0.)},true)
+	e.gear.lamps.append(lamp)
+	g.stow.list_angle=0.;g.stow.step(1.)
+	var starboard:float=g.stow.list_angle
+	lamp.anchor.x=-3.;g.stow.list_angle=0.;g.stow.step(1.)
+	check(g.stow.list_angle>starboard,"mounted lantern mass follows its port or starboard attachment")
+	e.gear.lamps.erase(lamp)
+	g.preferences.section="HUD"
+	var physical:float=Stores.carried(e)
+	for units in ["Metric","Freedom Units"]:
+		g.preferences.change("Weight Units",units);g.write_hud()
+		var written:=ConfigFile.new();var metric:bool=units=="Metric"
+		check(written.load(g.preferences.PATH)==OK and written.get_value("preferences","Weight Units")==units and
+				(g.Weight.grams(1000.).contains("kg") if metric else g.Weight.grams(1000.).contains("lb")) and
+				g.ui.status.text.contains("°C" if metric else "°F") and Stores.carried(e)==physical,"weight, temperature and settings persistence in "+units)
+	var cold:={"temperature_c":-6.}
+	e.gear.coat_worn=false;g.frost.exposure=0.;g.frost.tick(600.,cold)
+	var exposed:float=g.frost.exposure
+	e.gear.coat_worn=true;g.frost.exposure=0.;g.frost.tick(600.,cold)
+	check(exposed>0. and g.frost.exposure<exposed,"wearing the coat reduces cold exposure")
 	g.frost.advance(3600.,{"temperature_c":-9.,"precipitation":1.},Vector2(1.,0.),.65)
 	g.stow.step(.1)
 	var kg:float=g.frost.mass_kg;var moment:Vector3=g.frost.moment;var draft:float=g.stow.draft_change
