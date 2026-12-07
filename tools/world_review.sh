@@ -16,6 +16,9 @@ for scene in lantern_visibility equipment_views shore_helm; do
  if grep -E '^(SCRIPT ERROR|SHADER ERROR|ERROR:)' "/tmp/visual-seven-$scene" |grep -v 'leaked at exit';then exit 1;fi
 done
 test "$(find "$CAPTURE" -name '*.jpg' | wc -l)" -ge 6
+# A private build has a read-only checkout of the game. The same images
+# go into its complete Windows ZIP during staging.
+if [ "$GITHUB_REPOSITORY" = "leo42066/port-royal-build-inputs" ]; then exit 0; fi
 git fetch --depth=1 origin main
 git worktree add --detach /tmp/picture-branch FETCH_HEAD
 cd /tmp/picture-branch

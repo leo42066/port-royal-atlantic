@@ -41,7 +41,7 @@ with open('build/windows/PORTS.csv','w',encoding='utf-8-sig',newline='') as f:
 PY
 grep -q 'ROOMS 776 variants 48 failed 0' /tmp/world_rooms
 {
- echo "Port Royal Atlantic 0.6.4-playtest.8 worldwide candidate $GITHUB_SHA"
+ echo "Port Royal Atlantic 0.6.4-playtest.8 worldwide candidate ${PRA_GAME_REF:-$GITHUB_SHA}"
  grep -H "^AUGUSTINE" /tmp/augustine-old /tmp/augustine-new
  grep "^VOYAGE" /tmp/voyage_slots
  grep "^PASS All destinations from underway" /tmp/passage_442
@@ -74,7 +74,7 @@ Extract the full Windows x64 ZIP, run PortRoyalAtlantic.exe and choose Continue 
 
 Playtest 8 integrates Atmosphere Forge 1.8.0, adds inland lock passages, and corrects regional fish trading, career milestones, chart waypoints and loose equipment ownership. See the implementation audit for test coverage and external dependencies.
 
-[Changes and verification scope](https://github.com/$GITHUB_REPOSITORY/blob/$tag/PLAYTEST-8.md) · [Build and Windows launch checks](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)
+[Changes and verification scope](https://github.com/leo42066/port-royal-atlantic/blob/${PRA_GAME_REF:-$GITHUB_SHA}/PLAYTEST-8.md) · [Build and Windows launch checks](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)
 
 EOF
 export GH_REPO="$GITHUB_REPOSITORY"

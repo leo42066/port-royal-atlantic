@@ -6,7 +6,7 @@ The Windows owner build combines the worldwide game, the previous chart and equi
 
 - At an inland lock, approach the entrance facing into the chamber at the helm. Press **F** to request passage. Sail in, bring the whole hull inside, stop near the centre and press **F** to cycle the water. The exit gate opens on completion. The Welland flight passes through three consecutive chambers. A manual save retains which gates are open and the progress of a cycle.
 - Scup and Black sea bass can be caught in temperate Atlantic coastal waters. Fish quotes use the buyer's region, demand, preservation and catch origin. The same quote appears at the provision counter and on the sale action. Catch records now support a complete collection milestone. Delivering a paid long-distance freight contract can earn a persistent trading milestone. The distance threshold and premiums in `game/career/trial_balance.json` are provisional.
-- A clean rebuild accepts the verified 1.8.0 developer kit locally. The release runner accepts the separately pinned addon distribution. The standalone weather example cannot serve as the game dependency.
+- A clean rebuild accepts the verified 1.8.0 developer kit locally. The release runner fetches the pinned addon from the owner’s private build-input repository. The standalone weather example cannot serve as the game dependency.
 
 ## Owner acceptance audit
 
@@ -66,5 +66,5 @@ The Windows owner build combines the worldwide game, the previous chart and equi
 | 50 | Forge 1.8 integration | Confirmed local kit with seasonal cyclones, Bering observations, Night Watch and 11 thunder recordings in the actual game. See the test receipt for deck visibility, sea response and capture coverage. |
 | 51 | Audit | Every numbered report section appears here. Remaining dependencies and review gaps are identified by section. |
 | 52 | Testing | Tests identify source inspection, engine/pack checks, rendered runs and hardware limitations. Review the exact build receipt before treating a feature as accepted. |
-| 53 | Windows publication | The owner ZIP contains the complete executable and game pack. Public release automation requires an authorized, runner-accessible addon ZIP and its exact SHA-256. |
+| 53 | Windows publication | The owner ZIP contains the complete executable and game pack. GitHub hosts the checksum-verified game dependency in the owner’s private build-input repository. A native Windows startup and real-time autosave run precede release. |
 | 54 | Final quality | Provisional settings remain editable. Expanded cooking remains on hold. Owner hardware, art and visual acceptance are outstanding wherever indicated. |

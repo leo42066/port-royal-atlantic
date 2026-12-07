@@ -21,9 +21,18 @@ python tools/world_flags.py
 python tools/world_cover.py
 python tools/build.py >/tmp/buildlog 2>&1 || { tail -25 /tmp/buildlog; exit 1; }
 grep -ril 'class_name ForgeVoyageMap' .cache --include='*.gd' |head -1|xargs -r grep -A25 "func chart_metres" || true
+parallel_reviews=false
 if [ "${GITHUB_ACTIONS:-}" = true ];then
- bash tools/world_career.sh > /tmp/career_run 2>&1 & career=$!
- XDG_DATA_HOME=$(mktemp -d) bash tools/world_review.sh > /tmp/review_run 2>&1 & review=$!
+ if [ "$GITHUB_REPOSITORY" = leo42066/port-royal-build-inputs ]; then
+  # Private runners have a smaller memory allowance. Keep the same reviews
+  # while avoiding several simultaneous Godot instances loading the globe.
+  bash tools/world_career.sh > /tmp/career_run 2>&1 || { tail -30 /tmp/career_run; exit 1; }
+  XDG_DATA_HOME=$(mktemp -d) bash tools/world_review.sh > /tmp/review_run 2>&1 || { tail -30 /tmp/review_run; exit 1; }
+ else
+  parallel_reviews=true
+  bash tools/world_career.sh > /tmp/career_run 2>&1 & career=$!
+  XDG_DATA_HOME=$(mktemp -d) bash tools/world_review.sh > /tmp/review_run 2>&1 & review=$!
+ fi
 fi
 fail=0
 for test in voyage_slots passage_442 clean_sterns corrective world_ports world_traffic local_traffic district_cargo world_rooms world_departures career_systems hull_trials passage_parity port_fittings port_lifecycle chart_waypoints loose_gear inland_lockages fish_market_awards helm_weather_cases sea_strike_audio;do
@@ -39,7 +48,7 @@ for test in voyage_slots passage_442 clean_sterns corrective world_ports world_t
  fi
 done
 
-if [ "${GITHUB_ACTIONS:-}" = true ];then
+if [ "$parallel_reviews" = true ];then
  wait "$career" || fail=1
  cat /tmp/career_run
  wait "$review" || fail=1

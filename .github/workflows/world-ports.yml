@@ -1,5 +1,13 @@
 name: Build and sail the world
 on:
+  workflow_call:
+    inputs:
+      game_ref:
+        type: string
+        required: true
+      publish:
+        type: boolean
+        required: true
   workflow_dispatch:
     inputs:
       publish:
@@ -9,8 +17,9 @@ on:
   push:
     branches: [voyage/world-ports]
 env:
+  PRA_GAME_REF: ${{ inputs.game_ref || github.sha }}
   PRA_FORGE_180_URL: ${{ vars.PRA_FORGE_180_URL }}
-  PRA_FORGE_180_SHA256: ${{ vars.PRA_FORGE_180_SHA256 }}
+  PRA_FORGE_180_SHA256: f1ed2d594e530edd83a2ccfb1ff0004806c2d92c3714ae2a759832e9d3d6bc42
 permissions:
   contents: write
 concurrency:
@@ -21,10 +30,26 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Check the pinned 1.8.0 runtime input
+        with:
+          repository: leo42066/port-royal-atlantic
+          ref: ${{ env.PRA_GAME_REF }}
+          persist-credentials: ${{ github.repository == 'leo42066/port-royal-atlantic' }}
+      - name: Fetch the pinned private game runtime
+        env:
+          GH_TOKEN: ${{ github.repository == 'leo42066/port-royal-build-inputs' && github.token || secrets.PRA_FORGE_INPUTS_READ }}
         shell: bash
         run: |
-          [[ "$PRA_FORGE_180_URL" == https://* && "$PRA_FORGE_180_SHA256" =~ ^[A-Fa-f0-9]{64}$ ]] || { echo 'Configure the publisher addon URL and SHA-256 before building Playtest 8.'; exit 1; }
+          set -euo pipefail
+          cache=".cache/forge18"
+          mkdir -p "$cache"
+          if [[ -n "$PRA_FORGE_180_URL" ]]; then
+            curl --fail --location --retry 3 --output "$RUNNER_TEMP/forge.zip" "$PRA_FORGE_180_URL"
+          else
+            [[ -n "$GH_TOKEN" ]] || { echo 'The build-input repository requires its read-only Actions credential.'; exit 1; }
+            gh release download forge-1.8.0-runtime --repo leo42066/port-royal-build-inputs --pattern Atmosphere-Forge-1.8.0-Port-Royal-Runtime.zip --output "$RUNNER_TEMP/forge.zip"
+          fi
+          echo "$PRA_FORGE_180_SHA256  $RUNNER_TEMP/forge.zip" | sha256sum --check --strict
+          mv "$RUNNER_TEMP/forge.zip" "$cache/$PRA_FORGE_180_SHA256.zip"
       - name: Prepare Godot and reference data
         run: |
           curl -fLsS --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip -o /tmp/editor.zip
@@ -64,6 +89,9 @@ jobs:
             .cache/music
             .cache/forge
           key: district-import-063-1
+      - name: Record evidence from the ship
+        if: contains(github.event.head_commit.message, '[world release]') || inputs.publish == true
+        run: bash tools/world_playtest8_evidence.sh
       - name: Stage the verified ZIP in a draft release
         if: contains(github.event.head_commit.message, '[world release]') || inputs.publish == true
         env:
@@ -121,6 +149,41 @@ jobs:
           gh release upload $tag WINDOWS-AUTOSAVE.txt --clobber
           Write-Host $real
           gh release edit $tag --draft=false --prerelease
-          curl.exe -fLsS --retry-all-errors --retry 4 "https://github.com/$env:GH_REPO/releases/download/$tag/$name" -o verified.zip
-          if((Get-FileHash verified.zip).Hash -ne $expected){throw 'Public download mismatch'}
-          Write-Host "Public download verified $((Get-Item verified.zip).Length) bytes $expected"
+          if ($env:GH_REPO -eq 'leo42066/port-royal-build-inputs') {
+            gh release download $tag -p $name --output verified.zip
+          } else {
+            curl.exe -fLsS --retry-all-errors --retry 4 "https://github.com/$env:GH_REPO/releases/download/$tag/$name" -o verified.zip
+          }
+          if((Get-FileHash verified.zip).Hash -ne $expected){throw 'Release download mismatch'}
+          Write-Host "Release download verified $((Get-Item verified.zip).Length) bytes $expected"
+  rendered-watch:
+    needs: voyage
+    if: contains(github.event.head_commit.message, '[world release]') || inputs.publish == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: leo42066/port-royal-atlantic
+          ref: ${{ env.PRA_GAME_REF }}
+          persist-credentials: false
+      - name: Verify the actual release in a 35-minute rendered session
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/playtest8"
+          mkdir -p "$dir/receipt" "$dir/profile"
+          gh release download v0.6.4-playtest.8 --dir "$dir" -p '*Full-Windows-x64.zip' -p SHA256SUMS.txt
+          (cd "$dir" && sha256sum --check SHA256SUMS.txt && unzip -q '*Full-Windows-x64.zip')
+          curl -fLsS --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip -o "$dir/editor.zip"
+          unzip -q "$dir/editor.zip" -d "$dir/editor"
+          export PRA_CAPTURES="$dir/receipt" XDG_DATA_HOME="$dir/profile" LP_NUM_THREADS=3 MALLOC_ARENA_MAX=2
+          pack="$dir/Port-Royal-Atlantic-0.6.4-playtest.8/PortRoyalAtlantic.pck"
+          sha256sum "$pack" > "$dir/receipt/game-pack.sha256"
+          timeout 2350 xvfb-run -a -s '-screen 0 1280x720x24' "$dir"/editor/Godot* --rendering-method gl_compatibility --audio-driver Dummy --max-fps 12 --resolution 1280x720 --main-pack "$pack" --script "$PWD/qa/extended_watch.gd" 2>&1 | tee "$dir/receipt/extended-watch.log"
+          grep -q 'REALTIME.*manual and reload=true' "$dir/receipt/extended-watch.log"
+          grep -q 'WATCH.*failures=0' "$dir/receipt/extended-watch.log"
+          (cd "$dir/receipt" && zip -q "$dir/RENDERED-WATCH.zip" *)
+          gh release upload v0.6.4-playtest.8 "$dir/RENDERED-WATCH.zip" --clobber
