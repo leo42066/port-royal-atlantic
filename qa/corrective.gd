@@ -8,6 +8,10 @@ func _initialize():call_deferred("run")
 func run():
 	var g=load("res://voyage.tscn").instantiate()
 	root.add_child(g);await process_frame
+	var title_line: String = g.ui.subtitle.text.get_slice("\n", 0)
+	var displayed_build := title_line.get_slice("•", 1).strip_edges().replace(" Playtest ", "-playtest.").replace(" · Forge ", "-forge.")
+	check(displayed_build == str(ProjectSettings.get_setting("application/config/version")), "start menu shows the packaged version")
+	print("TITLE ", title_line)
 	g.inspecting=true;g.muted=true
 	g.new_game(0,-1,2);g.set_process(false);g.set_physics_process(false)
 	var yards:=0
