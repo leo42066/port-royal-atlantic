@@ -16,9 +16,8 @@ import zipfile
 TAG = "v0.6.4-playtest.8"
 GAME = "Port-Royal-Atlantic-0.6.4-playtest.8"
 ARCHIVE = GAME + "-Full-Windows-x64.zip"
-FORM = "verified-game-transfer.cms"
-HANDOFF_REF = "release/playtest8-delivery"
-OLD_FORM = "approved-playtest-transfer.cms"
+FORM = "compiled-game-delivery.cms"
+OLD_FORMS = {"approved-playtest-transfer.cms", "verified-game-transfer.cms"}
 DRAFT_ID = 472966397
 BEGIN_KEY = "<!-- playtest-transfer-certificate"
 END_KEY = "end-playtest-transfer-certificate -->"
@@ -64,12 +63,13 @@ def receive_form():
         print("Waiting for the six approved release files.", flush=True)
         deadline = time.monotonic() + 1200
         while time.monotonic() < deadline:
-            packet = subprocess.run(["gh","api",f"repos/{REPO}/contents/verified-game-transfer.b64?ref={HANDOFF_REF}",
-                                     "--jq",".content"],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
-            if packet.returncode == 0:
-                Path(FORM).write_bytes(base64.b64decode(base64.b64decode(packet.stdout)))
+            asset = next((a for a in release()["assets"] if a["name"] == FORM), None)
+            if asset:
+                with open(FORM, "wb") as out:
+                    subprocess.run(["gh", "api", "-H", "Accept: application/octet-stream",
+                                    f"repos/{REPO}/releases/assets/{asset['id']}"], stdout=out, check=True)
                 break
-            time.sleep(6)
+            time.sleep(5)
         else:
             raise RuntimeError("Encrypted game transfer did not arrive")
         subprocess.run(["openssl", "cms", "-decrypt", "-binary", "-inform", "DER", "-in", FORM,
@@ -151,7 +151,7 @@ def main():
             fetch(item)
         validate_package()
         current = {a["name"]: a["digest"] for a in target["assets"]}
-        require(set(current) <= NAMES | {FORM, OLD_FORM}, "Unexpected pre-existing release asset")
+        require(set(current) <= NAMES | {FORM} | OLD_FORMS, "Unexpected pre-existing release asset")
         for name in sorted(NAMES):
             if name in current:
                 require(current[name] == CHECKSUMS[name]["digest"], "Existing asset differs: " + name)
@@ -164,7 +164,7 @@ def main():
         latest = {a["name"]: a["digest"] for a in release()["assets"]}
         require(all(latest.get(n) == CHECKSUMS[n]["digest"] for n in NAMES), "GitHub upload digest mismatch")
         for asset in release()["assets"]:
-            if asset["name"] in {FORM, OLD_FORM}:
+            if asset["name"] in ({FORM} | OLD_FORMS):
                 delete_asset(asset)
         require({a["name"] for a in release()["assets"]} == NAMES, "Draft still has a temporary transfer asset")
         print("Ready for publication. The release draft contains the verified game and its five receipts.")
