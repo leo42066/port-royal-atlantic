@@ -20,9 +20,19 @@ func run():
 	var digest:=FileAccess.get_sha256(target)
 	var loaded:bool=g.read_save(target)
 	var e=g.econ
-	var valid:bool=loaded and e.money==prior.money+3 and e.hull==prior.hull and e.lots==prior.lots and e.gear.bait==85 and e.gear.candles==28 and e.gear.charcoal==7 and e.pantry.bag.size()==1 and e.pantry.bag.values()[0].origin_zone=="Great Lakes" and g.p==old.get_value("ship","p") and e.packages.size()==prior.seafaring.packages.size()
+	var gear:Dictionary=prior.seafaring.gear
+	var refund:int=int(gear.get("salt",0))
+	var expected:Dictionary=prior.seafaring.pantry.get("bag",{}).duplicate(true)
+	expected.merge(prior.seafaring.pantry.get("locker",{}))
+	var valid:bool=loaded and e.money==prior.money+refund and e.hull==prior.hull and e.lots==prior.lots and g.p==old.get_value("ship","p") and e.packages.size()==prior.seafaring.packages.size()
+	for k in ["bait","candles","charcoal"]:
+		valid=valid and int(e.gear.get(k,0))==int(gear.get(k,0))
+	valid=valid and e.pantry.bag.size()==expected.size()
+	for id in expected:
+		var item:Dictionary=e.pantry.bag.get(id,{})
+		valid=valid and item.get("species")==expected[id].species and item.get("origin_zone","")==expected[id].get("origin_zone","")
 	g.active=true
-	valid=valid and g.write_save() and g.read_save() and e.money==prior.money+3 and e.lots==prior.lots
+	valid=valid and g.write_save() and g.read_save() and e.money==prior.money+refund and e.lots==prior.lots
 	var backup:=target.get_base_dir().path_join("before-inventory-"+digest+".backup")
 	valid=valid and FileAccess.get_sha256(backup)==digest and FileAccess.get_sha256(target)==digest
 	print("MIGRATION_FROM_RELEASE ",valid);g.free();quit(int(not valid))

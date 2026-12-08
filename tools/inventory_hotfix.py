@@ -50,8 +50,13 @@ def prepare(archive, stage):
             name = f.read(size).rstrip(b"\0").decode()
             entries[name] = f.read(36)
         f.seek(directory)
-        for name in (ROOT / "release/inventory-hotfix-paths.txt").read_text().splitlines():
-            data = (ROOT / "game" / name).read_bytes()
+        files = {name: ROOT / "game" / name for name in
+                 (ROOT / "release/inventory-hotfix-paths.txt").read_text().splitlines()}
+        for suite in ("inventory_hotfix", "inventory_migration", "angling", "fish_market_awards",
+                      "career_systems", "loose_gear", "voyage_two", "ship_lanterns"):
+            files[f"review/hotfix_tests/{suite}.gd"] = ROOT / "qa" / (suite + ".gd")
+        for name, file in files.items():
+            data = file.read_bytes()
             entries.pop(name + ".remap", None)
             if name.endswith(".gd"):
                 entries.pop(name + "c", None)

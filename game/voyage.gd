@@ -188,6 +188,20 @@ func _ready():
 	if DisplayServer.get_name()=="headless" and not OS.get_environment("PRA_AUTOSAVE_AUDIT").is_empty():
 		preload("res://review/autosave_audit.gd").run.call_deferred(self)
 
+	# Export templates run the same fixed QA scripts through their normal startup scene.
+	var suite:=OS.get_environment("PRA_HOTFIX_QA")
+	if DisplayServer.get_name()=="headless" and not suite.is_empty() and not get_tree().has_meta("inventory_qa"):
+		if suite in ["inventory_hotfix","inventory_migration","angling","fish_market_awards","career_systems","loose_gear","voyage_two","ship_lanterns"]:
+			get_tree().set_meta("inventory_qa",true)
+			var tree:=get_tree()
+			var runner:Script=load("res://review/hotfix_tests/"+suite+".gd")
+			if runner==null:
+				tree.quit(2)
+				return
+			tree.set_script(runner)
+			queue_free()
+			tree.call_deferred("_initialize")
+
 func build_ship():
 	dock_contact.select_hull(econ.hull)
 	if is_instance_valid(vessel):remove_child(vessel);vessel.queue_free()

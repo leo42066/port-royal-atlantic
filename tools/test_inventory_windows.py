@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 from zipfile import ZipFile
@@ -23,7 +24,11 @@ SUITES = {
 
 def run(exe, log, environment, script=None, marker=None):
     args=[str(exe),"--headless","--log-file",str(log)]
-    args.extend(["--script",str(ROOT/"qa"/(script+".gd"))] if script else ["--quit-after","20"])
+    environment=environment.copy()
+    if script:
+        environment["PRA_HOTFIX_QA"]=script
+    else:
+        args.extend(["--quit-after","40"])
     result=subprocess.run(args,cwd=exe.parent,env=environment,capture_output=True,timeout=240)
     report=log.read_text(encoding="utf-8-sig",errors="replace") if log.exists() else ""
     output=result.stdout.decode(errors="replace")+result.stderr.decode(errors="replace")+report
@@ -50,8 +55,22 @@ def main():
         exe=stage/"PortRoyalAtlantic.exe"
         if args.mode=="baseline":
             if sha(stage/"PortRoyalAtlantic.pck")!=BASE_PACK:raise ValueError("Unexpected old pack")
-            environment["PRA_WRITE_FIXTURE"]="1"
-            run(exe,work/"fixture.log",environment,"inventory_migration","OLD FIXTURE true")
+            environment["PRA_AUTOSAVE_AUDIT"]=work.as_posix()
+            appdata=work/"profile"
+            appdata.mkdir()
+            environment["APPDATA"]=str(appdata)
+            run(exe,work/"fixture.log",environment)
+            receipt=(work/"WINDOWS-AUTOSAVE.txt").read_text(encoding="utf-8")
+            if "Windows" not in receipt:
+                raise RuntimeError("The original game's built-in Windows career audit did not run")
+            # The existing audit writes its manual snapshot before waiting for a timed autosave.
+            # Windows may resolve Roaming AppData through the shell rather than the environment.
+            profiles=[appdata,Path(os.environ["APPDATA"])/"Godot"/"app_userdata"/"Port Royal Atlantic"]
+            saves=[p for folder in profiles for p in folder.rglob("manual-*.cfg")]
+            if not saves:
+                raise RuntimeError("The original Windows game did not write a manual career")
+            shutil.copyfile(max(saves,key=lambda p:p.stat().st_mtime_ns),args.fixture)
+            print("Original Windows career saved",sha(args.fixture),flush=True)
             return
         run(exe,work/"boot.log",environment)
         receipts=["Native Windows x64 game launch passed.", "Pack SHA-256 "+sha(stage/"PortRoyalAtlantic.pck")]
