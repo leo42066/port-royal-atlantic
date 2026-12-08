@@ -38,7 +38,10 @@ func run():
 	check(e.money==cash+price and not e.pantry.bag.has(id),"cash matches preview once")
 	var dateline_item:={"species":"Pacific cod","origin_zone":"South Pacific","catch_lat":40.,"catch_lon":179.}
 	check(Fish.quote(dateline_item,{"lat":40.,"lon":-179.},100)==Fish.quote(dateline_item,{"lat":40.,"lon":181.},100),"dateline price continuity")
-	check(Fish.quote(dateline_item,{"lat":40.,"lon":-179.},100,1.)>Fish.quote(dateline_item,{"lat":40.,"lon":-179.},100,0.),"demand raises quote")
+	var test_item={"species":"Pacific cod","origin_zone":"South Pacific","catch_lat":40.,"catch_lon":179.,"cooked":false}
+	var original_quote:int=e.fish_quote(test_item,port)
+	e.stocks[port]["salted fish"]=0
+	check(e.fish_quote(test_item,port)==original_quote,"fish prices are independent of salted freight stock")
 	var b:Dictionary=e.board[0]
 	b.qty=1;b.service=true;b.barrels=0;b.origin=0;b.dest=port;b.bonus=0;b.fee=40
 	e.accept(0)

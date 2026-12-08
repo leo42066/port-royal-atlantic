@@ -1,0 +1,72 @@
+"""Run native Windows QA, reject Godot script errors as well as nonzero process exits."""
+import argparse
+import hashlib
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+from zipfile import ZipFile
+from inventory_hotfix import BASE_PACK, NAME, sha
+
+ROOT = Path(__file__).resolve().parents[1]
+SUITES = {
+    "inventory_hotfix":"HOTFIX checks=30 failures=0",
+    "inventory_migration":"MIGRATION_FROM_RELEASE true",
+    "angling":"ANGLING FINISHED 0",
+    "fish_market_awards":"MARKET failures=0",
+    "career_systems":"CAREER7 failures=0",
+    "loose_gear":"GEAR failures=0",
+    "voyage_two":"VOYAGE TWO FINISHED 0",
+    "ship_lanterns":"PASS Hold fitting follows the interior visibility and transform",
+}
+
+
+def run(exe, log, environment, script=None, marker=None):
+    args=[str(exe),"--headless","--log-file",str(log)]
+    args.extend(["--script",str(ROOT/"qa"/(script+".gd"))] if script else ["--quit-after","20"])
+    result=subprocess.run(args,cwd=exe.parent,env=environment,capture_output=True,timeout=240)
+    report=log.read_text(encoding="utf-8-sig",errors="replace") if log.exists() else ""
+    output=result.stdout.decode(errors="replace")+result.stderr.decode(errors="replace")+report
+    if result.returncode or (marker and marker not in output) or any(x in output for x in ("SCRIPT ERROR:", "Parse Error:", "ERROR:", "INVENTORY FAIL", "\nFAIL ")):
+        raise RuntimeError(f"{script or 'Windows boot'} failed\n{output[-12000:]}")
+    return report
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("mode",choices=["baseline","accept","verify"])
+    p.add_argument("location",type=Path)
+    p.add_argument("fixture",type=Path)
+    args=p.parse_args()
+    environment=os.environ.copy()
+    environment["PRA_MIGRATION_FIXTURE"]=args.fixture.resolve().as_posix()
+    with tempfile.TemporaryDirectory() as tmp:
+        work=Path(tmp)
+        if args.mode=="verify":
+            with ZipFile(args.location) as z:z.extractall(work)
+            stage=work/NAME
+        else:
+            stage=args.location.resolve()
+        exe=stage/"PortRoyalAtlantic.exe"
+        if args.mode=="baseline":
+            if sha(stage/"PortRoyalAtlantic.pck")!=BASE_PACK:raise ValueError("Unexpected old pack")
+            environment["PRA_WRITE_FIXTURE"]="1"
+            run(exe,work/"fixture.log",environment,"inventory_migration","OLD FIXTURE true")
+            return
+        run(exe,work/"boot.log",environment)
+        receipts=["Native Windows x64 game launch passed.", "Pack SHA-256 "+sha(stage/"PortRoyalAtlantic.pck")]
+        cases=SUITES if args.mode=="accept" else {"inventory_hotfix":SUITES["inventory_hotfix"]}
+        for case,marker in cases.items():
+            report=run(exe,work/(case+".log"),environment,case,marker)
+            receipts.append(case+"  "+marker)
+            if case=="inventory_hotfix":
+                receipts.extend(line for line in report.splitlines() if line.startswith("INVENTORY PASS"))
+            print(receipts[-1],flush=True)
+        if args.mode=="accept":
+            (stage/"ACCEPTANCE-8.1.txt").write_text("\n".join(receipts)+"\n",encoding="utf-8")
+        else:
+            print("Downloaded archive verified",sha(args.location),flush=True)
+
+
+if __name__=="__main__":
+    main()

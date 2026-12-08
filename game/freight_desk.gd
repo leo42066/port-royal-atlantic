@@ -6,7 +6,6 @@ const Market=preload("res://provisions.gd")
 const Ledger=preload("res://career/ledger.gd")
 var catalog_hull:=-1
 var source_yard:=-1
-var salting:Dictionary={}
 var portion:SpinBox
 var selling:=false
 var quantities:={}
@@ -53,22 +52,6 @@ func display(type:String,port:int,e,a):
 				marks.offset_right=-2
 				b.tooltip_text="%d crates, %d barrels · %s each · %d silver per package"%[marks.crates,marks.barrels,Weight.pounds(o.lb),o.rate+o.bonus]
 		if e.board.is_empty(): line("All freight on this board has been booked.")
-	elif type=="salter":
-		clear(list);portrait.hide()
-		title.text="Fish-salting barrel"
-		line("%d portions of salt · %d barrel uses remaining"%[e.gear.get("salt",0),salting.uses])
-		var counts:={}
-		portion=SpinBox.new();portion.min_value=1;portion.max_value=999;portion.value=1
-		list.add_child(portion)
-		for take in [false,true]:
-			counts.clear()
-			var group:Dictionary=salting.cured if take else e.pantry.bag.duplicate()
-			if not take:group.merge(e.pantry.locker)
-			for item in group.values():
-				if not take and (not e.pantry.fish(item) or item.cooked or item.get("salted",false) or e.pantry.remaining(item)<=0.):continue
-				counts[item.species]=int(counts.get(item.species,0))+1
-			for species in counts:
-				control(list,"%s %s · %d available"%["Retrieve" if take else "Salt",species,counts[species]],"brine",[species,take])
 	elif type=="shop":
 		clear(list)
 		control(tabs,"Buy","market_tab",false,selling)
@@ -93,9 +76,7 @@ func display(type:String,port:int,e,a):
 			bar.add_child(icon)
 			var label:Label=ui.label(bar,row.title,15)
 			label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-			var each:=Stores.shop_weight(e,key)
-			if selling:each=Stores.meal(e.pantry.bag[row.ids[0]])
-			ui.label(bar,Market.silver(row.half)+" silver each"+(" · "+Weight.grams(each) if each>0. else ""),14)
+			ui.label(bar,Market.silver(row.half)+" silver each",14)
 			if selling or row.has("good"):ui.label(bar,"%d %s"%[row.limit,"held" if selling else "in stock"],14)
 			var count:=SpinBox.new()
 			count.min_value=0

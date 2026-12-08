@@ -579,6 +579,9 @@ func read_save(selected:="")->bool:
 				var outpath:=ProjectSettings.globalize_path(original)
 				if DirAccess.copy_absolute(ProjectSettings.globalize_path(path),outpath+".tmp")!=OK or FileAccess.get_sha256(path)!=FileAccess.get_sha256(original+".tmp") or DirAccess.rename_absolute(outpath+".tmp",outpath)!=OK:
 					push_warning("Could not preserve pre-1.4 weather backup. The normal rolling save is still in use.")
+		if not inspecting and not c.get_value("world","trade",{}).has("inventory_slots") and not profiles.backup_inventory(path):
+			ui.message("Could not back up this career. Its original save is intact.")
+			return false
 		profiles.on_load(path)
 		next_auto_ms=Time.get_ticks_msec()+1800000
 		played_seconds=c.get_value("meta","played_seconds",0.)
@@ -586,6 +589,7 @@ func read_save(selected:="")->bool:
 		saved_song = recording if recording is Dictionary else {}
 		for k in SAVE_FIELDS:set(k,c.get_value("ship",k,get(k)))
 		econ.now=clock
+		econ.inventory_slots.recovery_port=last_port
 		econ.restore(c.get_value("world","trade",{}));traffic.ships=c.get_value("world","traffic",[])
 		panama.restore(c.get_value("world","panama",{}))
 		inland.restore(c.get_value("world","inland_locks",{}))
@@ -706,8 +710,6 @@ func desk_cmd(cmd:String,val:Variant):
 			if journal_page=="catalog":msg=Ledger.collect(self)
 		"recover":
 			if journal_page=="recovery":msg=Ledger.rescue(self,true)
-		"brine":
-			if journal_page=="salter" and econ.packages.has(desk.salting.get("uid","")):msg=econ.salt_fish(desk.salting,val[0],int(desk.portion.value),val[1])
 		"gear":msg=econ.trade_gear(val)
 		"sell_fish":msg=econ.food_action(val,"sell",false,journal_page=="shop")
 		"raw_food":
@@ -726,7 +728,7 @@ func desk_cmd(cmd:String,val:Variant):
 			var old=econ.hull;msg=econ.return_merchant_ship() if cmd=="return_ship" else econ.exchange(val)
 			if old!=econ.hull:
 				if cmd=="hull":econ.builder=preload("res://world/yards.gd").made(atlas.ports[last_port].name,econ.hull)
-				econ.pack_lanterns();econ.pantry.exchange_ship();build_ship();snap_berth()
+				econ.stow_for_exchange(last_port);build_ship();snap_berth()
 		"choose":econ.chosen=val;msg="Selected package for handling."
 	if msg!="":
 		stow.sync()
@@ -786,11 +788,8 @@ func _input(e:InputEvent):
 			inventory.fishing_requested.emit()
 			get_viewport().set_input_as_handled()
 			return
-		if page == "inventory" and k in [KEY_I, KEY_1, KEY_2]:
-			if k == KEY_I:
-				close_inventory()
-			else:
-				use_provision(k == KEY_1)
+		if page == "inventory" and k == KEY_I:
+			close_inventory()
 			get_viewport().set_input_as_handled()
 			return
 		if page == "desk" and k == KEY_I:
@@ -801,6 +800,9 @@ func _input(e:InputEvent):
 		if page!="":return
 		if sea_work.candle_input(k):
 			get_viewport().set_input_as_handled();return
+		if active and page=="" and k>=KEY_1 and k<=KEY_9:
+			inventory.quick_use(self,k-KEY_1)
+			get_viewport().set_input_as_handled();return
 		if passage.route!=passage.FREE and k in [KEY_F,KEY_E,KEY_V,KEY_G,KEY_X]:return
 		if station=="lookout" and k in [KEY_F,KEY_E,KEY_V,KEY_G,KEY_X]:return
 		if k==KEY_F and active and (panama.take() or inland.take()):return
@@ -810,11 +812,9 @@ func _input(e:InputEvent):
 			var supply:Dictionary=stow.pick_target() if econ.carry_id=="" else {}
 			if supply.has("equipment"):
 				if supply.equipment=="chest":supply_chest.open(supply)
-				elif supply.equipment=="salter":
-					desk.salting=supply;open_desk("salter")
 				elif supply.equipment=="cask":ui.message(stow.Supplies.drink(econ,supply));write_save()
 				else:
-					if not Stores.fits(econ,Stores.grams("lantern" if supply.equipment=="lantern" else "candles")):ui.message("Too heavy for your bag.");return
+					if not econ.inventory_slots.accepts(econ,{"lantern" if supply.equipment=="lantern" else "candles":1}):ui.message("Inventory full. The item stays where it is.");return
 					stow.pack_supply(supply);ui.message("Returned to your bag.");write_save()
 				return
 			var salvage:Dictionary=stow.salvage_target()
@@ -842,8 +842,6 @@ func _input(e:InputEvent):
 				if not tied and not ashore:
 					if speed>2.1 and not anchored:ui.message("Reduce sail and slow below 4 kn to set the anchor.")
 					else:anchored=not anchored;push_off_velocity=Vector2.ZERO;navigation_remainder=Vector2.ZERO;ui.message("Anchor set" if anchored else "Anchor weighed")
-			KEY_1:use_provision(true)
-			KEY_2:use_provision(false)
 			KEY_F5:ui.message("Voyage saved" if write_save("manual") else "Could not write save")
 			KEY_H:menu("settings")
 	if active and page=="" and e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and e.pressed:
@@ -973,8 +971,6 @@ func walk(dt:float):
 	var d=Vector2(key(KEY_D)-key(KEY_A),key(KEY_S)-key(KEY_W)).limit_length().rotated(yaw)
 	apply_walk(d,dt)
 func apply_walk(d:Vector2,dt:float):
-	var load_ratio:float=Stores.carried(econ)/(Stores.TRIAL.data.personal_kg*1000.)
-	dt*=clampf(1./maxf(1.,load_ratio),.34,1.)
 	if is_instance_valid(frost):dt*=1.-.22*frost.exposure
 	if passage.route!=passage.FREE:
 		passage.step(d,dt)
@@ -1310,6 +1306,7 @@ func write_hud():
 	else:
 		base_values=["%03d°"%posmod(roundi(rad_to_deg(heading)),360),"%.1f kn"%(speed*1.94384),"%03d° / %d kn"%[posmod(roundi(rad_to_deg(from)),360),roundi(wind_speed*1.94384)],"%d%%"%roundi(sail*100),"%d%%"%roundi(trim*100)]
 	ui.set_navigation(base_values,ashore,Engine.get_frames_per_second() if fps else -1)
+	inventory.update_hotbar(econ)
 	ui.vitals.update_values(econ.health,econ.hunger,econ.thirst)
 	ui.needs.text=angling.hint()+"  ·  %d bait"%econ.gear.bait if econ.gear.pole and angling.blocker()=="" else ""
 	if is_instance_valid(frost) and frost.exposure>.1:ui.needs.text+="  Cold exposure · %d%%"%roundi(frost.exposure*100.)
@@ -1363,7 +1360,7 @@ func write_hud():
 		if not nearby.is_empty():
 			var lot=econ.job(nearby.lot)
 			if nearby.has("equipment"):
-				ui.prompt.text=stow.Supplies.supply_name(nearby)+(" · F open" if nearby.equipment in ["chest","salter"] else " · F drink" if nearby.equipment=="cask" else " · F return to bag")+" · G carry"
+				ui.prompt.text=stow.Supplies.supply_name(nearby)+(" · F open" if nearby.equipment=="chest" else " · F drink" if nearby.equipment=="cask" else " · F return to bag")+" · G carry"
 				return
 			ui.prompt.text="%s · %s · %s · G pick up"%[econ.freight_label(nearby),nearby.kind,Weight.pounds(nearby.lb)]
 		elif passage.near_hatch():ui.prompt.text=("Cargo hatch open · Walk the steps · V or click door to close" if passage.hatch_open else "Cargo hatch · V or click door to open")

@@ -64,10 +64,11 @@ func run():
 	if chest_id=="":quit(1);return
 	var chest:Dictionary=e.packages[chest_id]
 	g.supply_chest.open(chest)
-	g.supply_chest.transfer("bait",38)
-	g.supply_chest.transfer("charcoal",1)
-	g.supply_chest.select_side(true)
-	g.supply_chest.transfer("bait",4)
+	var layout=e.inventory_slots
+	var cells:Array=layout.grid(e)
+	layout.transfer(e,{},cells.find_custom(func(s):return s.get("key","")=="bait"),chest,0,38)
+	layout.transfer(e,{},cells.find_custom(func(s):return s.get("key","")=="charcoal"),chest,1,1)
+	layout.transfer(e,chest,0,{},cells.find_custom(func(s):return s.get("key","")=="bait" and s.n<61),4)
 	check(chest.contents.bait==34 and e.gear.bait==166 and chest.contents.charcoal==1,"Chest transfers supplies both ways")
 	g.resume()
 	g.ashore=false

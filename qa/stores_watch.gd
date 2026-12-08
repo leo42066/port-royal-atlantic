@@ -11,12 +11,6 @@ func tick(n:int):
 		g.stow.step(1./24.)
 		g.stow.draw_cargo()
 		await process_frame
-func choose(pane:int,key:String):
-	var m=g.supply_chest
-	for i in m.panes[pane].item_count:
-		if m.panes[pane].get_item_metadata(i)==key:
-			m.panes[pane].select(i);m.panes[pane].item_selected.emit(i);return
-	check(false,"select "+key)
 func shot(key:String):
 	if images!="":
 		await RenderingServer.frame_post_draw
@@ -63,21 +57,16 @@ func watch():
 	var chest:={"uid":"chest","lot":-1,"serial":302,"equipment":"chest","port":12,"where":"hold","at":Vector3(-1,.25,-1),"kind":"Chest","lb":32,"contents":{"candles":8,"water":12,"bait":42}}
 	e.packages.chest=chest;e.gear.charcoal=12;e.gear.bait=36;e.gear.candles=0;e.food=5;e.water=4
 	e.pantry.add("Mahi-mahi");e.pantry.add("Mahi-mahi")
-	var m=g.supply_chest;m.open(chest)
-	choose(0,"charcoal")
-	for n in 4:m.plus.pressed.emit()
-	m.minus.pressed.emit()
-	check(m.amount.text=="4","quantity buttons")
-	m.amount.text="16";m.move.pressed.emit()
-	check(e.gear.charcoal==12 and not chest.contents.has("charcoal"),"excess quantity rejected")
-	m.amount.text="4"
-	m.move.pressed.emit()
-	check(e.gear.charcoal==8 and chest.contents.charcoal==4 and m.cards[1].charcoal.count==4,"quantity stow updates both panes")
-	check(g.inventory.images.charcoal.get_width()==192,"new charcoal illustration loaded")
+	g.supply_chest.open(chest)
+	var m=g.inventory
+	var cells:Array=e.inventory_slots.grid(e)
+	var index:int=cells.find_custom(func(s):return s.get("key","")=="charcoal")
+	m.click_slot(false,index);m.qty.value=4;m.click_slot(true,26)
+	check(e.gear.charcoal==8 and chest.contents.charcoal==4,"quantity stow updates both grids")
+	check(g.inventory.images.charcoal.get_width()==192,"original charcoal illustration loaded")
 	await tick(8);await shot("chest");await tick(40)
-	choose(1,"charcoal");m.stack.pressed.emit()
-	check(e.gear.charcoal==12 and chest.contents.charcoal==0,"take stack")
-	m.stack.pressed.emit();check(e.gear.charcoal==12 and chest.contents.charcoal==0,"no duplicate transfer on second click")
+	m.click_slot(true,26);m.click_slot(false,index)
+	check(e.gear.charcoal==12 and chest.contents.charcoal==0,"take stack without duplication")
 	g.queue_free()
 	await process_frame
 	quit(int(failures>0))

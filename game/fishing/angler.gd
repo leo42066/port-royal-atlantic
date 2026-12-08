@@ -49,8 +49,12 @@ func saved_equipment():
 
 func put_away(persist:=true):
 	var rod:Dictionary=game.econ.rod
-	if rod.get("phase","") in ["cast","waiting"]:game.econ.gear.bait+=1
-	rod.clear();equipped=false;pulling=false;game.econ.gear["pole_out"]=false
+	if rod.get("phase","") in ["cast","waiting"]:
+		game.econ.gear.bait+=1
+		game.econ.inventory_slots.overflow(game.econ)
+	if rod.get("phase","") in ["landing","landed"]:rod.phase="landed"
+	else:rod.clear()
+	equipped=false;pulling=false;game.econ.gear["pole_out"]=false
 	tackle.clear_water();tackle.hide();panel.hide()
 	if persist:game.write_save()
 
@@ -191,7 +195,7 @@ func step(dt:float):
 	var r:Dictionary=game.econ.rod
 	if blocker()!="" or (not r.is_empty() and (r.ashore!=game.ashore or (r.ashore and (r.port!=game.last_port or r.base.distance_to(game.atlas.at(game.last_port,game.foot))>15.)))):
 		put_away();return
-	if r.is_empty():return
+	if r.is_empty() or r.get("phase","")=="landed":return
 	if r.phase!="landing":move_float(r,dt)
 	if r.get("stranded",false):put_away();game.ui.message("Line recovered at the water’s edge.");return
 	match r.phase:
@@ -223,10 +227,10 @@ func step(dt:float):
 			r.age+=dt
 			if r.age>=sim.landing:
 				var species:String=r.species;var grams:int=r.grams
-				var aboard_locker:bool=not game.ashore and not game.Stores.fits(game.econ,grams)
 				var kept:bool=game.econ.land_fish(r,not game.ashore)
 				tackle.clear_water();tackle.sound("land",game.eye.global_position,game.muted)
-				game.ui.message(("Landed %s · %s · stowed aboard." if kept and aboard_locker else "Landed %s · %s · added to inventory." if kept else "Released %s · %s · bag too heavy.")%[species,Weight.grams(grams)])
+				if not kept:r.phase="landed"
+				game.ui.message(("Landed %s · %s · added to inventory."%[species,Weight.grams(grams)]) if kept else "Inventory full. Your catch is held on the line. Open inventory to collect it after making room.")
 				game.write_save()
 
 func draw(t:float):
@@ -243,6 +247,7 @@ func draw(t:float):
 		strain_style.bg_color=Color("#91b39f") if n>=sim.low and n<sim.high else Color("#d69372") if n>=sim.critical else Color("#d2bc85")
 
 func hint() -> String:
+	if game.econ.rod.get("phase","")=="landed":return "[I] Collect the catch from your line"
 	if not equipped:return "[%s] Fishing pole"%keys.label(keys.EQUIP)
 	var cancel:String=keys.label(keys.CANCEL)
 	match game.econ.rod.get("phase",""):

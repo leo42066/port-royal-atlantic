@@ -25,6 +25,7 @@ func setup(owner_game):
 	title.add_theme_font_override("font",game.ui.title_font)
 	var row:=HBoxContainer.new();col.add_child(row)
 	game.ui.label(row,"From your bag",15,game.ui.SOFT);supplies.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(supplies)
+	supplies.add_theme_constant_override("icon_max_width",42)
 	supplies.item_selected.connect(func(index):selected=str(supplies.get_item_metadata(index));update_menu())
 	col.add_child(match_button)
 	match_button.text="Light charcoal"
@@ -96,12 +97,13 @@ func transfer(i:int,action:String):
 	var moved:=0
 	if action in ["return","collect"]:
 		var items:Array=pantry.grates[i].output if action=="collect" else pantry.grates[i].input
-		var grams:=0.;var count:=0
+		var order:={};var count:=0
 		for j in range(items.size()-1,-1,-1):
-			grams+=game.Stores.meal(items[j])
-			if not game.Stores.fits(game.econ,grams):break
+			var key:String=game.econ.inventory_slots.meal_key(items[j])
+			order[key]=order.get(key,0)+1
+			if not game.econ.inventory_slots.accepts(game.econ,order):break
 			count+=1
-		if not count:note.text="No room in your bag.";return
+		if not count:note.text="Inventory full. The food stays on the grate.";return
 		moved=pantry.collect(i,action=="collect",count)
 	match action:
 		"one","stack":moved=pantry.stack(i,selected,1 if action=="one" else pantry.input_limit)
@@ -125,7 +127,8 @@ func update_menu():
 		supplies.clear()
 		var names:=counts.keys();names.sort()
 		for species in names:
-			supplies.add_item("%s × %d"%[species,counts[species]])
+			supplies.add_icon_item(game.inventory.meal_icon(species,false),"%s × %d"%[species,counts[species]])
+			supplies.get_popup().set_item_icon_max_width(supplies.item_count-1,42)
 			supplies.set_item_metadata(supplies.item_count-1,species)
 		if names.is_empty():
 			supplies.add_item("No raw food in bag");selected=""
@@ -144,6 +147,9 @@ func update_menu():
 		widgets.output.text="Cooked   ·   %s × %d/%d"%[slot.output[0].species,slot.output.size(),p.output_limit] if not slot.output.is_empty() else "Cooked   ·   Empty"
 		widgets.bar.value=100.*slot.elapsed/seconds if waiting else 0.
 		var permit:bool=selected!="" and (not waiting or selected==item.species) and slot.input.size()<p.input_limit
+		widgets.one.icon=game.inventory.meal_icon(selected,false) if selected!="" else null
+		widgets.collect.icon=game.inventory.meal_icon(slot.output[0].species,true) if not slot.output.is_empty() else null
+		for button in [widgets.one,widgets.collect]:button.add_theme_constant_override("icon_max_width",34)
 		widgets.one.disabled=not permit;widgets.stack.disabled=not permit
 		widgets.remove.disabled=not waiting;widgets.collect.disabled=slot.output.is_empty()
 

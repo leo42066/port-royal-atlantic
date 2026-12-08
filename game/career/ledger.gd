@@ -30,7 +30,7 @@ static func collect(g)->String:
 	var credit:=floori(.6*Fleet.PRICES[g.econ.hull])
 	g.econ.money+=credit;g.econ.hull=q.hull;g.econ.coastal=false;g.econ.ocean_fit=false
 	g.econ.builder=g.atlas.ports[q.source].name;g.econ.board_port=-1;g.econ.gear.erase("ship_order")
-	g.econ.pack_lanterns();g.econ.pantry.exchange_ship();g.build_ship();g.snap_berth()
+	g.econ.stow_for_exchange(g.last_port);g.build_ship();g.snap_berth()
 	return "Imported ship collected · %d silver trade-in."%credit
 
 static func depart(g):

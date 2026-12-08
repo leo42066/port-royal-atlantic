@@ -1,217 +1,255 @@
 extends PanelContainer
-const Stores=preload("res://career/stores.gd")
-const Weight = preload("res://ui/weight.gd")
+const Slots=preload("res://inventory/slots.gd")
+const Symbols=preload("res://ui/symbols.gd")
+const TITLES={"food":"Ship’s biscuit","water":"Drinking water","bait":"Fishing bait","candles":"Spare candle","charcoal":"Charcoal","hook":"Rope hook","pole":"Fishing pole","coat":"Wool sea coat","mallet":"Ice mallet"}
+const GRAPHICS={"food":"ration","candles":"candle"}
+const SYMBOL={"coat":"coat","hook":"gear","mallet":"mallet","water":"thirst","food":"hunger","charcoal":"charcoal"}
 signal provision_requested(is_food:bool)
 signal hook_requested
 signal fishing_requested
-signal fish_action(id:String, action:String)
+signal fish_action(id:String,action:String)
 signal mount_lantern(index:int)
 signal carry_supply(id:String)
 signal closed
-const Symbols=preload("res://ui/symbols.gd")
+var game
+var ui
+var book
 var aboard:=false
 var equip_key:="B"
-var book
-var ui
-var stored:=false
-var category:=0
-var selection:=""
-var entries:={}
-var fish_list:=VBoxContainer.new()
-var paper:=VBoxContainer.new()
-var feedback:Label
-var silver:Label
-var context:=PopupMenu.new()
-var categories:=OptionButton.new()
-var bag_button:Button
-var locker_button:Button
-var rod_button:Button
-var close_button:Button
 var images:={}
-var context_actions:Array=[]
-var discard_armed:=""
+var personal_buttons:Array=[]
+var chest_buttons:Array=[]
+var chest_uid:=""
+var source_chest:=false
+var selected:=-1
+var selected_key:=""
+var buttons:=HBoxContainer.new()
+var chest_area:=VBoxContainer.new()
+var title:Label
+var detail:Label
+var note:Label
+var qty:=SpinBox.new()
+var action_button:Button
+var hang:Button
+var discard:Button
+var catch_button:Button
+var armed:=false
+var hud_cells:Array=[]
+var hud_keys:Array=[]
+var next_hud_ms:=0
+var hud_strip:HBoxContainer
 
 func setup(owner_ui):
-	ui=owner_ui;ui.root.add_child(self)
-	custom_minimum_size=Vector2(814,470)
-	set_anchors_and_offsets_preset(Control.PRESET_CENTER,Control.PRESET_MODE_MINSIZE)
-	grow_vertical=Control.GROW_DIRECTION_BOTH;grow_horizontal=Control.GROW_DIRECTION_BOTH
+	ui=owner_ui;game=ui.get_parent();ui.root.add_child(self)
+	set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	grow_horizontal=Control.GROW_DIRECTION_BOTH;grow_vertical=Control.GROW_DIRECTION_BOTH
 	add_theme_stylebox_override("panel",ui.panel_style(ui.PANEL))
-	var layout:=VBoxContainer.new();layout.add_theme_constant_override("separation",8);add_child(layout)
-	ui.label(layout,"SHIP’S STORES",12,ui.GOLD)
-	var head:=HBoxContainer.new();layout.add_child(head)
-	var title:Label=ui.label(head,"Personal inventory",32);title.add_theme_font_override("font",ui.title_font);title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	silver=ui.label(head,"",17,ui.GOLD);layout.add_child(HSeparator.new())
-	var split:=HBoxContainer.new();split.add_theme_constant_override("separation",14);split.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(split)
-	var stock:=VBoxContainer.new();stock.custom_minimum_size.x=365;split.add_child(stock)
-	var tabs:=HBoxContainer.new();stock.add_child(tabs)
-	bag_button=ui.button(tabs,"On person","");bag_button.pressed.connect(set_store.bind(false))
-	locker_button=ui.button(tabs,"Ship’s locker","");locker_button.pressed.connect(set_store.bind(true))
-	categories.accessibility_name="Filter items"
-	for title_text in ["All items","Supplies","Fish","Gear"]:categories.add_item(title_text)
-	stock.add_child(categories);categories.item_selected.connect(func(index):category=index;refresh(book))
-	var scroll:=ScrollContainer.new();scroll.custom_minimum_size.y=220;scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;stock.add_child(scroll);scroll.add_child(fish_list);fish_list.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	var sheet:=PanelContainer.new();sheet.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	sheet.add_theme_stylebox_override("panel",ui.panel_style(Color("#e3dac4")));split.add_child(sheet);sheet.add_child(paper)
-	add_child(context);context.id_pressed.connect(func(index):perform(context_actions[index]))
-	var foot:=HBoxContainer.new();layout.add_child(foot)
-	feedback=ui.label(foot,"",14,ui.SOFT);feedback.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;feedback.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	close_button=ui.button(foot,"Return   [I / Esc]","");close_button.pressed.connect(func():closed.emit())
+	var col:=VBoxContainer.new();col.add_theme_constant_override("separation",5);add_child(col)
+	title=ui.label(col,"Personal inventory",24,ui.GOLD)
+	personal_buttons.append_array(make_grid(col,"Personal inventory",10,10,false,0))
+	personal_buttons.append_array(make_grid(col,"Hotbar",9,9,false,10))
+	col.add_child(chest_area)
+	chest_buttons=make_grid(chest_area,"Physical chest",27,9,true,0)
+	detail=ui.label(col,"",15)
+	col.add_child(buttons)
+	ui.label(buttons,"Move",14);qty.min_value=1;qty.max_value=64;qty.step=1;qty.value=1
+	buttons.add_child(qty)
+	ui.button(buttons,"Half","").pressed.connect(func():qty.value=maxi(1,floori(qty.max_value/2.)))
+	ui.button(buttons,"All","").pressed.connect(func():qty.value=qty.max_value)
+	action_button=ui.button(buttons,"Use","");action_button.pressed.connect(use_selected)
+	hang=ui.button(buttons,"Hang lantern","");hang.pressed.connect(func():mount_lantern.emit(int(selected_key.get_slice("/",1))))
+	discard=ui.button(buttons,"Discard one","");discard.pressed.connect(discard_one)
+	catch_button=ui.button(col,"Collect catch from line","");catch_button.pressed.connect(collect_catch)
+	note=ui.label(col,"",13,ui.SOFT);note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	ui.button(col,"Close   [Esc]","").pressed.connect(func():closed.emit())
+	hud_strip=HBoxContainer.new();ui.hud.add_child(hud_strip)
+	hud_strip.anchor_left=.5;hud_strip.anchor_right=.5;hud_strip.anchor_top=1.;hud_strip.anchor_bottom=1.
+	hud_strip.offset_left=-175;hud_strip.offset_top=-49;hud_strip.offset_bottom=-4
+	hud_strip.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	for i in Slots.HOTBAR:
+		var btn:=Button.new();btn.focus_mode=Control.FOCUS_NONE;btn.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		btn.custom_minimum_size=Vector2(36,38);btn.add_theme_font_size_override("font_size",10);btn.add_theme_constant_override("icon_max_width",22)
+		btn.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		decorate_slot(btn,i+1,true)
+		hud_strip.add_child(btn);hud_cells.append(btn);hud_keys.append("")
 	hide()
 
-func art_for(id:String,entry:Dictionary) -> Texture2D:
-	var item:Dictionary=entry.item
-	var key:="lantern" if id.begins_with("lantern/") else id
-	if not item.is_empty():
-		key=String(item.species).to_snake_case().replace(" ","_")
-		if book.pantry.fish(item) and not book.pantry.Catalog.SPECIES.has(item.species):
-			key="atlantic_mackerel"
-		if item.cooked:key+="_cooked"
-	if not images.has(key):
-		var path:="res://ui/items/"+key+".webp"
-		var texture:Texture2D
-		if FileAccess.file_exists(path):
-			var source:=Image.new()
-			if source.load(path)==OK:
-				source.generate_mipmaps()
-				texture=ImageTexture.create_from_image(source)
-		elif ResourceLoader.exists(path):texture=load(path)
-		images[key]=texture if texture else Symbols.get_icon(entry.icon)
+func decorate_slot(button:Button,number:int,compact:bool=false):
+	var count:=Label.new()
+	count.name="Quantity"
+	button.add_child(count)
+	count.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	count.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	count.offset_right=-3;count.offset_bottom=-1
+	count.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	count.vertical_alignment=VERTICAL_ALIGNMENT_BOTTOM
+	count.add_theme_font_size_override("font_size",11 if compact else 13)
+	count.add_theme_color_override("font_color",Color.WHITE)
+	count.add_theme_color_override("font_outline_color",Color("#101719"))
+	count.add_theme_constant_override("outline_size",4)
+	if number>0:
+		var shortcut:=count.duplicate() as Label
+		shortcut.name="Shortcut";shortcut.text=str(number)
+		shortcut.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT
+		shortcut.vertical_alignment=VERTICAL_ALIGNMENT_TOP
+		button.add_child(shortcut);shortcut.offset_left=3
+
+func make_grid(parent:Control,caption:String,count:int,columns:int,is_chest:bool,offset:int)->Array:
+	ui.label(parent,caption,15,ui.GOLD)
+	var pool:=GridContainer.new();pool.columns=columns;parent.add_child(pool)
+	var cells:=[]
+	for i in count:
+		var b:=Button.new();b.custom_minimum_size=Vector2(59,44);b.toggle_mode=true;b.clip_text=true;b.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		b.add_theme_font_size_override("font_size",11);b.add_theme_constant_override("icon_max_width",34)
+		decorate_slot(b,i+1 if offset==Slots.PERSONAL and not is_chest else 0)
+		b.pressed.connect(click_slot.bind(is_chest,i+offset));pool.add_child(b);cells.append(b)
+	return cells
+
+func meal_icon(species:String,cooked:bool)->Texture2D:
+	return art_for("",{"item":{"species":species,"cooked":cooked},"icon":"fish"})
+
+func art_for(id:String,entry:Dictionary)->Texture2D:
+	var item:Dictionary=entry.get("item",{})
+	var key:String=GRAPHICS.get(id,id)
+	if id.begins_with("lamp/") or id.begins_with("lantern/"):key="lantern"
+	if not item.is_empty():key=str(item.species).to_snake_case().replace("-","_").replace(" ","_")+("_cooked" if item.cooked else "")
+	if images.has(key):return images[key]
+	var path:="res://ui/items/"+key+".webp"
+	if FileAccess.file_exists(path):
+		var img:=Image.new()
+		if img.load_webp_from_buffer(FileAccess.get_file_as_bytes(path))==OK:
+			img.generate_mipmaps();images[key]=ImageTexture.create_from_image(img);return images[key]
+	images[key]=Symbols.get_icon(entry.get("icon","gear"))
 	return images[key]
 
-func set_store(value:bool):
-	stored=value and aboard;selection="";discard_armed="";refresh(book)
+func graphic(key:String)->Texture2D:
+	if key.begins_with("raw/") or key.begins_with("grill/"):return meal_icon(key.get_slice("/",1),key.begins_with("grill/"))
+	return art_for(key,{"icon":SYMBOL.get(key,key if key in ["bait","lantern"] else "gear")})
 
-func add_entry(id:String, name_text:String, count:int, kind:int, symbol:String, item:Dictionary={}):
-	if category!=0 and category!=kind:return
-	entries[id]={"title":name_text,"count":count,"icon":symbol,"item":item}
+func caption(key:String)->String:
+	if key.begins_with("raw/") or key.begins_with("grill/"):
+		return ("Grilled " if key.begins_with("grill/") else "Raw ")+key.get_slice("/",1)
+	if key.begins_with("lamp/"):
+		var lamp:Dictionary=book.gear.lamps[int(key.get_slice("/",1))]
+		return "Lantern · %d%% wax"%ceili(lamp.wax)
+	return TITLES.get(key,key.capitalize())
 
-func refresh(economy, message:String=""):
-	book=economy;stored=stored and aboard;entries.clear()
-	bag_button.disabled=not stored;locker_button.disabled=stored or not aboard
-	locker_button.tooltip_text="Open aboard your ship." if not aboard else ""
-	if not stored:
-		add_entry("ration","Food rations",book.food,1,"hunger");add_entry("water","Fresh water",book.water,1,"thirst")
-		if book.gear.get("hook",false):add_entry("hook","Rope hook · K on deck",1,3,"gear")
-		for key in Stores.EXTRA:
-			if int(book.gear.get(key,0))>0:add_entry(key,Stores.EXTRA[key],int(book.gear[key]),3,"gear")
-		if book.gear.pole:add_entry("pole","Fishing pole",1,3,"gear")
-		add_entry("bait","Fishing bait",book.gear.bait,3,"bait");add_entry("candle","Spare candles",book.gear.candles,3,"candle")
-		add_entry("charcoal","Charcoal",book.gear.charcoal,3,"charcoal")
-		for i in book.gear.lamps.size():
-			if book.gear.lamps[i].hull==-1:add_entry("lantern/%d"%i,"Ship lantern · %d%%"%ceili(book.gear.lamps[i].wax),1,3,"lantern")
-	var pantry=book.pantry
-	var container:Dictionary=pantry.locker if stored else pantry.bag
-	for id in container:
-		var item:Dictionary=container[id]
-		var group:String="food/%s/%s"%[item.species,item.cooked]
-		if item.get("salted",false):group+="/salted"
-		if pantry.remaining(item)<=0.:group+="/spoiled"
-		if entries.has(group):
-			entries[group].count+=1
-		else:
-			add_entry(group,pantry.title(item),1,2 if pantry.fish(item) else 1,"fish" if pantry.fish(item) else "hunger",item)
-	if not entries.has(selection):selection=entries.keys()[0] if not entries.is_empty() else ""
-	for child in fish_list.get_children():fish_list.remove_child(child);child.queue_free()
-	for id:String in entries:
-		var info:Dictionary=entries[id]
-		var row:Button=ui.button(fish_list,"%s    × %d"%[info.title,info.count],"")
-		row.icon=art_for(id,info);row.add_theme_constant_override("icon_max_width",38);row.add_theme_constant_override("h_separation",10);row.toggle_mode=true;row.button_pressed=id==selection
-		if id=="pole":rod_button=row
-		var item:Dictionary=info.item
-		if not item.is_empty():row.tooltip_text=("%d silver · "%book.fish_quote(item,book.board_port) if pantry.fish(item) else "")+"+%d%% fullness"%pantry.fullness(item)
-		row.pressed.connect(func():choose(id))
-		row.gui_input.connect(func(event):
-			if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_RIGHT:
-				choose(id);open_actions();row.accept_event())
-	silver.text="%s silver  ·  Bag %s / %s"%[preload("res://provisions.gd").silver(roundi(book.money*2.)),Weight.grams(Stores.carried(book)),Weight.grams(Stores.TRIAL.data.personal_kg*1000.)]
-	draw_detail()
-	var lot=book.job(book.carrying())
-	feedback.text=message if message!="" else ("Carrying %s × %d"%[str(lot.good).capitalize(),lot.hand] if lot!=null else "Select an item or right-click for actions.")
+func open(economy,box:Dictionary={}):
+	book=economy;chest_uid=box.get("uid","");chest_area.visible=chest_uid!=""
+	clear_selection();refresh(economy);show()
 
-func choose(id:String):
-	selection=id;discard_armed=""
-	var index:=0
-	for key in entries:
-		(fish_list.get_child(index) as Button).set_pressed_no_signal(key==id);index+=1
-	draw_detail()
+func clear_selection():
+	selected=-1;source_chest=false;selected_key="";armed=false
 
-func actions() -> Dictionary:
-	if not entries.has(selection):return {}
-	if stored:return {"retrieve":"Take to bag"}
-	var item:Dictionary=entries[selection].item
-	if not item.is_empty():
-		var available:={"eat":"Eat"}
-		if aboard:available["store"]="Store aboard"
-		available["trash"]="Confirm discard" if discard_armed==selection else "Discard one"
-		return available
-	if selection.begins_with("lantern/"):return {"mount":"Hang aboard","carry":"Carry loose"} if aboard else {"carry":"Carry loose"}
-	if selection=="candle" and book.gear.candles>0:return {"carry":"Carry one candle"}
-	if selection=="coat":return {"wear":"Remove coat" if book.gear.get("coat_worn",false) else "Wear coat"}
-	if selection=="mallet":return {"mallet":"Equip ice mallet"}
-	if selection=="hook":return {"hook":"Equip on deck"}
-	if selection=="pole":return {"pole":("Put away" if book.gear.pole_out else "Equip pole")+"  ["+equip_key+"]"}
-	if selection=="ration" and book.food>0:return {"ration":"Eat   [1]"}
-	if selection=="water" and book.water>0:return {"water":"Drink   [2]"}
-	return {}
+func source(chest:bool)->Dictionary:
+	return book.packages.get(chest_uid,{}) if chest else {}
 
-func open_actions():
-	var choices:=actions()
-	if choices.is_empty():return
-	context.clear();context_actions=choices.keys()
-	for i in context_actions.size():context.add_item(choices[context_actions[i]],i)
-	context.position=Vector2i(get_viewport().get_mouse_position()) if context.is_embedded() else DisplayServer.mouse_get_position()
-	context.popup()
+func current_slot()->Dictionary:
+	if selected<0:return {}
+	var s:Dictionary=book.inventory_slots.grid(book,source(source_chest))[selected]
+	return s if s.get("key","")==selected_key else {}
 
-func draw_detail():
-	for child in paper.get_children():paper.remove_child(child);child.queue_free()
-	var dark:=Color("#29372c")
-	if selection=="":ui.label(paper,"No items here",22,dark);return
-	var info:Dictionary=entries[selection]
-	var item:Dictionary=info.item
-	ui.label(paper,"SHIP’S LOCKER" if stored else "ON PERSON",12,Color("#615538"))
-	var title:Label=ui.label(paper,info.title,26,dark);title.add_theme_font_override("font",ui.title_font)
-	var graphic:=TextureRect.new();graphic.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;graphic.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	graphic.custom_minimum_size=Vector2(130,88);paper.add_child(graphic)
-	graphic.texture=art_for(selection,info)
-	if not item.is_empty():
-		var pantry=book.pantry
-		ui.label(paper,("%d silver   ·   "%book.fish_quote(item,book.board_port) if pantry.fish(item) else "")+"+%d%% fullness"%pantry.fullness(item),18,dark)
-		ui.label(paper,"Quantity    %d"%info.count,16,dark)
-		if pantry.fish(item):ui.label(paper,"Freshness %d%%  ·  %s"%[roundi(pantry.remaining(item)*100.),item.get("origin_zone","Earlier catch")],15,dark)
-		if item.grams>0:ui.label(paper,"Next fish    %s   ·   %.1f cm"%[Weight.grams(item.grams),item.cm],15,dark)
-	else:
-		ui.label(paper,"Quantity    %d"%info.count,18,dark)
-		var notes={"ration":"One meal","water":"One drink per serving","pole":"Auto-baits when you cast.","bait":"One piece per valid cast.","candle":"For ship lanterns."}
-		var note:String="Hang on ship timber while walking aboard." if selection.begins_with("lantern/") else notes.get(selection,"")
-		ui.label(paper,note,14,dark)
-	var bar:=HFlowContainer.new();paper.add_child(bar)
-	var choices:=actions()
-	for key in choices:
-		var b:Button=ui.button(bar,choices[key],"");b.pressed.connect(perform.bind(key))
+func refresh(economy,message:String=""):
+	book=economy
+	title.text=("Ship’s chest" if chest_uid!="" else "Personal inventory")+"     ·     "+preload("res://provisions.gd").silver(roundi(book.money*2.))+" silver"
+	for side in [false,true]:
+		if side and chest_uid=="":continue
+		var grid:Array=book.inventory_slots.grid(book,source(side));var cells:Array=chest_buttons if side else personal_buttons
+		for i in grid.size():
+			var s:Dictionary=grid[i];var b:Button=cells[i]
+			b.icon=graphic(s.key) if not s.is_empty() else null
+			b.get_node("Quantity").text=str(s.n) if not s.is_empty() else ""
+			b.tooltip_text=caption(s.key)+" × "+str(s.n) if not s.is_empty() else "Empty slot"
+			b.set_pressed_no_signal(i==selected and source_chest==side)
+	var s:=current_slot()
+	qty.editable=not s.is_empty();qty.max_value=int(s.get("n",1))
+	detail.text=caption(s.key)+"  × "+str(s.n) if not s.is_empty() else "Select a stack."
+	if s.has("ids"):
+		var item:Dictionary=Slots.meals(book,source(source_chest))[s.ids[0]]
+		detail.text+="   ·   %d hunger"%book.pantry.fullness(item)
+		if book.pantry.fish(item):detail.text+="   ·   %s   ·   %d silver"%[item.get("origin_zone","Earlier catch"),book.fish_quote(item,game.last_port)]
+	var personal:=not source_chest and not s.is_empty()
+	action_button.visible=personal and (s.has("ids") or s.key in ["food","water","pole","hook","coat","mallet","candles"] or str(s.key).begins_with("lamp/"))
+	hang.visible=personal and aboard and selected_key.begins_with("lamp/")
+	discard.visible=personal and (s.has("ids") or selected_key in ["food","water","bait","candles","charcoal"])
+	discard.text="Confirm discard" if armed else "Discard one"
+	catch_button.visible=book.rod.get("phase","")=="landed"
+	note.text=message if message!="" else "Choose a quantity, then click a compatible or empty destination. Click the selected slot to cancel."
+	if message=="":
+		var ports:={}
+		for box in book.packages.values():
+			if box.get("recovered_inventory",false) and (box.where=="pickup" or box.get("shop_display",false)):
+				ports[book.atlas.ports[box.port].name]=true
+		if not ports.is_empty():note.text+="  Recovery chests at Provisions in "+", ".join(ports.keys())+"."
 
-func perform(action:String):
-	if not actions().has(action):return
-	if action=="trash" and discard_armed!=selection:
-		discard_armed=selection;feedback.text="Discard this item? Select Confirm discard.";draw_detail();return
-	discard_armed=""
-	match action:
-		"ration","water":provision_requested.emit(action=="ration")
-		"pole":fishing_requested.emit()
-		"hook":hook_requested.emit()
-		"wear":
-			book.gear.coat_worn=not book.gear.get("coat_worn",false)
-			ui.get_parent().write_save();refresh(book)
-		"mallet":
-			if aboard and not ui.get_parent().helm and book.carry_id=="":
-				closed.emit()
-				ui.get_parent().frost.equip()
-			else:feedback.text="Walk on deck with empty hands first."
-		"carry":carry_supply.emit(selection)
-		"mount":mount_lantern.emit(int(selection.get_slice("/",1)))
-		_:fish_action.emit(str(entries[selection].item.id),action)
+func click_slot(chest:bool,i:int):
+	var dest:=source(chest)
+	var grid:Array=book.inventory_slots.grid(book,dest)
+	if selected>=0 and source_chest==chest and selected==i:clear_selection();refresh(book);return
+	if selected>=0 and not current_slot().is_empty() and (grid[i].is_empty() or grid[i].key==selected_key):
+		var key:=selected_key;var n:=int(qty.value)
+		if not source_chest and chest and ((key=="pole" and game.angling.equipped) or (key=="hook" and game.sea_work.hook.equipped) or (key=="mallet" and game.frost.armed)):
+			refresh(book,"Put the tool away before storing it.");return
+		if book.inventory_slots.transfer(book,source(source_chest),selected,dest,i,n):
+			clear_selection();game.write_save();refresh(book,"Moved %d."%n)
+		else:refresh(book,"That slot cannot hold this quantity.")
+		return
+	clear_selection()
+	if not grid[i].is_empty():
+		selected=i;source_chest=chest;selected_key=grid[i].key;qty.max_value=grid[i].n;qty.value=grid[i].n
+	refresh(book)
 
-func open(economy):
-	stored=false;category=0;categories.select(0);selection="";discard_armed=""
-	refresh(economy);show();close_button.grab_focus()
+func collect_catch():
+	if book.rod.get("phase","")!="landed":return
+	var species:String=book.rod.species
+	if book.land_fish(book.rod,aboard):game.write_save();refresh(book,"Collected "+species+".")
+	else:refresh(book,"Free a compatible slot first. Your catch is still on the line.")
+
+func discard_one():
+	var s:=current_slot()
+	if s.is_empty() or source_chest:return
+	if not armed:armed=true;refresh(book,"Discard one "+caption(s.key)+"?");return
+	if s.has("ids"):book.pantry.bag.erase(s.ids.pop_front())
+	else:Slots.adjust(book,{},s.key,-1)
+	s.n-=1
+	if s.n==0:s.clear()
+	book.pantry.revision+=1;clear_selection();game.write_save();refresh(book,"Discarded one.")
+
+func use_selected():
+	if not current_slot().is_empty() and not source_chest:activate(selected)
+
+func activate(index:int):
+	var s:Dictionary=book.inventory_slots.grid(book)[index]
+	if s.is_empty():return
+	var key:String=s.key
+	if s.has("ids"):fish_action.emit(str(s.ids[0]),"eat")
+	elif key in ["food","water"]:
+		var old:=Slots.amount(book,{},key)
+		if (book.hunger if key=="food" else book.thirst)<99 and old>0:s.n-=1
+		provision_requested.emit(key=="food")
+	elif key=="pole":fishing_requested.emit()
+	elif key=="hook":hook_requested.emit()
+	elif key=="coat":book.gear.coat_worn=not book.gear.get("coat_worn",false);game.write_save()
+	elif key=="mallet":
+		if not game.ashore and not game.helm and book.carry_id=="":game.resume();game.frost.equip()
+	elif key=="candles":carry_supply.emit("candle")
+	elif key.begins_with("lamp/"):carry_supply.emit("lantern/"+key.get_slice("/",1))
+	else:game.ui.message(caption(key)+" × "+str(s.n))
+	if visible:refresh(book)
+
+func quick_use(host,index:int):
+	book=host.econ;aboard=not host.ashore
+	activate(Slots.PERSONAL+index)
+
+func update_hotbar(e):
+	if Time.get_ticks_msec()<next_hud_ms:return
+	next_hud_ms=Time.get_ticks_msec()+350
+	book=e
+	var cells:Array=e.inventory_slots.grid(e)
+	for i in Slots.HOTBAR:
+		var s:Dictionary=cells[i+Slots.PERSONAL]
+		var stamp:String=str(s.get("key",""))+"|"+str(s.get("n",0))
+		if hud_keys[i]==stamp:continue
+		hud_keys[i]=stamp
+		hud_cells[i].icon=graphic(s.key) if not s.is_empty() else null
+		hud_cells[i].get_node("Quantity").text=str(s.n) if not s.is_empty() else ""

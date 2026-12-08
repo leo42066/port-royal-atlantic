@@ -36,11 +36,13 @@ func run():
 	var cooked=pantry.add("Mahi-mahi",750,57)
 	pantry.bag[cooked].cooked=true
 	g.open_inventory()
-	var raw_group:="food/Mahi-mahi/false"
-	check(inv.entries[raw_group].count==2 and inv.entries["food/Mahi-mahi/true"].count==1,"Fish stack by species with cooked fish in its own row")
-	inv.choose(raw_group);inv.perform("store")
-	check(pantry.locker.has(first) and inv.entries[raw_group].count==1,"Stowing a fish transfers one individual from the stack")
-	inv.choose("lantern/1");inv.perform("mount")
+	var rows:Array=g.econ.inventory_slots.grid(g.econ)
+	var raw:int=rows.find_custom(func(s):return s.get("key","")=="raw/Mahi-mahi")
+	var cooked_slot:int=rows.find_custom(func(s):return s.get("key","")=="grill/Mahi-mahi")
+	check(rows[raw].n==2 and rows[cooked_slot].n==1,"species stacks separate preparation states")
+	g.inventory.click_slot(false,raw);g.inventory.qty.value=1;g.inventory.click_slot(false,18)
+	check(rows[18].ids==[first] and rows[raw].n==1,"transferred one fish to the hotbar")
+	inv.click_slot(false,rows.find_custom(func(s):return s.get("key","")=="lamp/1"));inv.hang.pressed.emit()
 	check(g.page=="" and mounts.selected==1,"Inventory opens shipboard placement")
 	look(g,Vector3(0,2.15,5.7),Vector3(1.7,2.15,5.7))
 	mounts.update(0.)

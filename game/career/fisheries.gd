@@ -47,7 +47,7 @@ static func population(zone:String,depth:float,offshore:bool,month:int,water_c:f
 static func zone_at(port:Dictionary)->String:
 	return region(port.get("lat",0.),port.get("lon",0.))
 
-static func quote(item:Dictionary,port:Dictionary,base:int,shortage:=0.)->int:
+static func quote(item:Dictionary,port:Dictionary,base:int)->int:
 	if not item.has("origin_zone"):return base
 	var zone:=zone_at(port)
 	var local:=population(zone,20.,true,7,NAN)
@@ -60,5 +60,4 @@ static func quote(item:Dictionary,port:Dictionary,base:int,shortage:=0.)->int:
 	var cosine:=sin(origin_lat)*sin(market_lat)+cos(origin_lat)*cos(market_lat)*cos(lon_gap)
 	var distance_degrees:=rad_to_deg(acos(clampf(cosine,-1.,1.)))
 	var bonus:float=BAL.data.fish_distance_bonus*clampf(distance_degrees/100.,0.,1.) if zone!=item.origin_zone else 0.
-	bonus+=float(BAL.data.fish_shortage_bonus)*clampf(shortage,0.,1.)
-	return maxi(1,roundi(float(base)*(1.+rare+bonus+(BAL.data.salted_bonus if item.get("salted",false) else 0.))))
+	return maxi(1,roundi(float(base)*(1.+rare+bonus)))

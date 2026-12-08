@@ -1,20 +1,11 @@
 {
-  "personal_kg": 34,
-  "chest_kg": 80,
   "mallet_price": 9,
   "coat_price": 15,
-  "salt_price": 1,
-  "barrel_price": 38,
-  "salt_uses": 500,
-  "raw_hours": 24,
-  "grilled_hours": 60,
-  "salted_hours": 720,
   "import_fee_per_nm": 0.55,
   "import_hours_per_nm": 0.25,
   "recovery_fee": 50,
   "fish_distance_bonus": 0.45,
   "rare_market_bonus": 0.3,
-  "salted_bonus": 0.25,
   "exposure_threshold_c": 1,
   "exposure_minutes": 90,
   "coat_warmth_c": 10,
@@ -31,7 +22,6 @@
     "lantern": 1100,
     "mallet": 950,
     "coat": 2400,
-    "salt": 90,
     "provision": 350
   },
   "achievements": {
@@ -43,16 +33,16 @@
     "long_freight_nm": 40
   },
   "fish_base_silver": {
-    "Lake trout": 5,
+    "Lake trout": 4,
     "Yellow perch": 3,
-    "Walleye": 5,
+    "Walleye": 4,
     "Channel catfish": 4,
-    "Pacific herring": 2,
-    "Pacific cod": 5,
-    "Atlantic cod": 5,
-    "Atlantic bluefin tuna": 12,
-    "Pacific bluefin tuna": 12,
-    "Yellowfin tuna": 9,
+    "Pacific herring": 1,
+    "Pacific cod": 4,
+    "Atlantic cod": 4,
+    "Atlantic bluefin tuna": 5,
+    "Pacific bluefin tuna": 5,
+    "Yellowfin tuna": 5,
     "European anchovy": 1,
     "Flying fish": 3,
     "Ballyhoo": 1,
@@ -64,6 +54,5 @@
     "Scup": 2,
     "Black sea bass": 4,
     "Mahi-mahi": 5
-  },
-  "fish_shortage_bonus": 0.15
+  }
 }

@@ -1,0 +1,77 @@
+name: Package and verify the Playtest 8.1 inventory hotfix
+on:
+  push:
+    branches: [release/0.6.4-playtest.8.1]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      game_ref:
+        type: string
+        required: true
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 55
+    env:
+      GAME: leo42066/port-royal-atlantic
+      INPUTS: leo42066/port-royal-build-inputs
+      TAG: v0.6.4-playtest.8.1
+      ZIP: Port-Royal-Atlantic-0.6.4-playtest.8.1-Full-Windows-x64.zip
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: leo42066/port-royal-atlantic
+          ref: ${{ inputs.game_ref || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Retrieve the previous verified Windows release
+        env:
+          GH_TOKEN: ${{ github.repository == 'leo42066/port-royal-build-inputs' && github.token || secrets.PRA_FORGE_INPUTS_READ }}
+        shell: pwsh
+        run: |
+          if (!$env:GH_TOKEN) { throw "This runner cannot read the previous private Windows release." }
+          gh release download v0.6.4-playtest.8 --repo $env:INPUTS -p Port-Royal-Atlantic-0.6.4-playtest.8-Full-Windows-x64.zip -O original.zip
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash original.zip).Hash -ne '7c359e67169e3a3805b8c08645bbaf83ceb7569999ab656693c5f6d637f67781') { throw 'Original release checksum mismatch' }
+      - name: Preserve a career from the original Windows executable
+        shell: pwsh
+        run: |
+          python -m zipfile -e original.zip original
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tools/test_inventory_windows.py baseline original/Port-Royal-Atlantic-0.6.4-playtest.8 fixture.cfg
+      - name: Build the full game and run Windows acceptance
+        shell: pwsh
+        run: |
+          python tools/inventory_hotfix.py prepare stage original.zip
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tools/test_inventory_windows.py accept stage fixture.cfg
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tools/inventory_hotfix.py package stage $env:ZIP
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tools/test_inventory_windows.py verify $env:ZIP fixture.cfg
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $hash=(Get-FileHash $env:ZIP).Hash.ToLower()
+          Set-Content -Encoding ascii SHA256SUMS.txt "$hash  $env:ZIP"
+      - name: Publish and verify the downloadable ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $files=@($env:ZIP,'SHA256SUMS.txt','stage/ACCEPTANCE-8.1.txt','reviews/inventory-hotfix/Fishing-balance.csv','reviews/inventory-hotfix/Fish-Icon-Prototypes.png','PLAYTEST-8.1.md')
+          gh release view $env:TAG --repo $env:GITHUB_REPOSITORY 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $env:TAG --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --draft --prerelease --title "Port Royal Atlantic 0.6.4 Playtest 8.1" --notes-file PLAYTEST-8.1.md
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          gh release upload $env:TAG --repo $env:GITHUB_REPOSITORY @files --clobber
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          gh release edit $env:TAG --repo $env:GITHUB_REPOSITORY --draft=false --prerelease
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          gh release download $env:TAG --repo $env:GITHUB_REPOSITORY -p $env:ZIP -O downloaded.zip
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash downloaded.zip).Hash -ne (Get-FileHash $env:ZIP).Hash) { throw 'Downloaded asset mismatch' }
+          python tools/test_inventory_windows.py verify downloaded.zip fixture.cfg

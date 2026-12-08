@@ -6,7 +6,6 @@ const RAW_FULLNESS={"Beef":14,"Pork":12,"Vegetables":8}
 const SLOTS=[1,1,2,2,4,4,4]
 const PREMIUM=2
 var bag:Dictionary={}
-var locker:Dictionary={}
 var grates:Array=[]
 var next_id:=1
 var rules:=ConfigFile.new()
@@ -14,16 +13,6 @@ var capacity:=1
 var input_limit:=16
 var output_limit:=8
 var revision:=0
-var food_clock:=0.
-const Balance=preload("res://career/trial_balance.json")
-func life(item:Dictionary)->float:
-	return 3600.*float(Balance.data.salted_hours if item.get("salted",false) else (Balance.data.grilled_hours if item.cooked else Balance.data.raw_hours))
-func remaining(item:Dictionary)->float:
-	return maxf(0.,1.-(food_clock-float(item.get("fresh_since",0.)))/life(item)) if fish(item) else 1.
-func preserve(item:Dictionary,salted:bool):
-	var fraction:=remaining(item)
-	item.salted=salted;item.cooked=not salted
-	item.fresh_since=food_clock-(1.-fraction)*life(item)
 # Approved balance in gameplay seconds.
 const MEASURE_SECONDS := 1200.
 const BURN_SECONDS := MEASURE_SECONDS*4.
@@ -41,12 +30,10 @@ func select_hull(hull:int):
 	capacity=SLOTS[clampi(hull,0,6)]
 
 func data() -> Dictionary:
-	return {"food_clock":food_clock,"bag":bag,"locker":locker,"grates":grates,"next":next_id,"fuel_seconds":fuel_seconds,"burn_capacity":BURN_SECONDS,"lit":lit}
+	return {"bag":bag,"grates":grates,"next":next_id,"fuel_seconds":fuel_seconds,"burn_capacity":BURN_SECONDS,"lit":lit}
 
 func restore(data_in:Dictionary,legacy:Dictionary):
-	food_clock=float(data_in.get("food_clock",0.))
 	bag=data_in.get("bag",{}).duplicate(true)
-	locker=data_in.get("locker",{}).duplicate(true)
 	if data_in.has("grates"):grates=data_in.grates.duplicate(true)
 	next_id=data_in.get("next",1)
 	fuel_seconds=BURN_SECONDS*clampf(float(data_in.get("fuel_seconds",600.))/maxf(1.,data_in.get("burn_capacity",600.)),0.,1.)
@@ -58,7 +45,7 @@ func restore(data_in:Dictionary,legacy:Dictionary):
 func add(species:String,grams:=0,cm:=0.) -> String:
 	var id:=str(next_id)
 	next_id+=1
-	bag[id]={"id":id,"species":species,"grams":grams,"cm":cm,"cooked":false,"fresh_since":food_clock}
+	bag[id]={"id":id,"species":species,"grams":grams,"cm":cm,"cooked":false}
 	revision+=1
 	return id
 
@@ -73,7 +60,7 @@ func fullness(item:Dictionary) -> int:
 	return roundi(raw*1.5) if item.cooked else raw
 
 func title(item:Dictionary) -> String:
-	return ("Spoiled " if remaining(item)<=0. else ("Salted " if item.get("salted",false) else ("Grilled " if item.cooked else "Raw ")))+str(item.species).to_lower()
+	return ("Grilled " if item.cooked else "Raw ")+str(item.species).to_lower()
 
 func duration(item:Dictionary) -> float:
 	var key:String=item.species
@@ -91,7 +78,7 @@ func stack(kind:int,species:String,count:int) -> int:
 	for id in bag.keys():
 		if slot.input.size()>=input_limit or amount>=count:break
 		var item:Dictionary=bag[id]
-		if item.cooked or item.species!=species or remaining(item)<=0.:continue
+		if item.cooked or item.species!=species:continue
 		slot.input.append(item);bag.erase(id);amount+=1
 	if amount:revision+=1
 	return amount
@@ -119,7 +106,6 @@ func refuel() -> bool:
 	return true
 
 func advance(dt:float):
-	food_clock+=maxf(0.,dt)
 	var available:=minf(maxf(0.,dt),fuel_seconds)
 	if not lit:
 		for i in capacity:
@@ -140,7 +126,7 @@ func advance(dt:float):
 			remaining-=needed
 			slot.elapsed=0.
 			slot.input.pop_front()
-			preserve(item,false)
+			item.cooked=true
 			slot.output.append(item)
 			revision+=1
 
@@ -151,5 +137,4 @@ func exchange_ship():
 	# All food and its identity travel with the owner when the old hull is sold.
 	for i in capacity:
 		collect(i,true,output_limit);collect(i,false,input_limit)
-	for id in locker:bag[id]=locker[id]
-	locker.clear();revision+=1
+	revision+=1

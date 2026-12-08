@@ -82,3 +82,13 @@ func store(cfg:ConfigFile,kind:String)->bool:
 		var autos:=files(current,"auto-")
 		for i in range(3,autos.size()):DirAccess.remove_absolute(ProjectSettings.globalize_path(autos[i]))
 	return true
+
+func backup_inventory(path:String)->bool:
+	var from:=ProjectSettings.globalize_path(path)
+	var fingerprint:=FileAccess.get_sha256(from)
+	if fingerprint.is_empty():return false
+	var target:=from.get_base_dir().path_join("before-inventory-"+fingerprint+".backup")
+	if FileAccess.file_exists(target):return FileAccess.get_sha256(target)==fingerprint
+	if DirAccess.copy_absolute(from,target+".tmp")!=OK:return false
+	if FileAccess.get_sha256(target+".tmp")!=fingerprint:return false
+	return DirAccess.rename_absolute(target+".tmp",target)==OK

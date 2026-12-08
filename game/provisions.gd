@@ -14,7 +14,7 @@ static func rows(e,selling:bool,port:int)->Dictionary:
 	var result:={}
 	if selling:
 		for item in e.pantry.bag.values():
-			if not e.pantry.fish(item) or e.pantry.remaining(item)<=0.:continue
+			if not e.pantry.fish(item):continue
 			var price:int=e.fish_quote(item,port)
 			var key:String=e.pantry.title(item)
 			if item.has("origin_zone"):key+=" · "+str(item.origin_zone)+" · "+str(price)
@@ -23,10 +23,10 @@ static func rows(e,selling:bool,port:int)->Dictionary:
 			result[key].limit+=1
 		return result
 	var latitude:=absf(float(e.atlas.ports[port].get("lat",0.)))
-	for key in ["salt","coat","mallet","salter"]:
-		if latitude<32. and key in ["coat","mallet"]:continue
-		var price:float=Stores.TRIAL.data[{"salt":"salt_price","coat":"coat_price","mallet":"mallet_price","salter":"barrel_price"}[key]]
-		result[key]={"title":Stores.EXTRA.get(key,"Fish-salting barrel"),"half":roundi(price*2.),"limit":(0 if e.gear.get(key,false) else 1) if key in ["mallet","coat"] else (PICKUP_LIMIT if key=="salter" else 9999)}
+	for key in ["coat","mallet"]:
+		if latitude<32.:continue
+		var price:float=Stores.TRIAL.data[key+"_price"]
+		result[key]={"title":Stores.EXTRA[key],"half":roundi(price*2.),"limit":0 if e.gear.get(key,false) else 1}
 	for key in STOCK:
 		var cap:=9999
 		if key in ["pole","hook"]:cap=0 if e.gear[key] else 1
@@ -55,9 +55,12 @@ static func checkout(e,port:int,selling:bool,basket:Dictionary)->String:
 		if typeof(n)!=TYPE_INT or n<=0 or not stock.has(key) or n>stock[key].limit:return "Quantity unavailable. Review your order."
 		total+=line_price(e,port,stock[key],n)
 	if not selling:
-		var weight:=0.
-		for key in basket:weight+=Stores.shop_weight(e,key)*basket[key]
-		if not Stores.fits(e,weight):return "Too heavy to carry. Buy fewer supplies or stow some gear."
+		var personal_order:={}
+		for key in basket:
+			if key in ["chest","cask"] or key.begins_with("freight/"):continue
+			var kind:String="raw/"+str(key) if e.pantry.MARKETS.has(key) else str(key)
+			personal_order[kind]=basket[key]
+		if not e.inventory_slots.accepts(e,personal_order):return "Inventory full. Reduce the order or move a stack into a chest."
 	var funds:=roundi(float(e.money)*2.)
 	if not selling and total>funds:return "Insufficient silver."
 	# All quantities are validated before any item or silver changes hands.
@@ -71,19 +74,17 @@ static func checkout(e,port:int,selling:bool,basket:Dictionary)->String:
 			match key:
 				"water":e.water+=n
 				"food":e.food+=n
-				"charcoal","bait","candles","salt","coat":e.gear[key]=int(e.gear.get(key,0))+n
+				"charcoal","bait","candles","coat":e.gear[key]=int(e.gear.get(key,0))+n
 				"mallet":e.gear.mallet=true
 				"pole","hook":e.gear[key]=true
 				"lantern":
 					for i in n:e.gear.lamps.append(e.new_lantern())
-				"cask","chest","salter":
+				"cask","chest":
 					for i in n:
 						e.serial+=1
 						var uid:="supply-"+str(e.serial)
 						var box:={"uid":uid,"lot":-1,"serial":e.serial,"equipment":key,"port":port,"where":"pickup","kind":"Chest" if key=="chest" else "Barrel","lb":32 if key=="chest" else 140}
-						if key=="salter":
-							box["lb"]=34;box["uses"]=int(Stores.TRIAL.data.salt_uses);box["cured"]={}
-						elif key=="cask":box["drinks"]=WATER_DRINKS
+						if key=="cask":box["drinks"]=WATER_DRINKS
 						else:box["contents"]={}
 						e.packages[uid]=box
 				_:
@@ -92,11 +93,10 @@ static func checkout(e,port:int,selling:bool,basket:Dictionary)->String:
 	e.pantry.revision+=1
 	var note:="Sold for " if selling else "Purchased for "
 	note+=silver(total)+" silver."
-	if not selling and (basket.has("cask") or basket.has("chest") or basket.has("salter")):note+=" Collect your equipment at the counter with G."
+	if not selling and (basket.has("cask") or basket.has("chest")):note+=" Collect your equipment at the counter with G."
 	return note
 
 static func supply_name(box:Dictionary)->String:
-	if box.equipment=="salter":return "Fish-salting barrel · %d uses left"%box.uses
 	if box.equipment in ["lantern","candle"]:return box.kind
 	return "Storage chest" if box.equipment=="chest" else "Water barrel (%d%%)"%ceili(box.drinks)
 

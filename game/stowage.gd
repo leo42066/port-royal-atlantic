@@ -601,7 +601,6 @@ func step(dt: float):
 			kg+=mass
 			var socket:Vector3=lamp.get("anchor",Vector3.ZERO)
 			lateral+=socket.x*mass;longitudinal+=socket.z*mass;vertical+=socket.y*mass
-	kg+=Stores.meals(e.pantry.locker)*.001
 	for grate in e.pantry.grates:
 		for group in [grate.input,grate.output]:
 			for meal in group:kg+=Stores.meal(meal)*.001
@@ -649,8 +648,6 @@ func step(dt: float):
 			if absf(body.mass-box.lb*.453592)>.05:body.mass=box.lb*.453592
 		if box.get("equipment","")=="chest":
 			body.mass=box.lb*.453592+Stores.chest(e,box)*.001
-		elif box.get("equipment","")=="salter":
-			body.mass=box.lb*.453592+Stores.meals(box.get("cured",{}))*.001
 		vertical+=body.mass*(local.y+(0. if not hold else game.interior.position.y))
 		kg+=body.mass
 		lateral+=body.mass*local.x
@@ -662,7 +659,6 @@ func step(dt: float):
 	if e.carry_id!="" and not game.ashore:
 		var hand_mass:float=e.packages[e.carry_id].lb*.453592
 		if e.packages[e.carry_id].get("equipment","")=="chest":hand_mass+=Stores.chest(e,e.packages[e.carry_id])*.001
-		if e.packages[e.carry_id].get("equipment","")=="salter":hand_mass+=Stores.meals(e.packages[e.carry_id].get("cured",{}))*.001
 		kg+=hand_mass
 		lateral+=hand_mass*game.deck.x
 		longitudinal+=hand_mass*game.deck.y

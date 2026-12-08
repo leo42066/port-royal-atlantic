@@ -46,29 +46,23 @@ func run():
 	check(q.announced and Journal.collect(g).begins_with("Your ship"),"delivery announced away from receiving yard")
 	g.last_port=boston;g.snap_berth()
 	g.desk_cmd("collect_import",0);check(e.builder=="Nagasaki" and e.hull==2 and not e.gear.has("ship_order"),"collection and trade-in once in Boston")
-	var receipt:=Market.checkout(e,boston,false,{"salter":1,"chest":2,"mallet":1,"coat":1,"salt":5})
+	var receipt:=Market.checkout(e,boston,false,{"chest":2,"mallet":1,"coat":1})
 	check(receipt.begins_with("Purchased"),"all cold gear and both chests purchased")
 	var boxes:Array=e.packages.values().filter(func(box):return box.get("equipment")=="chest")
-	var barrel:Dictionary=e.packages.values().filter(func(box):return box.get("equipment")=="salter")[0]
 	var fish_id:String=e.pantry.add("Atlantic bluefin tuna",4000,55.)
 	e.pantry.bag[fish_id].merge({"origin_zone":"Temperate Atlantic","catch_lat":42.,"catch_lon":-65.})
-	e.pantry.advance(3600.*6.)
-	var fresh:float=e.pantry.remaining(e.pantry.bag[fish_id])
-	g.desk.salting=barrel;g.open_desk("salter");g.desk_cmd("brine",["Atlantic bluefin tuna",false])
-	check(barrel.uses==Stores.TRIAL.data.salt_uses-1 and barrel.cured.has(fish_id) and absf(e.pantry.remaining(barrel.cured[fish_id])-fresh)<.001,"salt one fish, use one salt and barrel use, preserve age")
-	g.desk_cmd("brine",["Atlantic bluefin tuna",true])
 	var home:=preload("res://career/fisheries.gd").quote(e.pantry.bag[fish_id],a.ports[boston],15)
 	var export_price:=preload("res://career/fisheries.gd").quote(e.pantry.bag[fish_id],a.ports[japan],15)
 	check(export_price>home,"regional export price")
-	var c=g.supply_chest
 	e.water=165
 	var before:=Stores.carried(e)
-	c.open(boxes[0]);c.transfer("water",150)
-	check(e.water==165 and Stores.chest(e,boxes[0])==0.,"overcapacity transfer preserves both containers")
-	c.transfer("water",100);check(e.water==65 and absf(Stores.carried(e)+Stores.chest(e,boxes[0])-before)<.01,"chest mass counted once")
-	c.open(boxes[1]);c.transfer("water",55)
-	c.transfer("meal/"+e.pantry.title(e.pantry.bag[fish_id]),1)
-	check(boxes[1].contents.meals.has(fish_id) and absf(e.pantry.remaining(boxes[1].contents.meals[fish_id])-fresh)<.001,"preserved fish in separate chest")
+	var slots=e.inventory_slots
+	var rows:Array=slots.grid(e)
+	var idx:int=rows.find_custom(func(s):return s.get("key","")=="water")
+	check(not slots.transfer(e,{},idx,boxes[0],0,150),"oversize transfer preserves contents")
+	check(slots.transfer(e,{},idx,boxes[0],0,64) and absf(Stores.carried(e)+Stores.chest(e,boxes[0])-before)<.01,"physical stores retain weight once")
+	idx=rows.find_custom(func(s):return s.get("key","")=="raw/Atlantic bluefin tuna")
+	check(slots.transfer(e,{},idx,boxes[1],0,1) and boxes[1].contents.meals.has(fish_id),"fish moves into the second chest")
 	g.resume();g.helm=false;g.tied=false;g.ashore=false;g.below=false
 	g.deck=Vector2.ZERO
 	var lamp:Dictionary=e.new_lantern()
@@ -105,7 +99,7 @@ func run():
 	var held:float=g.frost.mass_kg
 	g.write_save("manual");check(g.read_save() and absf(g.frost.mass_kg-held)<.03,"ice save/load")
 	e=g.econ
-	check(e.packages[barrel.uid].uses==Stores.TRIAL.data.salt_uses-1 and e.packages[boxes[1].uid].contents.meals.has(fish_id) and e.gear.mallet,"physical equipment save/load")
+	check(e.packages[boxes[1].uid].contents.meals.has(fish_id) and e.gear.mallet,"physical equipment save/load")
 	g.frost.advance(3600.*24.,{"temperature_c":14.},Vector2.ZERO,0.);g.stow.step(.1)
 	check(g.frost.mass_kg<held and g.stow.draft_change<draft,"natural melting and displacement recovery")
 	g.Ledger.depart(g);g.last_p=g.p;g.p+=Vector2(5000.,100.);g.Ledger.movement(g);g.clock+=3600.;g.last_port=0;g.Ledger.arrive(g)

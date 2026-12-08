@@ -134,7 +134,7 @@ func draw(game,r:Dictionary,t:float,flight:float,landing:float):
 		joints[i].rotation.x=-(.004+tension*.098*u+snap*.024*u)
 	var start:=tip.global_position
 	fish.visible=phase=="landing" or (phase=="fight" and r.progress>=63.)
-	if phase=="idle":
+	if phase in ["idle","landed"]:
 		cork.global_position=start-Vector3.UP*.53
 		bait.global_position=cork.global_position-Vector3.UP*.22
 		cork.show();bait.hide();point_cord(start,cork.global_position,.035)

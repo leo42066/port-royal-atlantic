@@ -309,7 +309,7 @@ const BIND={
 	KEY_E:["Sailing","Take or leave helm"],KEY_X:["Sailing","Set or weigh anchor"],KEY_M:["Sailing","Open or close chart"],
 	KEY_F:["On foot","Interact / moor / cast off / grill / lookout"],KEY_L:["On foot","Light or snuff lantern"],KEY_V:["On foot","Cargo hatch"],
 	KEY_K:["Cargo","Equip or stow rope hook"],KEY_G:["Cargo","Lift or release"],KEY_T:["Cargo","Tip package"],KEY_J:["Cargo","Manifest"],
-	KEY_I:["General","Inventory"],KEY_1:["General","Eat"],KEY_2:["General","Drink"],KEY_H:["General","Settings"],
+	KEY_I:["General","Inventory"],KEY_1:["General","Hotbar 1"],KEY_2:["General","Hotbar 2"],KEY_3:["General","Hotbar 3"],KEY_4:["General","Hotbar 4"],KEY_5:["General","Hotbar 5"],KEY_6:["General","Hotbar 6"],KEY_7:["General","Hotbar 7"],KEY_8:["General","Hotbar 8"],KEY_9:["General","Hotbar 9"],KEY_H:["General","Settings"],
 	KEY_F5:["General","Save voyage"],KEY_F3:["General","Frame rate"],KEY_F11:["General","Fullscreen"]
 }
 var bindings_target:=0

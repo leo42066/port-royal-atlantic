@@ -42,7 +42,7 @@ func run():
 	g.desk.check.pressed.emit()
 	check(g.econ.gear.pole and g.econ.gear.bait==4,"Provisions sells working pole and bait")
 	tap(KEY_ESCAPE);tap(KEY_B);check(not g.angling.equipped and g.econ.gear.bait==4,"shop interior blocks casting without losing bait")
-	g.foot=g.Harbor.PIER;g._process(.02);tap(KEY_I);g.inventory.choose("pole");g.inventory.perform("pole")
+	g.foot=g.Harbor.PIER;g._process(.02);tap(KEY_I);g.inventory.activate(g.econ.inventory_slots.grid(g.econ).find_custom(func(s):return s.get("key","")=="pole"))
 	check(g.angling.equipped and g.page=="","inventory equips the pole into first-person view")
 	g.pitch=1.2;g._process(.02);tap(MOUSE_BUTTON_LEFT,true)
 	check(g.econ.rod.is_empty() and g.econ.gear.bait==4,"cast toward sky refused before bait is spent")

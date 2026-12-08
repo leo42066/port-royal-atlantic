@@ -2,7 +2,6 @@ extends RefCounted
 const SHAPES = {
 	"mallet": '<path fill="#9a7455" d="m5 21-2-2L15 6l2 2z"/><path fill="#8a8072" d="m11 4 4-3 8 8-4 4z"/>',
 	"coat": '<path fill="#8096a2" d="m8 3 4 2 4-2 5 4 2 10-3 1-3-6v10H7V12l-3 6-3-1L4 7z"/><path stroke="#d0c5a2" d="M12 6v15"/>',
-	"salt": '<path fill="#b29a79" d="M8 3h8l-2 5q8 7 6 12-8 4-16 0-2-5 6-12z"/><path stroke="#655445" d="M8 8h8"/><path fill="#eee7d7" d="m10 15 2-2 3 3-2 2z"/>',
 	"health": '<path d="M12 21S1.5 14.6 1.5 7.9C1.5 2.4 8 .3 12 5.6 16 .3 22.5 2.4 22.5 7.9 22.5 14.6 12 21 12 21Z"/>',
 	"hunger": '<path d="M1.8 15.2C2.8 10.9 11.1 4.4 16.8 3.9c5.4-.5 6.5 3.8 4.1 7.5-3.2 4.8-10.5 9.1-15.3 8.5-2.5-.1-4.4-2-3.8-4.7Z"/><path fill="none" stroke="#70502f" stroke-width="1.5" d="m8 10 3 2.5m1-5 2.5 2.4m1.2-4.6L18 7"/>',
 	"thirst": '<path d="M12 1C10 5 4.3 11.6 4.3 15.4a7.7 7.7 0 1 0 15.4 0C19.7 11.6 14 4.4 12 1Z"/><path fill="none" stroke="#28556c" stroke-width="1.5" d="M8 15q.4 3 3 4"/>',

@@ -1,6 +1,7 @@
 extends "res://commerce.gd"
 const Stores=preload("res://career/stores.gd")
 
+var inventory_slots=preload("res://inventory/slots.gd").new()
 var health:=100.0
 var pantry=preload("res://galley/pantry.gd").new()
 const WHARF_BOARD_LIFE = 2700.0
@@ -31,6 +32,7 @@ func initialize(a):
 func state() -> Dictionary:
 	var result := super.state()
 	result["health"]=health
+	result["inventory_slots"]={"version":1,"personal":inventory_slots.grid(self).duplicate(true)}
 	result["seafaring"] = {"pantry":pantry.data(),"freight_layout":2, "offers":offers_by_port, "packages":packages, "gear":gear, "drift":drift, "flotsam_state":flotsam.state, "drift_v2":true,"next_drift":next_drift, "sea_time":sea_time, "rod":rod, "dice":dice.state, "carry_id":carry_id, "cargo_turn":cargo_turn}
 	return result
 
@@ -62,6 +64,11 @@ func restore(snapshot: Dictionary):
 	pantry=preload("res://galley/pantry.gd").new()
 	pantry.restore(extension.get("pantry",{}),gear.get("fish",{}))
 	pantry.select_hull(hull)
+	inventory_slots.personal=snapshot.get("inventory_slots",{}).get("personal",[]).duplicate(true)
+	inventory_slots.recovery_count=0
+	if not snapshot.has("inventory_slots"):
+		inventory_slots.migrate(self,extension.get("pantry",{}))
+		if inventory_slots.recovery_count>0:cargo_notice="Collect %d inventory recovery chest(s) at %s Provisions."%[inventory_slots.recovery_count,atlas.ports[inventory_slots.recovery_port].name]
 	gear.erase("fish")
 	if not rod.is_empty() and not rod.has("random_state"):
 		gear.bait+=1
@@ -260,7 +267,7 @@ func open_drift_cask(box: Dictionary) -> String:
 	var lot=job(box.lot)
 	if lot==null or not lot.get("salvage",false):return ""
 	var reward: Dictionary=lot.reward
-	if not Stores.fits(self,Stores.grams(reward.item)*reward.amount):return "Bag too heavy. The barrel is still sealed."
+	if reward.item!="silver" and not inventory_slots.accepts(self,{reward.item:reward.amount}):return "Inventory full. Make room and reopen this sealed cask."
 	match reward.item:
 		"food": food+=reward.amount
 		"water": water+=reward.amount
@@ -274,6 +281,12 @@ func open_drift_cask(box: Dictionary) -> String:
 func new_lantern()->Dictionary:
 	return {"hull":-1,"wax":100.0,"lit":false}
 
+func stow_for_exchange(port:int):
+	inventory_slots.recovery_port=port
+	pack_lanterns()
+	pantry.exchange_ship()
+	inventory_slots.overflow(self)
+
 func pack_lanterns():
 	for lamp in gear.lamps:
 		if lamp.hull<0 or lamp.has("chest"):continue
@@ -284,7 +297,7 @@ func trade_gear(item: String) -> String:
 	var prices = {"pole":12,"bait":2,"candles":1,"lantern":LANTERN_PRICE}
 	if not prices.has(item) or money<prices[item]: return "Insufficient silver."
 	if item=="pole" and gear.pole: return "You already own a pole."
-	if not Stores.fits(self,Stores.grams(item)*(4 if item=="bait" else 1)):return "Too heavy for your bag."
+	if not inventory_slots.accepts(self,{item:4 if item=="bait" else 1}):return "Inventory full. Free a slot before buying."
 	money-=prices[item]
 	match item:
 		"lantern":
@@ -298,14 +311,11 @@ func trade_gear(item: String) -> String:
 	return "Purchased and added to your supplies."
 
 func land_fish(catch_data:Dictionary,aboard:=false) -> bool:
-	if not is_same(rod,catch_data) or rod.get("phase","")!="landing":return false
-	var in_locker:bool=not Stores.fits(self,rod.grams)
-	if in_locker and not aboard:
-		rod.clear();return false
+	if not is_same(rod,catch_data) or rod.get("phase","") not in ["landing","landed"]:return false
+	if not inventory_slots.accepts(self,{"raw/"+str(rod.species):1}):return false
 	var id:String=pantry.add(rod.species,rod.grams,rod.cm)
 	for key in ["catch_lat","catch_lon","origin_port","origin_zone"]:
 		if rod.has(key):pantry.bag[id][key]=rod[key]
-	if in_locker:pantry.locker[id]=pantry.bag[id];pantry.bag.erase(id)
 	var catches:Dictionary=gear.get("catch_record",{})
 	catches[rod.species]=int(catches.get(rod.species,0))+1
 	gear.catch_record=catches
@@ -313,33 +323,22 @@ func land_fish(catch_data:Dictionary,aboard:=false) -> bool:
 	return true
 
 func fish_quote(item:Dictionary,port:int)->int:
-	if pantry.remaining(item)<=0.:return 0
 	var base:int=pantry.price(item)
 	if port<0 or port>=atlas.ports.size():return base
-	var demand:float=float(need(port,"salted fish"))/maxi(1,target(port,"salted fish"))
-	return preload("res://career/fisheries.gd").quote(item,atlas.ports[port],base,demand)
+	return preload("res://career/fisheries.gd").quote(item,atlas.ports[port],base)
 
 func food_action(id:String,action_name:String,aboard:=false,merchant:=false) -> String:
-	var source:Dictionary=pantry.locker if aboard and pantry.locker.has(id) else pantry.bag
+	var source:Dictionary=pantry.bag
 	if not source.has(id):return "This item is no longer available."
 	var item:Dictionary=source[id]
 	var caption:String=pantry.title(item)
 	var msg:=""
 	match action_name:
-		"store":
-			if not aboard or not pantry.bag.has(id):return ""
-			pantry.locker[id]=item;msg="Stored aboard."
-		"retrieve":
-			if not aboard or not pantry.locker.has(id):return ""
-			if not Stores.fits(self,Stores.meal(item)):return "Too heavy for your bag."
-			pantry.bag[id]=item;msg="Moved to your inventory."
 		"sell":
 			if not merchant or not pantry.bag.has(id) or not pantry.fish(item):return ""
-			if pantry.remaining(item)<=0.:return "This fish has spoiled."
 			var price:=fish_quote(item,board_port)
 			money+=price;msg="Sold %s for %d silver."%[caption.to_lower(),price]
 		"eat":
-			if pantry.remaining(item)<=0.:return "Spoiled fish cannot be eaten."
 			if hunger>=100.:return "Already well fed."
 			hunger=minf(100.,hunger+pantry.fullness(item));msg="Ate "+caption.to_lower()+"."
 		"trash":msg="Discarded "+caption.to_lower()+"."
@@ -348,14 +347,14 @@ func food_action(id:String,action_name:String,aboard:=false,merchant:=false) -> 
 	return msg
 
 func provision(pack:bool)->String:
-	if not Stores.fits(self,Stores.grams("food") if pack else 2.*Stores.grams("water")):return "Too heavy for your bag."
+	if not inventory_slots.accepts(self,{"food":1} if pack else {"water":2}):return "Inventory full."
 	return super.provision(pack)
 
 func buy_ingredient(species:String) -> String:
 	if not pantry.MARKETS.has(species):return ""
 	var price:int=pantry.MARKETS[species]
 	if money<price:return "Insufficient silver."
-	if not Stores.fits(self,Stores.grams("provision")):return "Too heavy to carry."
+	if not inventory_slots.accepts(self,{"raw/"+species:1}):return "Inventory full."
 	money-=price;pantry.add(species)
 	return "Bought raw "+species.to_lower()+"."
 
@@ -367,30 +366,9 @@ func freight_label(box:Dictionary)->String:
 	if lot.private:return name
 	return "%s · To %s · #%d"%[name,atlas.ports[lot.dest].name,lot.id]
 
-func salt_fish(box:Dictionary,species:String,count:int,take:bool)->String:
-	if box.get("equipment","")!="salter" or count<=0:return "Choose a salting barrel."
-	var src:Dictionary=box.cured if take else pantry.bag.duplicate()
-	if not take:src.merge(pantry.locker)
-	var selected:=[]
-	var total:=0.
-	for id in src:
-		var meal:Dictionary=src[id]
-		if meal.species!=species:continue
-		if not take and (not pantry.fish(meal) or meal.cooked or meal.get("salted",false) or pantry.remaining(meal)<=0.):continue
-		selected.append(id);total+=Stores.meal(meal)
-		if selected.size()==count:break
-	if selected.size()!=count:return "Selected quantity is unavailable."
-	if take and not Stores.fits(self,total):return "Too heavy for your bag."
-	if not take and (int(gear.get("salt",0))<count or box.uses<count):return "Need salt and remaining barrel uses."
-	for id in selected:
-		var meal:Dictionary=src[id]
-		if take:pantry.bag[id]=meal
-		else:
-			pantry.preserve(meal,true);box.cured[id]=meal;pantry.bag.erase(id);pantry.locker.erase(id)
-		src.erase(id)
-	if not take:gear.salt-=count;box.uses-=count
-	pantry.revision+=1
-	return ("Retrieved " if take else "Salted ")+str(count)+" "+species+"."
+func refit()->String:
+	if not inventory_slots.accepts(self,{"water":4}):return "Free space for the four refit water supplies."
+	return super.refit()
 
 func loaded_freight_lb()->float:
 	var pounds:=0.
