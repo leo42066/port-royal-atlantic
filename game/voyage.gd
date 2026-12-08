@@ -191,7 +191,7 @@ func _ready():
 	# Export templates run the same fixed QA scripts through their normal startup scene.
 	var suite:=OS.get_environment("PRA_HOTFIX_QA")
 	if DisplayServer.get_name()=="headless" and not suite.is_empty() and not get_tree().has_meta("inventory_qa"):
-		if suite in ["inventory_hotfix","inventory_migration","angling","fish_market_awards","career_systems","loose_gear","voyage_two","ship_lanterns"]:
+		if suite in ["inventory_hotfix","inventory_migration","angling","fish_market_awards","career_systems","loose_gear","voyage_two","ship_lanterns","morant_hotfix","ground_tackle_inspection","sea_strike_audio","extended_watch"]:
 			get_tree().set_meta("inventory_qa",true)
 			var tree:=get_tree()
 			var runner:Script=load("res://review/hotfix_tests/"+suite+".gd")
@@ -1365,7 +1365,7 @@ func write_hud():
 	if context!="":ui.prompt.text=context
 	elif econ.carry_id!="":
 		var box:Dictionary=econ.packages[econ.carry_id]
-		ui.prompt.text="%s · %s · G release · Wheel reach · Q/R turn · Shift pitch · Ctrl roll%s"%[econ.freight_label(box),Weight.pounds(box.lb)," · T turn on side" if box.kind=="Barrel" else ""]
+		ui.prompt.text="%s · %s · G release · Wheel reach · Q/R turn · Shift pitch · Ctrl roll%s"%[econ.freight_label(box),("1 "+str(box.kind).to_lower()+" · " if not box.has("equipment") else "")+Weight.pounds(box.lb)," · T turn on side" if box.kind=="Barrel" else ""]
 		if ashore and tied and foot.distance_to(passage.pier_end)<2.:ui.prompt.text+=" · Walk aboard"
 		elif ashore and atlas.at_receiving(last_port,foot):ui.prompt.text=econ.freight_label(box)+" · G hand over package"
 		elif passage.near_hatch():ui.prompt.text+=" · V close hatch" if passage.hatch_open else " · V open hatch"
@@ -1376,7 +1376,7 @@ func write_hud():
 			if nearby.has("equipment"):
 				ui.prompt.text=stow.Supplies.supply_name(nearby)+(" · F open" if nearby.equipment=="chest" else " · F drink" if nearby.equipment=="cask" else " · F return to bag")+" · G carry"
 				return
-			ui.prompt.text="%s · %s · %s · G pick up"%[econ.freight_label(nearby),nearby.kind,Weight.pounds(nearby.lb)]
+			ui.prompt.text="%s · 1 %s · %s · G pick up"%[econ.freight_label(nearby),nearby.kind,Weight.pounds(nearby.lb)]
 		elif passage.near_hatch():ui.prompt.text=("Cargo hatch open · Walk the steps · V or click door to close" if passage.hatch_open else "Cargo hatch · V or click door to open")
 		elif tied and not below and not ashore:ui.prompt.text="Walk the gangplank to go ashore  ·  E at the tiller to steer"
 	if (helm or context=="") and panama.notice()!="":ui.prompt.text=panama.notice()

@@ -54,16 +54,16 @@ func setup():
 	status=label(topcol,"PORT ROYAL   /   1691",12,GOLD)
 	objective=label(topcol,"",19)
 	vitals.setup(self)
-	var lower:=box(hud,Vector2(0,1),Vector2(22,-102))
-	lower.anchor_bottom=1;lower.offset_bottom=-20;lower.grow_vertical=Control.GROW_DIRECTION_BEGIN
+	var lower:=box(hud,Vector2(0,1),Vector2(22,-148))
+	lower.anchor_right=.78;lower.offset_right=-14;lower.anchor_bottom=1;lower.offset_bottom=-58;lower.grow_vertical=Control.GROW_DIRECTION_BEGIN
 	var lowercol:=VBoxContainer.new();lower.add_child(lowercol)
 	var strip:=HBoxContainer.new();strip.add_theme_constant_override("separation",17);lowercol.add_child(strip)
 	for i in 6:
 		var cell:=VBoxContainer.new();cell.add_theme_constant_override("separation",0);strip.add_child(cell)
 		var legend:=label(cell,"",11,GOLD);var number:=label(cell,"",20);number.add_theme_font_override("font",title_font)
 		navigation.append([cell,legend,number])
-	prompt=label(lowercol,"",13,SOFT)
-	needs=label(lowercol,"",12,SOFT);needs.hide()
+	prompt=label(lowercol,"",13,SOFT);prompt.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	needs=label(lowercol,"",12,SOFT);needs.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;needs.hide()
 	toast=label(hud,"",17);toast.anchor_left=.5;toast.anchor_right=.5;toast.anchor_top=.7;toast.anchor_bottom=.7;toast.offset_left=-400;toast.offset_right=400;toast.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	toast.add_theme_constant_override("outline_size",5);toast.add_theme_color_override("font_outline_color",Color("#152122"))
 	root.add_child(menu);menu.anchor_left=0;menu.anchor_top=.5;menu.anchor_right=0;menu.anchor_bottom=.5;menu.offset_left=48;menu.offset_right=477;menu.grow_vertical=Control.GROW_DIRECTION_BOTH;menu.add_theme_stylebox_override("panel",panel_style(PANEL))

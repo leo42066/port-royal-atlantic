@@ -18,7 +18,7 @@ var strain_style:StyleBoxFlat
 func setup(owner_game):
 	game=owner_game;keys.setup(game)
 	add_child(tackle);tackle.setup()
-	panel=game.ui.box(game.ui.hud,Vector2(.5,1.),Vector2(-134,-121),Vector2(268,0))
+	panel=game.ui.box(game.ui.hud,Vector2(1.,0.),Vector2(-295,20),Vector2(268,0))
 	var col:=VBoxContainer.new();col.add_theme_constant_override("separation",2);panel.add_child(col)
 	strain_label=game.ui.label(col,"Line tension",14);strain_bar=make_bar(col,Color("#92b2a1"));strain_style=strain_bar.get_theme_stylebox("fill")
 	distance_label=game.ui.label(col,"Retrieval",14);distance_bar=make_bar(col,Color("#c2ad78"))
@@ -63,6 +63,9 @@ func toggle():
 		put_away();game.ui.message("Fishing pole put away.");return
 	var reason:=blocker()
 	if reason!="":game.ui.message(reason);return
+	game.frost.put_away()
+	game.mount_lamps.cancel()
+	game.sea_work.hook.reset()
 	equipped=true;game.econ.gear["pole_out"]=true;game.write_save()
 	game.ui.message("%s to cast toward open water. The hook baits automatically."%keys.label(keys.PULL))
 
@@ -80,8 +83,18 @@ func input(e:InputEvent) -> bool:
 		suppress_zoom=e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_RIGHT
 		put_away();game.ui.message("Line brought in. Pole put away.");return true
 	if e.is_action_pressed(keys.PULL):
-		if game.econ.rod.is_empty():cast()
-		elif game.econ.rod.phase=="fight":pulling=true
+		var rod:Dictionary=game.econ.rod
+		match rod.get("phase",""):
+			"":cast()
+			"fight":pulling=true
+			"landed":
+				var species:String=rod.species
+				if game.econ.land_fish(rod,not game.ashore):
+					game.write_save()
+					game.ui.message("Collected "+species+". Press "+keys.label(keys.PULL)+" to cast again.")
+				else:game.ui.message("Inventory full. Make room to collect "+species+" from the line.")
+			"cast","waiting":game.ui.message("Your line is out. Wait for a bite, or use "+keys.label(keys.CANCEL)+" to bring it in.")
+			"landing":game.ui.message("Bringing the catch aboard.")
 		return true
 	if e.is_action_released(keys.PULL):pulling=false;return true
 	return false
@@ -133,9 +146,8 @@ func cast():
 	var lon:=area.y
 	var fisheries=preload("res://career/fisheries.gd")
 	var zone:String=fisheries.region(lat,lon)
-	var conditions:Dictionary=game.weather.sampled(at)
 	var date:=Time.get_date_dict_from_unix_time(floori((game.weather.world.utc(game.clock)-2440587.5)*86400.))
-	var table:Dictionary=fisheries.population(zone,depth,offshore,date.month,conditions.get("water_temperature_c",NAN))
+	var table:Dictionary=fisheries.population(zone,depth,offshore,date.month)
 	var catch_data:=Catalog.sample_table(book.dice,table)
 	catch_data.merge({"origin_zone":zone,"catch_lat":lat,"catch_lon":lon,"origin_port":port})
 	var base:=Vector2(game.eye.global_position.x+game.chart_origin.x,game.eye.global_position.z+game.chart_origin.z)
@@ -193,8 +205,11 @@ func move_float(r:Dictionary,dt:float):
 func step(dt:float):
 	if not equipped:return
 	var r:Dictionary=game.econ.rod
-	if blocker()!="" or (not r.is_empty() and (r.ashore!=game.ashore or (r.ashore and (r.port!=game.last_port or r.base.distance_to(game.atlas.at(game.last_port,game.foot))>15.)))):
-		put_away();return
+	var why:=blocker()
+	if why!="" or (not r.is_empty() and r.get("phase","")!="landed" and (r.ashore!=game.ashore or (r.ashore and (r.port!=game.last_port or r.base.distance_to(game.atlas.at(game.last_port,game.foot))>15.)))):
+		put_away()
+		game.ui.message(why if why!="" else "You moved away from the cast. Bring the pole out again at the water.")
+		return
 	if r.is_empty() or r.get("phase","")=="landed":return
 	if r.phase!="landing":move_float(r,dt)
 	if r.get("stranded",false):put_away();game.ui.message("Line recovered at the water’s edge.");return
@@ -247,7 +262,7 @@ func draw(t:float):
 		strain_style.bg_color=Color("#91b39f") if n>=sim.low and n<sim.high else Color("#d69372") if n>=sim.critical else Color("#d2bc85")
 
 func hint() -> String:
-	if game.econ.rod.get("phase","")=="landed":return "[I] Collect the catch from your line"
+	if game.econ.rod.get("phase","")=="landed":return keys.label(keys.PULL)+" or [I] to collect the catch" if equipped else "[I] Collect the catch from your line"
 	if not equipped:return "[%s] Fishing pole"%keys.label(keys.EQUIP)
 	var cancel:String=keys.label(keys.CANCEL)
 	match game.econ.rod.get("phase",""):

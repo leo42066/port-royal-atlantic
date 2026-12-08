@@ -443,6 +443,9 @@ func move_merchant(s:Dictionary,lane:Dictionary,i:int,air:Vector2,dt:float):
 
 func assign(s:Dictionary):
 	var boat=pool[s.type].pop_back()
+	boat.set_meta("encounter_glow",0.)
+	if boat.has_meta("wick_extinction"):boat.remove_meta("wick_extinction")
+	if boat.has_meta("wick_daylight"):boat.remove_meta("wick_daylight")
 	visuals[s.uid]=boat
 	YARDS.reflag(boat,s.get("builder",YARDS.CLASSIC[s.type]))
 	boat.process_mode=Node.PROCESS_MODE_INHERIT
@@ -515,7 +518,12 @@ func update(step:float,p:Vector2,clock:float,world,w:float):
 		var local_weather:Dictionary={}
 		if world is Node and "atmosphere" in world:
 			local_weather=world.atmosphere.local_weather
-		update_lanterns(boat,weather.sky(point,clock).sun.y,clock,local_weather)
+		# Ships beyond the retention radius can retire at any time after their grace period.
+		# Fade their wicks before the pool recycles the hull, including slow or stationary encounters.
+		var edge:float=1.-smoothstep(GRACE-15.,GRACE,float(s.away))
+		var glow:=move_toward(float(boat.get_meta("encounter_glow",0.)),edge,dt*.5)
+		boat.set_meta("encounter_glow",glow)
+		update_lanterns(boat,weather.sky(point,clock).sun.y,clock,local_weather,glow,dt)
 		var incoming:Vector2=-air+forward*float(s.speed)
 		preload("res://world/yards.gd").fly(boat,forward.angle_to(incoming),incoming.length(),dt)
 		boat.animate(dt,s.trim,forward.angle_to(incoming),s.canvas,clock)
@@ -583,12 +591,13 @@ func build_model(kind:int)->Node3D:
 	var glint:=MeshInstance3D.new()
 	glint.name="DistantWick"
 	glint.mesh=QuadMesh.new()
-	glint.material_override=distant_material
+	glint.material_override=distant_material.duplicate()
 	glint.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	glint.extra_cull_margin=3.
 	glint.position=wick
 	lamp.add_child(glint)
 	var bow_glint:=glint.duplicate() as MeshInstance3D
+	bow_glint.material_override=glint.material_override
 	bow_glint.name="BowWick"
 	bow_glint.position=bow
 	lamp.add_child(bow_glint)
@@ -616,15 +625,22 @@ func mount_lantern(lamp,base:Vector3,height:float,style:String)->Vector3:
 	lamp.fixture(burner-lamp.BURNER,0.,"portable",style)
 	return burner
 
-func update_lanterns(boat:Node3D,sun_height:float,clock:float,reading:Dictionary):
+func update_lanterns(boat:Node3D,sun_height:float,clock:float,reading:Dictionary,encounter:float=1.,elapsed:float=-1.):
 	var visibility:=maxf(15.,float(reading.get("visibility_m",60000.)))
 	var fog:=smoothstep(.30,.72,float(reading.get("fog",0.)))
 	var obscured:=maxf(fog,1.-smoothstep(1400.,3300.,visibility))
 	var effective_sun:=minf(sun_height,lerpf(sun_height,-.075,obscured))
+	var fade:=1. if elapsed<0. else 1.-exp(-elapsed/2.)
+	var extinction:=lerpf(float(boat.get_meta("wick_extinction",1./visibility)),1./visibility,fade)
+	effective_sun=lerpf(float(boat.get_meta("wick_daylight",effective_sun)),effective_sun,fade)
+	boat.set_meta("wick_extinction",extinction)
+	boat.set_meta("wick_daylight",effective_sun)
 	var fixture=boat.get_node("SternLight")
 	fixture.illumination(effective_sun,clock)
-	for wick_name in ["DistantWick","BowWick"]:
-		var wick:MeshInstance3D=fixture.get_node(wick_name)
-		wick.visible=effective_sun<.06
-		wick.set_instance_shader_parameter("visibility_metres",visibility)
-		wick.set_instance_shader_parameter("brightness",1.-smoothstep(-.018,.06,effective_sun))
+	var stern:MeshInstance3D=fixture.get_node("DistantWick")
+	var bow:MeshInstance3D=fixture.get_node("BowWick")
+	stern.visible=effective_sun<.06
+	bow.visible=stern.visible
+	var material:ShaderMaterial=stern.material_override
+	material.set_shader_parameter("visibility_metres",1./extinction)
+	material.set_shader_parameter("brightness",encounter*(1.-smoothstep(-.018,.06,effective_sun)))

@@ -3,6 +3,7 @@ extends Node3D
 const SOUND_SPEED:= 343.0
 const AUDIO_RADIUS:= 14500.0
 const LOOKBACK:= 45.0
+const THUNDER_MIX_GAIN_DB := 6.0
 const THUNDER = preload("res://assets/thunder.wav")
 const ForgeThunder = preload("res://addons/atmosphere_forge/fx/thunder_bank.gd")
 var thunder_bank := ForgeThunder.new()
@@ -158,7 +159,7 @@ func play_thunder(at: Vector3, distance: float, event_seed: int):
 	voice.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
 	voice.max_distance = 0.0
 	var far:= clampf(distance / AUDIO_RADIUS, 0.0, 1.0)
-	voice.volume_db = clampf(-1.0 - 11.0 * log(1.0 + distance / 520.0) / log(10.0) - 7.0 * far, -43.0, -1.0)
+	voice.volume_db = THUNDER_MIX_GAIN_DB + clampf(-1.0 - 11.0 * log(1.0 + distance / 520.0) / log(10.0) - 7.0 * far, -43.0, -1.0)
 	voice.set_meta("natural_gain", voice.volume_db)
 	voice.attenuation_filter_cutoff_hz = lerpf(11000.0, 700.0, sqrt(far))
 	voice.attenuation_filter_db = -16.0

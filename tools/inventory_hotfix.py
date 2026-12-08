@@ -1,17 +1,15 @@
-"""Package 8.1 from the verified 8.0 Windows ZIP, retaining the shipped world and engine."""
+"""Package 8.2 from the verified 8.1 Windows ZIP, retaining the shipped world and engine."""
 import argparse
-import csv
 import hashlib
-import json
 from pathlib import Path
 import shutil
 import struct
 from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE_ZIP = "7c359e67169e3a3805b8c08645bbaf83ceb7569999ab656693c5f6d637f67781"
-BASE_PACK = "041cd327c3215becd0914c4aaef57b178b2a161b1136f9a9a52a6a8f9875f87c"
-NAME = "Port-Royal-Atlantic-0.6.4-playtest.8.1"
+BASE_ZIP = "be41fa991a13424a3a53833ef6f995b23127c9facfcfa452343168f46852defd"
+BASE_PACK = "2e3e2d20f38df4e8f921ca10c3a9dacbc907cf8ac3f61aa445e391b4812a4018"
+NAME = "Port-Royal-Atlantic-0.6.4-playtest.8.2"
 
 
 def sha(path):
@@ -21,7 +19,7 @@ def sha(path):
 
 def prepare(archive, stage):
     if sha(archive) != BASE_ZIP:
-        raise ValueError("Wrong Playtest 8 Windows ZIP")
+        raise ValueError("Wrong Playtest 8.1 Windows ZIP")
     stage.mkdir(parents=True, exist_ok=True)
     with ZipFile(archive) as z:
         for member in z.infolist():
@@ -36,7 +34,7 @@ def prepare(archive, stage):
                 shutil.copyfileobj(source, dest, 1024 * 1024)
     pack = stage / "PortRoyalAtlantic.pck"
     if sha(pack) != BASE_PACK:
-        raise ValueError("Playtest 8 pack checksum did not match")
+        raise ValueError("Playtest 8.1 pack checksum did not match")
     # Unmodified entries continue to reference the same bytes at the same offsets.
     # Rebuild the directory in the unpublished staging copy before creating a ZIP.
     with pack.open("r+b") as f:
@@ -53,7 +51,8 @@ def prepare(archive, stage):
         files = {name: ROOT / "game" / name for name in
                  (ROOT / "release/inventory-hotfix-paths.txt").read_text().splitlines()}
         for suite in ("inventory_hotfix", "inventory_migration", "angling", "fish_market_awards",
-                      "career_systems", "loose_gear", "voyage_two", "ship_lanterns"):
+                      "career_systems", "loose_gear", "voyage_two", "ship_lanterns", "morant_hotfix",
+                      "ground_tackle_inspection", "sea_strike_audio", "extended_watch"):
             files[f"review/hotfix_tests/{suite}.gd"] = ROOT / "qa" / (suite + ".gd")
         for name, file in files.items():
             data = file.read_bytes()
@@ -74,34 +73,16 @@ def prepare(archive, stage):
         f.truncate()
         f.seek(32)
         f.write(struct.pack("<Q", directory))
-    old = stage / "Review/Playtest8"
-    old.mkdir(exist_ok=True)
-    for name in ("WORLD-TESTS.txt", "SHA256SUMS.txt", "FORGE-ACCEPTANCE.txt"):
-        file = stage / name
-        if file.exists():
-            file.replace(old / name)
+    previous = stage / "Review/Playtest8.1"
+    previous.mkdir(exist_ok=True)
+    (stage / "ACCEPTANCE-8.1.txt").replace(previous / "ACCEPTANCE-8.1.txt")
+    for name in ("PLAYTEST-8.2.md", "FISHING-GUIDE.md"):
+        shutil.copy2(ROOT / name, stage)
     (stage / "START-HERE.txt").write_text(
-        "Port Royal Atlantic 0.6.4 Playtest 8.1 | Windows x64 | Atmosphere Forge 1.8.0\n\n"
-        "Extract the entire ZIP into a new folder. Launch PortRoyalAtlantic.exe, "
-        "then choose Continue to resume your career. Keep the EXE and PCK together.\n\n"
-        "PLAYTEST-8.1.md includes the changelog, inventory controls and save migration details. "
-        "ACCEPTANCE-8.1.txt records this release's Windows checks. "
-        "Review/Hotfix contains the fishing balance table and approved icon comparison.\n",
-        encoding="utf-8",
-    )
-    shutil.copy2(ROOT / "PLAYTEST-8.1.md", stage)
-    shutil.copytree(ROOT / "reviews/inventory-hotfix", stage / "Review/Hotfix", dirs_exist_ok=True)
-    # Retain legacy rows used by earlier careers and update only current species.
-    fish = stage / "Review/Economy/Fish.csv"
-    with fish.open(encoding="utf-8-sig",newline="") as source:
-        prices = list(csv.reader(source))
-    base_prices=json.loads((ROOT/"game/career/trial_balance.json").read_text())["fish_base_silver"]
-    for row in prices[1:]:
-        if row[1]=="Current":
-            b=base_prices[row[0]]
-            row[2:4]=[str(b),str(b+2)]
-    with fish.open("w",encoding="utf-8",newline="") as output:
-        csv.writer(output).writerows(prices)
+        "Port Royal Atlantic 0.6.4 Playtest 8.2 | Windows x64 | Atmosphere Forge 1.8.0\n\n"
+        "Extract the full ZIP and run PortRoyalAtlantic.exe. Choose Continue to load your career.\n"
+        "Read PLAYTEST-8.2.md for controls and changes, FISHING-GUIDE.md for fishing, "
+        "and ACCEPTANCE-8.2.txt for the native Windows checks.\n", encoding="utf-8")
     print("Hotfix game pack",sha(pack),flush=True)
 
 

@@ -364,7 +364,7 @@ func freight_label(box:Dictionary)->String:
 	if lot==null:return str(box.kind)
 	var name:String=lot.good.capitalize()
 	if lot.private:return name
-	return "%s · To %s · #%d"%[name,atlas.ports[lot.dest].name,lot.id]
+	return "%s · To %s"%[name,atlas.ports[lot.dest].name]
 
 func refit()->String:
 	if not inventory_slots.accepts(self,{"water":4}):return "Free space for the four refit water supplies."

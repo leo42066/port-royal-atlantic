@@ -28,8 +28,11 @@ func run():
 	for box in e.packages.values().duplicate():
 		var lot:Dictionary=e.job(box.lot)
 		var port:int=lot.dest
-		check(str(a.ports[port].name) in e.freight_label(box) and ("#"+str(lot.id)) in e.freight_label(box) and box.lb==85,"contract and destination on "+box.uid)
+		check(str(a.ports[port].name) in e.freight_label(box) and not e.freight_label(box).contains("#") and e.job(box.lot).id==lot.id and box.lb==85,"contract and destination on "+box.uid)
+		e.move_piece(box,"hold")
+		var loaded:float=e.loaded_freight_lb()
 		e.move_piece(box,"hand")
+		if not is_equal_approx(loaded-e.loaded_freight_lb(),float(box.lb)):failures+=1
 		var before=e.money
 		e.deliver(box,1-port)
 		if box.where!="hand" or before!=e.money:failures+=1

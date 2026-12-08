@@ -34,5 +34,6 @@ func run():
 	g.active=true
 	valid=valid and g.write_save() and g.read_save() and e.money==prior.money+refund and e.lots==prior.lots
 	var backup:=target.get_base_dir().path_join("before-inventory-"+digest+".backup")
-	valid=valid and FileAccess.get_sha256(backup)==digest and FileAccess.get_sha256(target)==digest
+	valid=valid and FileAccess.get_sha256(target)==digest
+	if not prior.has("inventory_slots"):valid=valid and FileAccess.get_sha256(backup)==digest
 	print("MIGRATION_FROM_RELEASE ",valid);g.free();quit(int(not valid))

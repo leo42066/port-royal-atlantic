@@ -20,7 +20,7 @@ static func region(lat:float,lon:float)->String:
 	if lat< -25.:return "Southern Atlantic"
 	return "Tropical Atlantic"
 
-static func population(zone:String,depth:float,offshore:bool,month:int,water_c:float)->Dictionary:
+static func population(zone:String,depth:float,offshore:bool,month:int)->Dictionary:
 	var northern_summer:=month in [5,6,7,8,9,10]
 	match zone:
 		"Great Lakes","St. Lawrence","Mississippi":
@@ -38,7 +38,6 @@ static func population(zone:String,depth:float,offshore:bool,month:int,water_c:f
 				else:
 					table["Scup"]=5. if depth<12. else 2.
 					table["Black sea bass"]=2. if depth<9. else .3
-			if is_finite(water_c) and water_c<7.:table["Atlantic herring"]=8.
 			return table
 		"Tropical Pacific","Indian Ocean","South Pacific","Southern Atlantic":
 			return {"Yellowfin tuna":3. if offshore else .05,"Mahi-mahi":3. if offshore else .15,"Ballyhoo":4.,"Atlantic chub mackerel":0. if "Pacific" in zone or zone=="Indian Ocean" else 2.,"Flying fish":4.}
@@ -50,8 +49,8 @@ static func zone_at(port:Dictionary)->String:
 static func quote(item:Dictionary,port:Dictionary,base:int)->int:
 	if not item.has("origin_zone"):return base
 	var zone:=zone_at(port)
-	var local:=population(zone,20.,true,7,NAN)
-	var coast:=population(zone,8.,false,7,NAN)
+	var local:=population(zone,20.,true,7)
+	var coast:=population(zone,8.,false,7)
 	var rare:float=0. if maxf(float(local.get(item.species,0.)),float(coast.get(item.species,0.)))>.15 else BAL.data.rare_market_bonus
 	# Geographic angular separation is continuous at the antimeridian.
 	var origin_lat:=deg_to_rad(float(item.get("catch_lat",0.)))
@@ -61,3 +60,50 @@ static func quote(item:Dictionary,port:Dictionary,base:int)->int:
 	var distance_degrees:=rad_to_deg(acos(clampf(cosine,-1.,1.)))
 	var bonus:float=BAL.data.fish_distance_bonus*clampf(distance_degrees/100.,0.,1.) if zone!=item.origin_zone else 0.
 	return maxi(1,roundi(float(base)*(1.+rare+bonus)))
+
+const GUIDE_REGIONS=["Great Lakes","St. Lawrence","Mississippi","Northern Atlantic","Temperate Atlantic","Tropical Atlantic","Southern Atlantic","Baltic","Mediterranean","North Pacific","Tropical Pacific","South Pacific","Indian Ocean"]
+const GUIDE_ADVICE={
+	"Atlantic bluefin tuna":"Fish offshore. May through October offers the best odds.",
+	"Atlantic chub mackerel":"Try the Mediterranean first. Both coastal and offshore water work.",
+	"Atlantic cod":"Try deeper water away from the shallows.",
+	"Atlantic herring":"Coastal or offshore, any month.",
+	"Atlantic mackerel":"Coastal or offshore, any month.",
+	"Ballyhoo":"Coastal or offshore. Jamaica is a convenient starting point.",
+	"Bar jack":"Fish around Jamaica, near shore or farther out.",
+	"Black sea bass":"Stay close to shore in shallow water.",
+	"Channel catfish":"Fish the freshwater Mississippi.",
+	"European anchovy":"Coastal or offshore in the Mediterranean.",
+	"Flying fish":"Coastal or offshore in the listed regions.",
+	"Lake trout":"Try deeper freshwater in either region.",
+	"Lane snapper":"Try the shallower water around Port Morant.",
+	"Mahi-mahi":"Head offshore. Jamaica is a good place to start.",
+	"Pacific bluefin tuna":"Fish offshore from May through October for the best odds.",
+	"Pacific cod":"Coastal or offshore in the North Pacific.",
+	"Pacific herring":"Coastal or offshore in the North Pacific.",
+	"Scup":"Stay close to the Temperate Atlantic coast. Shallow water is best.",
+	"Walleye":"Try any of the three freshwater regions.",
+	"Yellow perch":"Try shallow water in the Great Lakes or St. Lawrence first.",
+	"Yellowfin tuna":"Head offshore. It is also possible to catch one near shore."
+}
+
+static func guide_rows()->Array:
+	var places:={}
+	for zone in GUIDE_REGIONS:
+		var available:={}
+		for offshore in [false,true]:
+			for month in [1,7]:
+				var table:=population(zone,20. if offshore else 6.,offshore,month)
+				for species in table:
+					if table[species]>0.:available[species]=true
+		for species in available:places.get_or_add(species,[]).append(zone)
+	var rows:=[]
+	var names:Array=preload("res://fishing/catalog.gd").SPECIES.keys()
+	names.sort()
+	for species in names:
+		rows.append({"name":species,"regions":", ".join(places[species]),"tip":GUIDE_ADVICE[species]})
+	return rows
+
+static func guide_markdown()->String:
+	var lines:=PackedStringArray(["# Port Royal Atlantic · Fishing guide","","Equip the fishing pole, face open water and cast. Bait is taken when the line goes out. Hold the pull control during a fight and release it to ease tension.","","Press J, then Fishing guide to see which species your career has landed. Jamaica is in the Tropical Atlantic. The Great Lakes, St. Lawrence and Mississippi are the freshwater fisheries. All other listed regions are saltwater.","","| Species | Where to fish | Best bet |","| --- | --- | --- |"])
+	for row in guide_rows():lines.append("| %s | %s | %s |"%[row.name,row.regions,row.tip])
+	return "\n".join(lines)+"\n"

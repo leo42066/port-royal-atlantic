@@ -16,8 +16,8 @@ func run():
 	var pop:={}
 	for zone in ["Great Lakes","Mississippi","St. Lawrence","North Pacific","Mediterranean","Temperate Atlantic","Tropical Atlantic","South Pacific","Indian Ocean","Baltic"]:
 		for offshore:bool in [false,true]:
-			for species in Fish.population(zone,10.,offshore,6,14.):
-				if Fish.population(zone,10.,offshore,6,14.)[species]>0.:pop[species]=1
+			for species in Fish.population(zone,10.,offshore,6):
+				if Fish.population(zone,10.,offshore,6)[species]>0.:pop[species]=1
 	check(Catalog.SPECIES.keys().all(func(species):return pop.has(species)),"all catalog species have catchable populations")
 	e.gear.catch_record=pop.duplicate()
 	e.gear.catch_record.erase("Scup")

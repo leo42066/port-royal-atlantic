@@ -293,7 +293,7 @@ func audition_sound(channel:String):
 	if channel=="Rain & thunder":
 		preview.volume_db=-1. if context=="At sea" else -6. if context=="On the quay" else 0.
 		thunder_preview.bus=preview.bus
-		thunder_preview.volume_db=-9. if context=="Indoors" else -5.
+		thunder_preview.volume_db=preload("res://storm_lightning.gd").THUNDER_MIX_GAIN_DB+(-9. if context=="Indoors" else -5.)
 		var range_m:float=[900.,4800.,10500.][thunder_preview_count%3]
 		thunder_preview_count+=1
 		thunder_preview.stream=thunder_choices.next_clip(range_m,thunder_preview_count)

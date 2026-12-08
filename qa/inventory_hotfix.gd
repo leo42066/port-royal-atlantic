@@ -33,7 +33,7 @@ func run():
 	var g=load("res://voyage.tscn").instantiate();root.add_child(g)
 	g.new_game(0,0,0);g.set_physics_process(false);g.set_process(false)
 	var e=g.econ;var inv=e.inventory_slots
-	check(str(ProjectSettings.get_setting("application/config/version")).contains("playtest.8.1"),"packaged game identifies Playtest 8.1")
+	check(str(ProjectSettings.get_setting("application/config/version")).contains("playtest.8.2"),"packaged game identifies Playtest 8.2")
 	e.food=0;e.water=0;e.gear.bait=65
 	g.open_inventory()
 	var rows:Array=inv.grid(e)
@@ -78,8 +78,8 @@ func run():
 			var tex=g.inventory.meal_icon(name,done);art=art and tex!=null and tex.get_width()==(439 if name=="Ballyhoo" else 377)
 	for z in ["Great Lakes","St. Lawrence","Mississippi","North Pacific","Mediterranean","Northern Atlantic","Temperate Atlantic","Baltic","Tropical Pacific","Indian Ocean","South Pacific","Southern Atlantic","Tropical Atlantic"]:
 		for offshore in [false,true]:
-			for k in Fish.population(z,20.,offshore,7,NAN):
-				if Fish.population(z,20.,offshore,7,NAN)[k]>0:residents[k]=true
+			for k in Fish.population(z,20.,offshore,7):
+				if Fish.population(z,20.,offshore,7)[k]>0:residents[k]=true
 	check(correct and base.size()==21,"all historic and approved prices and raw/grilled hunger values")
 	check(art,"all 42 raw and grilled inventory graphics resolve with the original artwork widths")
 	check(residents.size()==21 and Catalog.SPECIES.size()==21,"all 21 species have positive native fishery weights")
