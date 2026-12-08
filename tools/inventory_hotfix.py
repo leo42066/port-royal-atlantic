@@ -75,6 +75,15 @@ def prepare(archive, stage):
         file = stage / name
         if file.exists():
             file.replace(old / name)
+    (stage / "START-HERE.txt").write_text(
+        "Port Royal Atlantic 0.6.4 Playtest 8.1 | Windows x64 | Atmosphere Forge 1.8.0\n\n"
+        "Extract the entire ZIP into a new folder. Launch PortRoyalAtlantic.exe, "
+        "then choose Continue to resume your career. Keep the EXE and PCK together.\n\n"
+        "PLAYTEST-8.1.md includes the changelog, inventory controls and save migration details. "
+        "ACCEPTANCE-8.1.txt records this release's Windows checks. "
+        "Review/Hotfix contains the fishing balance table and approved icon comparison.\n",
+        encoding="utf-8",
+    )
     shutil.copy2(ROOT / "PLAYTEST-8.1.md", stage)
     shutil.copytree(ROOT / "reviews/inventory-hotfix", stage / "Review/Hotfix", dirs_exist_ok=True)
     # Retain legacy rows used by earlier careers and update only current species.
