@@ -23,6 +23,7 @@ var title_theme=preload("res://music/title_theme.gd").new()
 var voyage_music = preload("res://music/voyage_playlist.gd").new()
 var menu_song := -1
 var saved_song: Dictionary = {}
+var career_journal=preload("res://career/journal.gd").new()
 var journal_shade:=ColorRect.new()
 var inventory_from_desk := false
 var inventory = preload("res://personal_inventory.gd").new()
@@ -184,6 +185,8 @@ func _ready():
 	voyage_music.bus = preferences.MUSIC_BUS
 	add_child(title_theme)
 	title_theme.setup(ui, preferences.MUSIC_BUS)
+	ui.root.add_child(career_journal);career_journal.setup(self)
+	econ.contract_resolved.connect(on_contract_result)
 	menu("start")
 	if DisplayServer.get_name()=="headless" and not OS.get_environment("PRA_AUTOSAVE_AUDIT").is_empty():
 		preload("res://review/autosave_audit.gd").run.call_deferred(self)
@@ -191,7 +194,7 @@ func _ready():
 	# Export templates run the same fixed QA scripts through their normal startup scene.
 	var suite:=OS.get_environment("PRA_HOTFIX_QA")
 	if DisplayServer.get_name()=="headless" and not suite.is_empty() and not get_tree().has_meta("inventory_qa"):
-		if suite in ["inventory_hotfix","inventory_migration","angling","fish_market_awards","career_systems","loose_gear","voyage_two","ship_lanterns","morant_hotfix","ground_tackle_inspection","sea_strike_audio","extended_watch"]:
+		if suite in ["inventory_hotfix","inventory_migration","angling","fish_market_awards","career_systems","loose_gear","voyage_two","ship_lanterns","morant_hotfix","ground_tackle_inspection","sea_strike_audio","extended_watch","career_expansion"]:
 			get_tree().set_meta("inventory_qa",true)
 			var tree:=get_tree()
 			var runner:Script=load("res://review/hotfix_tests/"+suite+".gd")
@@ -345,12 +348,20 @@ func refresh_distance():
 	chart_info.text="Ship → %s  ·  %03d°  ·  %.2f nm remaining"%[atlas.ports[dest].name,roundi(pilot_bearing)%360,remaining_nm]
 
 
+func on_contract_result():
+	if not econ.career.pending_notice.is_empty():career_journal.queue_notice(econ.career.pending_notice)
+
 func menu(id:String):
+	career_journal.close_page()
+	if id=="start":career_journal.reset_receipts()
 	if not active and id != "settings" and voyage_music.engaged:
 		voyage_music.leave()
 	title_theme.set_title(id == "start" or (id == "settings" and not active and not voyage_music.engaged), id == "start")
 	inventory.hide();preferences.hide();journal_shade.visible=id=="settings"
 	page=id;charts=false;desk.frame.hide();Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+	if id in ["reputation","statistics"]:
+		journal_shade.show();ui.menu.hide();ui.hud.hide();ui.map_panel.hide()
+		career_journal.show_tab(id);return
 	if id=="settings":
 		ui.menu.hide();ui.hud.hide();ui.map_panel.hide()
 		preferences.show_section(preferences.section)
@@ -398,6 +409,7 @@ func skip_music():
 	choose_music(voyage_music.next_index(from_index))
 
 func resume():
+	career_journal.close_page()
 	title_theme.set_title(false)
 	if active and not voyage_music.engaged:
 		if menu_song >= 0:
@@ -413,6 +425,7 @@ func resume():
 	inventory.hide()
 	page="";charts=false;desk.frame.hide();ui.map_panel.hide();ui.play();Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 func menu_cmd(cmd:String):
+	if active and cmd in ["reputation","statistics"]:menu(cmd);return
 	if cmd=="load_list":
 		menu("load_list")
 		var options:OptionButton=ui.options.get_node("SavedVoyages")
@@ -532,7 +545,7 @@ func new_game(start_port:=0,arrival_climate:=-1,start_hull:=0):
 	ocean.wind_sea.restore({})
 	sea_work.hook.reset();sea_work.clear_cask()
 	ocean.life.reset_visit()
-	econ=Economy.new();econ.initialize(atlas);econ.hull=start_hull;traffic.econ=econ
+	econ=Economy.new();econ.contract_resolved.connect(on_contract_result);econ.initialize(atlas);econ.hull=start_hull;traffic.econ=econ
 	traffic.setup(atlas,econ)
 	last_port=start_port;p=atlas.ports[start_port].p;foot=Harbor.PIER;heading=float(atlas.ports[start_port].angle);yaw=-.35;pitch=-.12
 	speed=0.;turn=0.;sail=.48;trim=.42;heel=0.;tied=true;ashore=false;helm=true;anchored=false;station="";storm=.03;clock=0.;active=true
@@ -596,6 +609,7 @@ func read_save(selected:="")->bool:
 		if not inspecting and not c.get_value("world","trade",{}).has("inventory_slots") and not profiles.backup_inventory(path):
 			ui.message("Could not back up this career. Its original save is intact.")
 			return false
+		career_journal.reset_receipts()
 		profiles.on_load(path)
 		next_auto_ms=Time.get_ticks_msec()+1800000
 		played_seconds=c.get_value("meta","played_seconds",0.)
@@ -743,6 +757,11 @@ func desk_cmd(cmd:String,val:Variant):
 			if old!=econ.hull:
 				if cmd=="hull":econ.builder=preload("res://world/yards.gd").made(atlas.ports[last_port].name,econ.hull)
 				econ.stow_for_exchange(last_port);build_ship();snap_berth()
+		"abandon_review":desk.abandon_choice=val
+		"abandon_cancel":desk.abandon_choice=-1
+		"abandon_confirm":
+			if journal_page=="manifest" and desk.abandon_choice==val:msg=econ.abandon(val)
+			desk.abandon_choice=-1
 		"choose":econ.chosen=val;msg="Selected package for handling."
 	if msg!="":
 		stow.sync()
@@ -793,6 +812,7 @@ func _input(e:InputEvent):
 			if page=="settings" and preferences.section=="Graphics":preferences.show_section("Graphics")
 		if k==KEY_ESCAPE:
 			if page == "inventory":close_inventory()
+			elif page in ["reputation","statistics"]:menu("pause")
 			elif page=="fish_keys":menu("settings")
 			elif page in ["desk","chart","pause","grill","chest"]:resume()
 			elif page=="" and active:menu("pause")
@@ -1125,7 +1145,7 @@ func _physics_process(dt:float):
 		# Only carry rounding error, never unspent travel from a collision.
 		navigation_remainder = Vector2.ZERO if anchored else travel-(next-p)
 		advance_boat(p if anchored else next,next_heading)
-		Ledger.movement(self)
+		Ledger.movement(self,dt)
 	ledger_tick+=dt
 	if ledger_tick>=5.:
 		ledger_tick=0.;Ledger.pulse(self)

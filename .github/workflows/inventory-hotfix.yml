@@ -1,4 +1,4 @@
-name: Package and verify the Playtest 8.2 coastal hotfix
+name: Package and verify the Playtest 9 fishing and careers
 on:
   workflow_dispatch:
   workflow_call:
@@ -10,13 +10,14 @@ permissions:
   contents: write
 jobs:
   windows:
+    needs: visuals
     runs-on: windows-2022
     timeout-minutes: 80
     env:
       GAME: leo42066/port-royal-atlantic
       INPUTS: leo42066/port-royal-build-inputs
-      TAG: v0.6.4-playtest.8.2
-      ZIP: Port-Royal-Atlantic-0.6.4-playtest.8.2-Full-Windows-x64.zip
+      TAG: v0.6.4-playtest.9
+      ZIP: Port-Royal-Atlantic-0.6.4-playtest.9-Full-Windows-x64.zip
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,31 +33,32 @@ jobs:
         shell: pwsh
         run: |
           if (!$env:GH_TOKEN) { throw "This runner cannot read the previous private Windows release." }
-          gh release download v0.6.4-playtest.8.1 --repo $env:INPUTS -p Port-Royal-Atlantic-0.6.4-playtest.8.1-Full-Windows-x64.zip -O original.zip
+          gh release download v0.6.4-playtest.8.2 --repo $env:INPUTS -p Port-Royal-Atlantic-0.6.4-playtest.8.2-Full-Windows-x64.zip -O original.zip
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          if ((Get-FileHash original.zip).Hash -ne 'be41fa991a13424a3a53833ef6f995b23127c9facfcfa452343168f46852defd') { throw 'Original release checksum mismatch' }
+          if ((Get-FileHash original.zip).Hash -ne 'c6079f2c93ab222cc3a34c741d8d9ff6f5461c545f984f24d4bbeecaddcd3b2a') { throw 'Original release checksum mismatch' }
       - name: Preserve a career from the original Windows executable
         shell: pwsh
         run: |
           python -m zipfile -e original.zip original
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python tools/test_inventory_windows.py baseline original/Port-Royal-Atlantic-0.6.4-playtest.8.1 fixture.cfg
+          python tools/test_inventory_windows.py baseline original/Port-Royal-Atlantic-0.6.4-playtest.8.2 fixture.cfg
       - name: Build the full game and run Windows acceptance
         shell: pwsh
         run: |
           python tools/inventory_hotfix.py prepare stage original.zip
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python tools/test_inventory_windows.py accept stage fixture.cfg
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - uses: actions/download-artifact@v4
         with:
-          name: coastal-visual-checks
-          path: stage/Review/Coastal
+          name: career-visual-checks
+          path: stage/Review/Career
+      - name: Run native Windows acceptance
+        shell: pwsh
+        run: python tools/test_inventory_windows.py accept stage fixture.cfg
       - name: Package and recheck the exact ZIP
         shell: pwsh
         run: |
           $actual=(Get-FileHash stage/PortRoyalAtlantic.pck).Hash.ToLower()
-          if ((Get-Content stage/Review/Coastal/pack.sha256).Trim() -ne $actual) { throw "Visual checks used a different game pack" }
+          if ((Get-Content stage/Review/Career/pack.sha256).Trim() -ne $actual) { throw "Visual checks used a different game pack" }
           python tools/inventory_hotfix.py package stage $env:ZIP
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python tools/test_inventory_windows.py verify $env:ZIP fixture.cfg
@@ -68,10 +70,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
-          $files=@($env:ZIP,'SHA256SUMS.txt','stage/ACCEPTANCE-8.2.txt','reviews/inventory-hotfix/Fishing-balance.csv','FISHING-GUIDE.md','PLAYTEST-8.2.md','stage/Review/Coastal/Windward-Moon.png','stage/Review/Coastal/lantern-1000m.jpg','stage/Review/Endurance/watch.csv')
+          $files=@($env:ZIP,'SHA256SUMS.txt','stage/ACCEPTANCE-9.txt','reviews/playtest-9/Fishing-balance.csv','FISHING-GUIDE.md','PLAYTEST-9.md','stage/Review/Career/Fishing-Guide.png','stage/Review/Career/Regional-Reputation.png','stage/Review/Career/Career-Statistics.png','stage/Review/Career/Delivery-Reputation.mp4','stage/Review/Career/Performance.txt')
           gh release view $env:TAG --repo $env:GITHUB_REPOSITORY 2>$null
           if ($LASTEXITCODE -ne 0) {
-            gh release create $env:TAG --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --draft --prerelease --title "Port Royal Atlantic 0.6.4 Playtest 8.2" --notes-file PLAYTEST-8.2.md
+            gh release create $env:TAG --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --draft --prerelease --title "Port Royal Atlantic 0.6.4 Playtest 9" --notes-file PLAYTEST-9.md
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
           gh release upload $env:TAG --repo $env:GITHUB_REPOSITORY @files --clobber
@@ -95,28 +97,37 @@ jobs:
         env:
           GH_TOKEN: ${{ github.repository == 'leo42066/port-royal-build-inputs' && github.token || secrets.PRA_FORGE_INPUTS_READ }}
         run: |
-          gh release download v0.6.4-playtest.8.1 --repo leo42066/port-royal-build-inputs -p Port-Royal-Atlantic-0.6.4-playtest.8.1-Full-Windows-x64.zip -O previous.zip
+          gh release download v0.6.4-playtest.8.2 --repo leo42066/port-royal-build-inputs -p Port-Royal-Atlantic-0.6.4-playtest.8.2-Full-Windows-x64.zip -O previous.zip
           python3 tools/inventory_hotfix.py prepare stage previous.zip
           curl -fLsS --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip -o editor.zip
           unzip -q editor.zip -d editor
-      - name: Render night encounters and the Moon above Windward Passage
+      - name: Capture the integrated career menus and delivery and compare sailing cost
         env:
           LP_NUM_THREADS: '3'
         run: |
           set -euo pipefail
-          mkdir evidence
+          mkdir -p evidence previous
           engine=$(realpath editor/Godot*)
           pack=$(realpath stage/PortRoyalAtlantic.pck)
+          unzip -q previous.zip '*/PortRoyalAtlantic.pck' -d previous
+          base=$(realpath previous/*/PortRoyalAtlantic.pck)
           sha256sum "$pack" | cut -d' ' -f1 > evidence/pack.sha256
-          export CAPTURE="$PWD/evidence" PRA_CAPTURES="$PWD/evidence" PRA_WIDTH=1280 PRA_WINDWARD=1
-          for test in lantern_visibility night_deck; do
-            timeout 850 xvfb-run -a -s '-screen 0 1280x720x24' "$engine" --rendering-method gl_compatibility --audio-driver Dummy --resolution 1280x720 --disable-vsync --main-pack "$pack" --script "$PWD/qa/$test.gd" > "evidence/$test.log" 2>&1 || { tail -35 "evidence/$test.log"; exit 1; }
-            tail -4 "evidence/$test.log"
-            if grep -E '^SCRIPT ERROR:|^ERROR:' "evidence/$test.log"; then exit 1; fi
+          export PRA_CAPTURES="$PWD/evidence" PRA_MIGRATION_FIXTURE="$PWD/evidence/prior-career.cfg"
+          "$engine" --headless --main-pack "$base" --script "$PWD/qa/career_save_fixture.gd" > evidence/fixture.log 2>&1
+          grep -q '8.2 FIXTURE true' evidence/fixture.log
+          for build in baseline candidate candidate baseline; do
+            path="$pack"; if [ "$build" = baseline ]; then path="$base"; fi
+            "$engine" --headless --main-pack "$path" --script "$PWD/qa/career_cost.gd" > "evidence/cost-$build.log" 2>&1
+            if grep -E '^SCRIPT ERROR:|^ERROR:' "evidence/cost-$build.log"; then exit 1; fi
+            echo "$build $(grep SAILING_CPU "evidence/cost-$build.log")" >> evidence/Performance.txt
           done
-          mv evidence/Deck-Moon-preview.png evidence/Windward-Moon.png
-          test -s evidence/lantern-1000m.jpg
+          python3 tools/check_career_cost.py evidence/Performance.txt
+          timeout 1100 xvfb-run -a -s '-screen 0 1280x720x24' "$engine" --rendering-method gl_compatibility --audio-driver Dummy --resolution 1280x720 --fixed-fps 24 --main-pack "$pack" --script "$PWD/qa/career_review.gd" > evidence/capture.log 2>&1
+          grep -q 'CAREER VISUALS complete' evidence/capture.log
+          if grep -E '^SCRIPT ERROR:|^ERROR:' evidence/capture.log evidence/fixture.log; then exit 1; fi
+          ffmpeg -v error -framerate 24 -i evidence/frames/frame-%03d.jpg -c:v libx264 -crf 19 -pix_fmt yuv420p -movflags +faststart evidence/Delivery-Reputation.mp4
+          rm -r evidence/frames
       - uses: actions/upload-artifact@v4
         with:
-          name: coastal-visual-checks
+          name: career-visual-checks
           path: evidence/

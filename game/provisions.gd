@@ -34,6 +34,7 @@ static func rows(e,selling:bool,port:int)->Dictionary:
 		result[key]={"title":STOCK[key][0],"half":STOCK[key][1],"limit":cap}
 	for key in e.pantry.MARKETS:
 		result[key]={"title":"Raw "+key.to_lower(),"half":2*e.pantry.MARKETS[key],"limit":9999}
+	for entry in result.values():entry.half=e.merchant_price(entry.half,port,true)
 	for good in e.stocks[port]:
 		var available:=int(e.stocks[port][good])
 		if available>0:
@@ -50,10 +51,13 @@ static func checkout(e,port:int,selling:bool,basket:Dictionary)->String:
 	if basket.is_empty():return "Choose a quantity first."
 	var stock:=rows(e,selling,port)
 	var total:=0
+	var freight_cost:=0
 	for key in basket:
 		var n= basket[key]
 		if typeof(n)!=TYPE_INT or n<=0 or not stock.has(key) or n>stock[key].limit:return "Quantity unavailable. Review your order."
-		total+=line_price(e,port,stock[key],n)
+		var line:=line_price(e,port,stock[key],n)
+		total+=line
+		if stock[key].has("good"):freight_cost+=line
 	if not selling:
 		var personal_order:={}
 		for key in basket:
@@ -69,6 +73,7 @@ static func checkout(e,port:int,selling:bool,basket:Dictionary)->String:
 		if key.begins_with("freight/"):
 			for i in n:e.buy(port,stock[key].good)
 		elif selling:
+			e.career.add("fish_sold",n)
 			for id in stock[key].ids.slice(0,n):e.pantry.bag.erase(id)
 		else:
 			match key:
@@ -90,6 +95,7 @@ static func checkout(e,port:int,selling:bool,basket:Dictionary)->String:
 				_:
 					for i in n:e.pantry.add(key)
 	e.money=(funds+(total if selling else -total))*.5
+	e.career.add("fish_income" if selling else "provision_spent",(total-freight_cost)*.5)
 	e.pantry.revision+=1
 	var note:="Sold for " if selling else "Purchased for "
 	note+=silver(total)+" silver."
@@ -112,6 +118,7 @@ static func drink(e,box:Dictionary)->String:
 	if e.thirst>=99.:return "Already hydrated."
 	if box.drinks<.0001:return "The water barrel is empty."
 	var amount:=minf(1.,box.drinks)
+	e.career.add("water_consumed",amount)
 	box.drinks-=amount
 	box.lb=20.+box.drinks*1.2
 	e.thirst=minf(100.,e.thirst+37.*amount)

@@ -1,0 +1,810 @@
+{
+  "ports": {
+    "Port Royal": [
+      "Caribbean",
+      "North America"
+    ],
+    "Passage Fort": [
+      "Caribbean",
+      "North America"
+    ],
+    "Port Morant": [
+      "Caribbean",
+      "North America"
+    ],
+    "Santiago de Cuba": [
+      "Caribbean",
+      "North America"
+    ],
+    "Havana": [
+      "Caribbean",
+      "North America"
+    ],
+    "Petit-Goave": [
+      "Caribbean",
+      "North America"
+    ],
+    "New Providence": [
+      "Caribbean",
+      "North America"
+    ],
+    "Willemstad": [
+      "Caribbean",
+      "North America"
+    ],
+    "Cartagena": [
+      "Caribbean",
+      "South America"
+    ],
+    "Colón": [
+      "Caribbean",
+      "North America"
+    ],
+    "La Guaira": [
+      "Caribbean",
+      "South America"
+    ],
+    "Belize Town": [
+      "Caribbean",
+      "North America"
+    ],
+    "Livingston": [
+      "Caribbean",
+      "North America"
+    ],
+    "Puerto Cortés": [
+      "Caribbean",
+      "North America"
+    ],
+    "Bluefields": [
+      "Caribbean",
+      "North America"
+    ],
+    "Limón": [
+      "Caribbean",
+      "North America"
+    ],
+    "Campeche": [
+      "Gulf Coast",
+      "North America"
+    ],
+    "Veracruz": [
+      "Gulf Coast",
+      "North America"
+    ],
+    "New Orleans": [
+      "Gulf Coast",
+      "North America"
+    ],
+    "St. Augustine": [
+      "South Atlantic Coast",
+      "North America"
+    ],
+    "Charleston": [
+      "South Atlantic Coast",
+      "North America"
+    ],
+    "Jamestown": [
+      "Mid-Atlantic",
+      "North America"
+    ],
+    "Philadelphia": [
+      "Mid-Atlantic",
+      "North America"
+    ],
+    "New York": [
+      "Mid-Atlantic",
+      "North America"
+    ],
+    "Boston": [
+      "New England",
+      "North America"
+    ],
+    "Halifax": [
+      "Atlantic Canada",
+      "North America"
+    ],
+    "St. John's": [
+      "Atlantic Canada",
+      "North America"
+    ],
+    "Nuuk": [
+      "Greenland",
+      "North America"
+    ],
+    "Panama City": [
+      "Pacific Central America",
+      "North America"
+    ],
+    "Puntarenas": [
+      "Pacific Central America",
+      "North America"
+    ],
+    "Corinto": [
+      "Pacific Central America",
+      "North America"
+    ],
+    "Acajutla": [
+      "Pacific Central America",
+      "North America"
+    ],
+    "Puerto Quetzal": [
+      "Pacific Central America",
+      "North America"
+    ],
+    "Huatulco": [
+      "Pacific Central America",
+      "North America"
+    ],
+    "La Paz": [
+      "Pacific Central America",
+      "North America"
+    ],
+    "Mazatlán": [
+      "Pacific Central America",
+      "North America"
+    ],
+    "Acapulco": [
+      "Pacific Central America",
+      "North America"
+    ],
+    "Guayaquil": [
+      "South America",
+      "South America"
+    ],
+    "Georgetown": [
+      "South America",
+      "South America"
+    ],
+    "Paramaribo": [
+      "South America",
+      "South America"
+    ],
+    "Belém": [
+      "South America",
+      "South America"
+    ],
+    "Recife": [
+      "South America",
+      "South America"
+    ],
+    "Buenaventura": [
+      "South America",
+      "South America"
+    ],
+    "Callao": [
+      "South America",
+      "South America"
+    ],
+    "Arica": [
+      "South America",
+      "South America"
+    ],
+    "Valparaíso": [
+      "South America",
+      "South America"
+    ],
+    "Puerto Montt": [
+      "South America",
+      "South America"
+    ],
+    "Salvador": [
+      "South America",
+      "South America"
+    ],
+    "Rio de Janeiro": [
+      "South America",
+      "South America"
+    ],
+    "Rio Grande": [
+      "South America",
+      "South America"
+    ],
+    "Montevideo": [
+      "South America",
+      "South America"
+    ],
+    "Buenos Aires": [
+      "South America",
+      "South America"
+    ],
+    "Puerto Madryn": [
+      "South America",
+      "South America"
+    ],
+    "Punta Arenas": [
+      "South America",
+      "South America"
+    ],
+    "Ushuaia": [
+      "South America",
+      "South America"
+    ],
+    "Reykjavík": [
+      "Northern Europe",
+      "Europe"
+    ],
+    "Bergen": [
+      "Northern Europe",
+      "Europe"
+    ],
+    "Copenhagen": [
+      "Northern Europe",
+      "Europe"
+    ],
+    "Stockholm": [
+      "Northern Europe",
+      "Europe"
+    ],
+    "Helsinki": [
+      "Northern Europe",
+      "Europe"
+    ],
+    "Gdańsk": [
+      "Northern Europe",
+      "Europe"
+    ],
+    "St. Petersburg": [
+      "Northern Europe",
+      "Europe"
+    ],
+    "Cork": [
+      "Western Europe",
+      "Europe"
+    ],
+    "Dublin": [
+      "Western Europe",
+      "Europe"
+    ],
+    "Liverpool": [
+      "Western Europe",
+      "Europe"
+    ],
+    "Bristol": [
+      "Western Europe",
+      "Europe"
+    ],
+    "Plymouth": [
+      "Western Europe",
+      "Europe"
+    ],
+    "London": [
+      "Western Europe",
+      "Europe"
+    ],
+    "Edinburgh": [
+      "Western Europe",
+      "Europe"
+    ],
+    "Hamburg": [
+      "Western Europe",
+      "Europe"
+    ],
+    "Amsterdam": [
+      "Western Europe",
+      "Europe"
+    ],
+    "Rotterdam": [
+      "Western Europe",
+      "Europe"
+    ],
+    "Antwerp": [
+      "Western Europe",
+      "Europe"
+    ],
+    "Le Havre": [
+      "Western Europe",
+      "Europe"
+    ],
+    "Brest": [
+      "Western Europe",
+      "Europe"
+    ],
+    "Bordeaux": [
+      "Western Europe",
+      "Europe"
+    ],
+    "Bilbao": [
+      "Western Europe",
+      "Europe"
+    ],
+    "Lisbon": [
+      "Western Europe",
+      "Europe"
+    ],
+    "Cádiz": [
+      "Western Europe",
+      "Europe"
+    ],
+    "Gibraltar": [
+      "Western Europe",
+      "Europe"
+    ],
+    "Funchal": [
+      "Western Europe",
+      "Europe"
+    ],
+    "Ponta Delgada": [
+      "Western Europe",
+      "Europe"
+    ],
+    "Barcelona": [
+      "Mediterranean",
+      "Europe"
+    ],
+    "Marseille": [
+      "Mediterranean",
+      "Europe"
+    ],
+    "Genoa": [
+      "Mediterranean",
+      "Europe"
+    ],
+    "Naples": [
+      "Mediterranean",
+      "Europe"
+    ],
+    "Venice": [
+      "Mediterranean",
+      "Europe"
+    ],
+    "Valletta": [
+      "Mediterranean",
+      "Europe"
+    ],
+    "Piraeus": [
+      "Mediterranean",
+      "Europe"
+    ],
+    "Istanbul": [
+      "Mediterranean",
+      "Europe"
+    ],
+    "Trabzon": [
+      "Black Sea",
+      "Asia"
+    ],
+    "Odesa": [
+      "Black Sea",
+      "Europe"
+    ],
+    "Beirut": [
+      "Eastern Mediterranean",
+      "Asia"
+    ],
+    "Alexandria": [
+      "North Africa",
+      "Africa"
+    ],
+    "Port Said": [
+      "North Africa",
+      "Africa"
+    ],
+    "Suez": [
+      "North Africa",
+      "Africa"
+    ],
+    "Tunis": [
+      "North Africa",
+      "Africa"
+    ],
+    "Algiers": [
+      "North Africa",
+      "Africa"
+    ],
+    "Casablanca": [
+      "North Africa",
+      "Africa"
+    ],
+    "Las Palmas": [
+      "North Africa",
+      "Africa"
+    ],
+    "Praia": [
+      "West Africa",
+      "Africa"
+    ],
+    "Dakar": [
+      "West Africa",
+      "Africa"
+    ],
+    "Freetown": [
+      "West Africa",
+      "Africa"
+    ],
+    "Elmina": [
+      "West Africa",
+      "Africa"
+    ],
+    "Lagos": [
+      "West Africa",
+      "Africa"
+    ],
+    "Douala": [
+      "West Africa",
+      "Africa"
+    ],
+    "Luanda": [
+      "West Africa",
+      "Africa"
+    ],
+    "Walvis Bay": [
+      "Southern Africa",
+      "Africa"
+    ],
+    "Cape Town": [
+      "Southern Africa",
+      "Africa"
+    ],
+    "Durban": [
+      "Southern Africa",
+      "Africa"
+    ],
+    "Maputo": [
+      "Southern Africa",
+      "Africa"
+    ],
+    "Mozambique Island": [
+      "East Africa and Indian Islands",
+      "Africa"
+    ],
+    "Zanzibar": [
+      "East Africa and Indian Islands",
+      "Africa"
+    ],
+    "Mombasa": [
+      "East Africa and Indian Islands",
+      "Africa"
+    ],
+    "Mogadishu": [
+      "East Africa and Indian Islands",
+      "Africa"
+    ],
+    "Toamasina": [
+      "East Africa and Indian Islands",
+      "Africa"
+    ],
+    "Port Louis": [
+      "East Africa and Indian Islands",
+      "Africa"
+    ],
+    "Victoria": [
+      "East Africa and Indian Islands",
+      "Africa"
+    ],
+    "Aden": [
+      "Arabian Sea and Gulf",
+      "Asia"
+    ],
+    "Jeddah": [
+      "Arabian Sea and Gulf",
+      "Asia"
+    ],
+    "Muscat": [
+      "Arabian Sea and Gulf",
+      "Asia"
+    ],
+    "Dubai": [
+      "Arabian Sea and Gulf",
+      "Asia"
+    ],
+    "Basra": [
+      "Arabian Sea and Gulf",
+      "Asia"
+    ],
+    "Karachi": [
+      "South Asia",
+      "Asia"
+    ],
+    "Surat": [
+      "South Asia",
+      "Asia"
+    ],
+    "Mumbai": [
+      "South Asia",
+      "Asia"
+    ],
+    "Goa": [
+      "South Asia",
+      "Asia"
+    ],
+    "Kochi": [
+      "South Asia",
+      "Asia"
+    ],
+    "Malé": [
+      "South Asia",
+      "Asia"
+    ],
+    "Colombo": [
+      "South Asia",
+      "Asia"
+    ],
+    "Chennai": [
+      "South Asia",
+      "Asia"
+    ],
+    "Kolkata": [
+      "South Asia",
+      "Asia"
+    ],
+    "Chittagong": [
+      "South Asia",
+      "Asia"
+    ],
+    "Yangon": [
+      "Southeast Asia",
+      "Asia"
+    ],
+    "Malacca": [
+      "Southeast Asia",
+      "Asia"
+    ],
+    "Singapore": [
+      "Southeast Asia",
+      "Asia"
+    ],
+    "Bangkok": [
+      "Southeast Asia",
+      "Asia"
+    ],
+    "Ho Chi Minh City": [
+      "Southeast Asia",
+      "Asia"
+    ],
+    "Hội An": [
+      "Southeast Asia",
+      "Asia"
+    ],
+    "Batavia": [
+      "Southeast Asia",
+      "Asia"
+    ],
+    "Surabaya": [
+      "Southeast Asia",
+      "Asia"
+    ],
+    "Makassar": [
+      "Southeast Asia",
+      "Asia"
+    ],
+    "Manila": [
+      "Southeast Asia",
+      "Asia"
+    ],
+    "Cebu": [
+      "Southeast Asia",
+      "Asia"
+    ],
+    "Guangzhou": [
+      "East Asia",
+      "Asia"
+    ],
+    "Hong Kong": [
+      "East Asia",
+      "Asia"
+    ],
+    "Xiamen": [
+      "East Asia",
+      "Asia"
+    ],
+    "Shanghai": [
+      "East Asia",
+      "Asia"
+    ],
+    "Keelung": [
+      "East Asia",
+      "Asia"
+    ],
+    "Busan": [
+      "East Asia",
+      "Asia"
+    ],
+    "Nagasaki": [
+      "East Asia",
+      "Asia"
+    ],
+    "Osaka": [
+      "East Asia",
+      "Asia"
+    ],
+    "Edo": [
+      "East Asia",
+      "Asia"
+    ],
+    "Hakodate": [
+      "East Asia",
+      "Asia"
+    ],
+    "Vladivostok": [
+      "East Asia",
+      "Asia"
+    ],
+    "Petropavlovsk": [
+      "East Asia",
+      "Asia"
+    ],
+    "Hagåtña": [
+      "Pacific Islands",
+      "Oceania"
+    ],
+    "Port Moresby": [
+      "Pacific Islands",
+      "Oceania"
+    ],
+    "Honiara": [
+      "Pacific Islands",
+      "Oceania"
+    ],
+    "Nouméa": [
+      "Pacific Islands",
+      "Oceania"
+    ],
+    "Suva": [
+      "Pacific Islands",
+      "Oceania"
+    ],
+    "Apia": [
+      "Pacific Islands",
+      "Oceania"
+    ],
+    "Nukuʻalofa": [
+      "Pacific Islands",
+      "Oceania"
+    ],
+    "Papeete": [
+      "Pacific Islands",
+      "Oceania"
+    ],
+    "Honolulu": [
+      "Pacific Islands",
+      "Oceania"
+    ],
+    "Hilo": [
+      "Pacific Islands",
+      "Oceania"
+    ],
+    "Darwin": [
+      "Australia and New Zealand",
+      "Oceania"
+    ],
+    "Fremantle": [
+      "Australia and New Zealand",
+      "Oceania"
+    ],
+    "Adelaide": [
+      "Australia and New Zealand",
+      "Oceania"
+    ],
+    "Melbourne": [
+      "Australia and New Zealand",
+      "Oceania"
+    ],
+    "Hobart": [
+      "Australia and New Zealand",
+      "Oceania"
+    ],
+    "Sydney": [
+      "Australia and New Zealand",
+      "Oceania"
+    ],
+    "Brisbane": [
+      "Australia and New Zealand",
+      "Oceania"
+    ],
+    "Auckland": [
+      "Australia and New Zealand",
+      "Oceania"
+    ],
+    "Wellington": [
+      "Australia and New Zealand",
+      "Oceania"
+    ],
+    "Lyttelton": [
+      "Australia and New Zealand",
+      "Oceania"
+    ],
+    "Unalaska": [
+      "Alaska",
+      "North America"
+    ],
+    "Kodiak": [
+      "Alaska",
+      "North America"
+    ],
+    "Sitka": [
+      "Alaska",
+      "North America"
+    ],
+    "Vancouver": [
+      "Pacific Northwest",
+      "North America"
+    ],
+    "Seattle": [
+      "Pacific Northwest",
+      "North America"
+    ],
+    "Astoria": [
+      "Pacific Northwest",
+      "North America"
+    ],
+    "San Francisco": [
+      "West Coast",
+      "North America"
+    ],
+    "Monterey": [
+      "West Coast",
+      "North America"
+    ],
+    "Los Angeles": [
+      "West Coast",
+      "North America"
+    ],
+    "San Diego": [
+      "West Coast",
+      "North America"
+    ],
+    "Chicago": [
+      "Great Lakes",
+      "North America"
+    ],
+    "Muskegon": [
+      "Great Lakes",
+      "North America"
+    ],
+    "Green Bay": [
+      "Great Lakes",
+      "North America"
+    ],
+    "Milwaukee": [
+      "Great Lakes",
+      "North America"
+    ],
+    "Detroit": [
+      "Great Lakes",
+      "North America"
+    ],
+    "Cleveland": [
+      "Great Lakes",
+      "North America"
+    ],
+    "Buffalo": [
+      "Great Lakes",
+      "North America"
+    ],
+    "Toronto": [
+      "Great Lakes",
+      "North America"
+    ]
+  },
+  "regions": {
+    "Caribbean": "North America",
+    "Gulf Coast": "North America",
+    "South Atlantic Coast": "North America",
+    "Mid-Atlantic": "North America",
+    "New England": "North America",
+    "Atlantic Canada": "North America",
+    "Greenland": "North America",
+    "Pacific Central America": "North America",
+    "South America": "South America",
+    "Northern Europe": "Europe",
+    "Western Europe": "Europe",
+    "Mediterranean": "Europe",
+    "Black Sea": "Europe",
+    "Eastern Mediterranean": "Asia",
+    "North Africa": "Africa",
+    "West Africa": "Africa",
+    "Southern Africa": "Africa",
+    "East Africa and Indian Islands": "Africa",
+    "Arabian Sea and Gulf": "Asia",
+    "South Asia": "Asia",
+    "Southeast Asia": "Asia",
+    "East Asia": "Asia",
+    "Pacific Islands": "Oceania",
+    "Australia and New Zealand": "Oceania",
+    "Alaska": "North America",
+    "Pacific Northwest": "North America",
+    "West Coast": "North America",
+    "Great Lakes": "North America"
+  }
+}

@@ -9,7 +9,12 @@ var board:Array=[]
 var board_port=-1
 var visits=0
 var serial=0
-var money=40
+var money=40.0:
+	set(value):
+		var previous:float=money
+		money=value
+		on_balance(previous,money)
+func on_balance(_previous:float,_current:float):pass
 var hull=0
 var commission:Dictionary={}
 var coastal=false
@@ -178,7 +183,7 @@ func exchange(id:int)->String:
 	if occupied()>Fleet.SLOTS[id]:return "Deliver outstanding cargo before taking a smaller hold."
 	var net=int(Fleet.PRICES[id])-floori(float(Fleet.PRICES[hull])*.60)
 	if net>money:return "The shipyard needs %d more silver."%(net-money)
-	money-=net;hull=id;coastal=false;ocean_fit=false;board_port=-1;return "Papers signed. Your new ship is at the berth."
+	money-=Fleet.PRICES[id];money+=Fleet.PRICES[id]-net;hull=id;coastal=false;ocean_fit=false;board_port=-1;return "Papers signed. Your new ship is at the berth."
 func return_merchant_ship()->String:
 	if hull!=6 or commission.is_empty():return "No vessel is held by the yard."
 	if occupied()>Fleet.SLOTS[int(commission.hull)]:return "Clear enough cargo for your merchant ship."

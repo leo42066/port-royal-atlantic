@@ -13,13 +13,14 @@ var footer:HBoxContainer
 var bill:Label
 var check:Button
 var confirm_offer:=-1
+var abandon_choice:=-1
 
 func display(type:String,port:int,e,a):
 	if is_instance_valid(footer):layout.remove_child(footer);footer.queue_free();footer=null;bill=null;check=null
 	super.display(type,port,e,a)
 	var office:bool=type=="clerk" and clerk_tab=="Freight"
-	portrait.visible=not office and type not in ["manifest","yard"]
-	frame.offset_left=-555 if office or type=="manifest" else -424
+	portrait.visible=not office and type in ["shop","clerk"]
+	frame.offset_left=-555 if office or type in ["manifest","fishing_guide"] else -424
 	frame.offset_right=-frame.offset_left
 	frame.offset_top=-324 if office else -271
 	frame.offset_bottom=-frame.offset_top
@@ -30,7 +31,7 @@ func display(type:String,port:int,e,a):
 			var o:Dictionary=e.board[index]
 			if o.id==confirm_offer:
 				var detail: String=("%d silver each including +%d urgent · all %d due within %s · late or incomplete pays 0."%[o.rate+o.bonus,o.bonus,o.qty,time_left(o.window)]) if o.bonus>0 else "%d silver per package delivered."%o.rate
-				line(detail)
+				line(detail if e.terms_at(port)[0]==0 else "Regional contract total · %d silver. %s"%[o.fee,"Due within "+time_left(o.window)+"; late urgent freight pays 0." if o.bonus>0 else "Paid as packages arrive."])
 				var bar:=HBoxContainer.new()
 				list.add_child(bar)
 				control(bar,"Sign for %d silver"%o.fee,"sign",index)
@@ -138,7 +139,10 @@ func display(type:String,port:int,e,a):
 			line("Species landed · %d / %d"%[completed,rows.size()])
 			yard_note("Jamaica is in the Tropical Atlantic. Great Lakes, St. Lawrence and Mississippi are freshwater fisheries.")
 			for row in rows:
-				line(("%s · Landed" if int(catches.get(row.name,0))>0 else "%s · Still to catch")%row.name)
+				var strip:=HBoxContainer.new();list.add_child(strip)
+				var pic:=TextureRect.new();pic.texture=g.inventory.meal_icon(row.name,false)
+				pic.custom_minimum_size=Vector2(84,42);pic.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;pic.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;strip.add_child(pic)
+				g.ui.label(strip,("%s · Landed" if int(catches.get(row.name,0))>0 else "%s · Still to catch")%row.name,17,g.ui.INK)
 				yard_note(row.regions+"  ·  "+row.tip)
 			control(tabs,"Achievements","book_page","awards")
 		elif type=="awards":
@@ -166,6 +170,12 @@ func display(type:String,port:int,e,a):
 			if lot.get("bonus",0)>0:
 				detail+="   ·   All %d due in %s · %d silver"%[lot.qty,time_left(lot.deadline-e.now),lot.fee] if e.now<=lot.deadline else "   ·   Expired · warehouse delivery still required · 0 silver"
 			line(detail)
+			if not lot.private:
+				if abandon_choice==lot.id:
+					line("Close this contract and surrender its remaining packages?")
+					control(list,"Confirm abandonment","abandon_confirm",lot.id)
+					control(list,"Keep contract","abandon_cancel",0)
+				else:control(list,"Abandon contract","abandon_review",lot.id)
 	elif type=="yard":
 		control(tabs,"Worldwide catalog","book_page","catalog")
 		for b in list.get_children():

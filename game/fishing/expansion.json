@@ -1,0 +1,1062 @@
+{
+  "grounds": {
+    "Caribbean reefs": [
+      [
+        10,
+        27,
+        -89,
+        -59
+      ]
+    ],
+    "Gulf shelf": [
+      [
+        22,
+        31,
+        -98,
+        -81
+      ]
+    ],
+    "Northwest Atlantic shelf": [
+      [
+        40,
+        51,
+        -72,
+        -52
+      ],
+      [
+        48,
+        58,
+        -60,
+        -50
+      ]
+    ],
+    "Northeast Atlantic shelf": [
+      [
+        49,
+        62,
+        -12,
+        4
+      ],
+      [
+        57,
+        72,
+        -2,
+        19
+      ],
+      [
+        62,
+        67,
+        -25,
+        -12
+      ]
+    ],
+    "Gulf of Alaska": [
+      [
+        53,
+        61,
+        -167,
+        -130
+      ]
+    ],
+    "Pacific Northwest": [
+      [
+        42,
+        55,
+        -135,
+        -122
+      ]
+    ],
+    "California coast": [
+      [
+        36,
+        42,
+        -126,
+        -121
+      ]
+    ],
+    "European Atlantic coast": [
+      [
+        36,
+        52,
+        -12,
+        0
+      ]
+    ],
+    "Western Mediterranean": [
+      [
+        35,
+        44,
+        -5,
+        16
+      ]
+    ],
+    "Benguela shelf": [
+      [
+        -36,
+        -21,
+        11,
+        21
+      ]
+    ],
+    "Cape south coast": [
+      [
+        -36,
+        -32,
+        17,
+        28
+      ]
+    ],
+    "Japanese and Korean coasts": [
+      [
+        30,
+        43,
+        126,
+        145
+      ]
+    ],
+    "East China Sea": [
+      [
+        23,
+        36,
+        119,
+        132
+      ]
+    ],
+    "Maritime Southeast Asia": [
+      [
+        -10,
+        16,
+        95,
+        127
+      ]
+    ],
+    "Eastern Indian Ocean": [
+      [
+        -11,
+        20,
+        78,
+        101
+      ]
+    ],
+    "Peru and north Chile": [
+      [
+        -25,
+        -4,
+        -83,
+        -69
+      ]
+    ],
+    "Central Chile": [
+      [
+        -43,
+        -25,
+        -77,
+        -70
+      ]
+    ]
+  },
+  "species": {
+    "Red hind": {
+      "scientific": "Epinephelus guttatus",
+      "silver": 4,
+      "grams": [
+        225,
+        2300
+      ],
+      "cm": [
+        21,
+        54
+      ],
+      "strength": 1.24,
+      "grounds": [
+        "Caribbean reefs"
+      ],
+      "depth": [
+        4,
+        55
+      ],
+      "weights": [
+        3.0,
+        1.0
+      ],
+      "peak": [],
+      "buyers": [
+        "Port Morant"
+      ],
+      "shape": "grouper",
+      "colors": [
+        "a16e59",
+        "efb18b"
+      ],
+      "mark": "spots",
+      "fixture": [
+        18.0,
+        -76.0
+      ],
+      "source": "https://www.fishbase.se/Fieldguide/FieldGuideSummary.php?c_code=780&genusname=Epinephelus&speciesname=guttatus"
+    },
+    "Haddock": {
+      "scientific": "Melanogrammus aeglefinus",
+      "silver": 4,
+      "grams": [
+        300,
+        3200
+      ],
+      "cm": [
+        25,
+        69
+      ],
+      "strength": 1.34,
+      "grounds": [
+        "Northwest Atlantic shelf",
+        "Northeast Atlantic shelf"
+      ],
+      "depth": [
+        12,
+        240
+      ],
+      "weights": [
+        1.0,
+        3.0
+      ],
+      "peak": [],
+      "buyers": [
+        "Gloucester"
+      ],
+      "shape": "gadoid",
+      "colors": [
+        "506478",
+        "bcc7b7"
+      ],
+      "mark": "thumb",
+      "fixture": [
+        43.0,
+        -70.0
+      ],
+      "source": "https://fishbase.org/summary/Melanogrammus_aeglefinus.html"
+    },
+    "Atlantic halibut": {
+      "scientific": "Hippoglossus hippoglossus",
+      "silver": 5,
+      "grams": [
+        1200,
+        10500
+      ],
+      "cm": [
+        41,
+        96
+      ],
+      "strength": 2.4,
+      "grounds": [
+        "Northwest Atlantic shelf",
+        "Northeast Atlantic shelf"
+      ],
+      "depth": [
+        15,
+        360
+      ],
+      "weights": [
+        0.2,
+        1.2
+      ],
+      "peak": [],
+      "buyers": [
+        "St. John's",
+        "Lofoten"
+      ],
+      "shape": "flatfish",
+      "colors": [
+        "706a4e",
+        "c0ad86"
+      ],
+      "mark": "mottle",
+      "fixture": [
+        48.0,
+        -53.0
+      ],
+      "source": "https://www.fishbase.se/country/CountrySpeciesSummary.php?c_code=250&id=1371"
+    },
+    "Chinook salmon": {
+      "scientific": "Oncorhynchus tshawytscha",
+      "silver": 5,
+      "grams": [
+        800,
+        8500
+      ],
+      "cm": [
+        35,
+        83
+      ],
+      "strength": 2.13,
+      "grounds": [
+        "Gulf of Alaska",
+        "Pacific Northwest",
+        "California coast"
+      ],
+      "depth": [
+        2,
+        180
+      ],
+      "weights": [
+        1.4,
+        1.2
+      ],
+      "peak": [
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "buyers": [
+        "Kodiak",
+        "Astoria"
+      ],
+      "shape": "chinook",
+      "colors": [
+        "425763",
+        "bec2b9"
+      ],
+      "mark": "tailspots",
+      "fixture": [
+        46.0,
+        -124.0
+      ],
+      "source": "https://www.fishbase.org/summary/244"
+    },
+    "Sockeye salmon": {
+      "scientific": "Oncorhynchus nerka",
+      "silver": 4,
+      "grams": [
+        600,
+        3600
+      ],
+      "cm": [
+        32,
+        65
+      ],
+      "strength": 1.65,
+      "grounds": [
+        "Gulf of Alaska",
+        "Pacific Northwest"
+      ],
+      "depth": [
+        2,
+        180
+      ],
+      "weights": [
+        1.8,
+        1.1
+      ],
+      "peak": [
+        6,
+        7,
+        8
+      ],
+      "buyers": [
+        "Kodiak"
+      ],
+      "shape": "sockeye",
+      "colors": [
+        "3f6570",
+        "c4ccbc"
+      ],
+      "mark": "silver",
+      "fixture": [
+        58.0,
+        -152.0
+      ],
+      "source": "https://www.fishbase.org/ComNames/CommonNameSearchList.php?CommonName=Land-locked+sockeye"
+    },
+    "Pacific halibut": {
+      "scientific": "Hippoglossus stenolepis",
+      "silver": 5,
+      "grams": [
+        1300,
+        9800
+      ],
+      "cm": [
+        42,
+        94
+      ],
+      "strength": 2.37,
+      "grounds": [
+        "Gulf of Alaska",
+        "Pacific Northwest"
+      ],
+      "depth": [
+        14,
+        360
+      ],
+      "weights": [
+        0.3,
+        1.4
+      ],
+      "peak": [],
+      "buyers": [
+        "Kodiak"
+      ],
+      "shape": "flatfish",
+      "colors": [
+        "635d45",
+        "b29f71"
+      ],
+      "mark": "fleck",
+      "fixture": [
+        58.0,
+        -152.0
+      ],
+      "source": "https://www.fishbase.se/Fieldguide/FieldGuideSummary.php?c_code=156&genusname=Hippoglossus&speciesname=stenolepis"
+    },
+    "Coho salmon": {
+      "scientific": "Oncorhynchus kisutch",
+      "silver": 4,
+      "grams": [
+        500,
+        4800
+      ],
+      "cm": [
+        31,
+        75
+      ],
+      "strength": 1.78,
+      "grounds": [
+        "Gulf of Alaska",
+        "Pacific Northwest",
+        "California coast"
+      ],
+      "depth": [
+        2,
+        160
+      ],
+      "weights": [
+        1.5,
+        1.1
+      ],
+      "peak": [
+        7,
+        8,
+        9,
+        10
+      ],
+      "buyers": [
+        "Astoria"
+      ],
+      "shape": "coho",
+      "colors": [
+        "40635c",
+        "c3c9c3"
+      ],
+      "mark": "upperdots",
+      "fixture": [
+        46.0,
+        -124.0
+      ],
+      "source": "https://www.fishbase.org/summary/245"
+    },
+    "Steelhead": {
+      "scientific": "Oncorhynchus mykiss",
+      "silver": 4,
+      "grams": [
+        450,
+        4600
+      ],
+      "cm": [
+        30,
+        74
+      ],
+      "strength": 1.72,
+      "grounds": [
+        "Gulf of Alaska",
+        "Pacific Northwest",
+        "California coast"
+      ],
+      "depth": [
+        1,
+        125
+      ],
+      "weights": [
+        1.6,
+        0.6
+      ],
+      "peak": [
+        3,
+        4,
+        5,
+        9,
+        10,
+        11
+      ],
+      "buyers": [
+        "Astoria"
+      ],
+      "shape": "trout",
+      "colors": [
+        "637866",
+        "bac1ad"
+      ],
+      "mark": "rose",
+      "fixture": [
+        46.0,
+        -124.0
+      ],
+      "source": "https://www.fishbase.se/country/CountrySpeciesSummary.php?c_code=752&genusname=Oncorhynchus&lang=English&speciesname=mykiss"
+    },
+    "Red snapper": {
+      "scientific": "Lutjanus campechanus",
+      "silver": 4,
+      "grams": [
+        250,
+        3200
+      ],
+      "cm": [
+        23,
+        67
+      ],
+      "strength": 1.4,
+      "grounds": [
+        "Gulf shelf"
+      ],
+      "depth": [
+        8,
+        140
+      ],
+      "weights": [
+        1.5,
+        2.6
+      ],
+      "peak": [],
+      "buyers": [
+        "Pensacola"
+      ],
+      "shape": "snapper",
+      "colors": [
+        "ae4e45",
+        "ed9c7b"
+      ],
+      "mark": "vermilion",
+      "fixture": [
+        29.0,
+        -87.0
+      ],
+      "source": "https://www.fishbase.se/country/CountrySpeciesSummary.php?c_code=840&genusname=Lutjanus&speciesname=campechanus"
+    },
+    "Red grouper": {
+      "scientific": "Epinephelus morio",
+      "silver": 4,
+      "grams": [
+        400,
+        4600
+      ],
+      "cm": [
+        26,
+        75
+      ],
+      "strength": 1.57,
+      "grounds": [
+        "Gulf shelf"
+      ],
+      "depth": [
+        6,
+        150
+      ],
+      "weights": [
+        1.3,
+        2.0
+      ],
+      "peak": [],
+      "buyers": [
+        "Pensacola"
+      ],
+      "shape": "grouper",
+      "colors": [
+        "8f5143",
+        "d79478"
+      ],
+      "mark": "fleck",
+      "fixture": [
+        29.0,
+        -87.0
+      ],
+      "source": "https://www.fishbase.org/summary/Epinephelus_morio.html"
+    },
+    "Red drum": {
+      "scientific": "Sciaenops ocellatus",
+      "silver": 4,
+      "grams": [
+        300,
+        4500
+      ],
+      "cm": [
+        25,
+        76
+      ],
+      "strength": 1.65,
+      "grounds": [
+        "Gulf shelf"
+      ],
+      "depth": [
+        1,
+        40
+      ],
+      "weights": [
+        3.0,
+        0.6
+      ],
+      "peak": [],
+      "buyers": [
+        "Pensacola"
+      ],
+      "shape": "drum",
+      "colors": [
+        "987352",
+        "d2ad84"
+      ],
+      "mark": "tailspot",
+      "fixture": [
+        29.0,
+        -87.0
+      ],
+      "source": "https://www.fishbase.se/country/CountrySpeciesSummary.php?c_code=840&genusname=Sciaenops&speciesname=ocellatus"
+    },
+    "European pilchard": {
+      "scientific": "Sardina pilchardus",
+      "silver": 1,
+      "grams": [
+        30,
+        210
+      ],
+      "cm": [
+        12,
+        26
+      ],
+      "strength": 0.65,
+      "grounds": [
+        "European Atlantic coast",
+        "Western Mediterranean"
+      ],
+      "depth": [
+        2,
+        110
+      ],
+      "weights": [
+        4.0,
+        3.0
+      ],
+      "peak": [],
+      "buyers": [
+        "Plymouth"
+      ],
+      "shape": "clupeid",
+      "colors": [
+        "487272",
+        "c2c8b1"
+      ],
+      "mark": "dotline",
+      "fixture": [
+        50.0,
+        -4.0
+      ],
+      "source": "https://www.fishbase.se/country/CountrySpeciesSummary.php?c_code=234&genusname=Sardina&speciesname=pilchardus"
+    },
+    "Saithe": {
+      "scientific": "Pollachius virens",
+      "silver": 4,
+      "grams": [
+        300,
+        4200
+      ],
+      "cm": [
+        27,
+        74
+      ],
+      "strength": 1.52,
+      "grounds": [
+        "Northeast Atlantic shelf",
+        "Northwest Atlantic shelf"
+      ],
+      "depth": [
+        8,
+        250
+      ],
+      "weights": [
+        1.2,
+        2.5
+      ],
+      "peak": [],
+      "buyers": [
+        "Lofoten"
+      ],
+      "shape": "gadoid",
+      "colors": [
+        "374f45",
+        "a3b3a5"
+      ],
+      "mark": "lateral",
+      "fixture": [
+        68.0,
+        14.0
+      ],
+      "source": "https://www.fishbase.org/summary/1343"
+    },
+    "Snoek": {
+      "scientific": "Thyrsites atun",
+      "silver": 4,
+      "grams": [
+        400,
+        4200
+      ],
+      "cm": [
+        37,
+        95
+      ],
+      "strength": 1.66,
+      "grounds": [
+        "Benguela shelf",
+        "Cape south coast"
+      ],
+      "depth": [
+        3,
+        180
+      ],
+      "weights": [
+        1.0,
+        2.8
+      ],
+      "peak": [],
+      "buyers": [
+        "Cape Town"
+      ],
+      "shape": "snoek",
+      "colors": [
+        "526b75",
+        "bfc5b6"
+      ],
+      "mark": "silver",
+      "fixture": [
+        -34.0,
+        18.0
+      ],
+      "source": "https://www.fishbase.org/summary/Thyrsites_atun.html"
+    },
+    "Cape hake": {
+      "scientific": "Merluccius capensis",
+      "silver": 4,
+      "grams": [
+        260,
+        3100
+      ],
+      "cm": [
+        27,
+        71
+      ],
+      "strength": 1.29,
+      "grounds": [
+        "Benguela shelf",
+        "Cape south coast"
+      ],
+      "depth": [
+        15,
+        300
+      ],
+      "weights": [
+        0.4,
+        2.6
+      ],
+      "peak": [],
+      "buyers": [
+        "Cape Town"
+      ],
+      "shape": "hake",
+      "colors": [
+        "777c75",
+        "c0bba9"
+      ],
+      "mark": "silver",
+      "fixture": [
+        -34.0,
+        18.0
+      ],
+      "source": "https://fishbase.org/summary/1828"
+    },
+    "Japanese amberjack": {
+      "scientific": "Seriola quinqueradiata",
+      "silver": 5,
+      "grams": [
+        600,
+        6200
+      ],
+      "cm": [
+        32,
+        83
+      ],
+      "strength": 1.96,
+      "grounds": [
+        "Japanese and Korean coasts",
+        "East China Sea"
+      ],
+      "depth": [
+        4,
+        150
+      ],
+      "weights": [
+        1.3,
+        2.0
+      ],
+      "peak": [],
+      "buyers": [
+        "Nagasaki"
+      ],
+      "shape": "amberjack",
+      "colors": [
+        "42656b",
+        "cbd2af"
+      ],
+      "mark": "yellowstripe",
+      "fixture": [
+        33.0,
+        130.0
+      ],
+      "source": "https://fishbase.org/country/CountrySpeciesSummary.php?c_code=410&id=381"
+    },
+    "Japanese anchovy": {
+      "scientific": "Engraulis japonicus",
+      "silver": 1,
+      "grams": [
+        10,
+        65
+      ],
+      "cm": [
+        8,
+        17
+      ],
+      "strength": 0.51,
+      "grounds": [
+        "Japanese and Korean coasts",
+        "East China Sea"
+      ],
+      "depth": [
+        1,
+        125
+      ],
+      "weights": [
+        4.0,
+        2.5
+      ],
+      "peak": [],
+      "buyers": [
+        "Nagasaki"
+      ],
+      "shape": "anchovy",
+      "colors": [
+        "486d75",
+        "c3cbbd"
+      ],
+      "mark": "silver",
+      "fixture": [
+        33.0,
+        130.0
+      ],
+      "source": "https://fishbase.org/country/CountrySpeciesSummary.php?c_code=156&genusname=Engraulis&lang=myanmar&speciesname=japonicus"
+    },
+    "Milkfish": {
+      "scientific": "Chanos chanos",
+      "silver": 3,
+      "grams": [
+        200,
+        2000
+      ],
+      "cm": [
+        24,
+        58
+      ],
+      "strength": 1.17,
+      "grounds": [
+        "Maritime Southeast Asia",
+        "Eastern Indian Ocean"
+      ],
+      "depth": [
+        1,
+        35
+      ],
+      "weights": [
+        3.3,
+        0.7
+      ],
+      "peak": [],
+      "buyers": [
+        "Batavia"
+      ],
+      "shape": "milkfish",
+      "colors": [
+        "526b67",
+        "c2c7b6"
+      ],
+      "mark": "silver",
+      "fixture": [
+        -6.0,
+        107.0
+      ],
+      "source": "https://fishbase.org/country/CountrySpeciesSummary.php?c_code=484&genusname=Chanos&lang=English&speciesname=chanos"
+    },
+    "Narrow-barred Spanish mackerel": {
+      "scientific": "Scomberomorus commerson",
+      "silver": 5,
+      "grams": [
+        600,
+        7500
+      ],
+      "cm": [
+        38,
+        94
+      ],
+      "strength": 2.04,
+      "grounds": [
+        "Maritime Southeast Asia",
+        "Eastern Indian Ocean"
+      ],
+      "depth": [
+        3,
+        150
+      ],
+      "weights": [
+        1.0,
+        2.0
+      ],
+      "peak": [],
+      "buyers": [
+        "Batavia"
+      ],
+      "shape": "scombrid",
+      "colors": [
+        "406c71",
+        "b9c5b6"
+      ],
+      "mark": "bars",
+      "fixture": [
+        -6.0,
+        107.0
+      ],
+      "source": "https://fishbase.org/country/CountrySpeciesSummary.php?c_code=156A&genusname=Scomberomorus&lang=English&speciesname=commerson"
+    },
+    "Chilean jack mackerel": {
+      "scientific": "Trachurus murphyi",
+      "silver": 3,
+      "grams": [
+        120,
+        1350
+      ],
+      "cm": [
+        20,
+        50
+      ],
+      "strength": 1.05,
+      "grounds": [
+        "Peru and north Chile",
+        "Central Chile"
+      ],
+      "depth": [
+        3,
+        260
+      ],
+      "weights": [
+        1.6,
+        3.1
+      ],
+      "peak": [],
+      "buyers": [
+        "Valparaíso"
+      ],
+      "shape": "scad",
+      "colors": [
+        "416b71",
+        "bac5b8"
+      ],
+      "mark": "scutes",
+      "fixture": [
+        -33.0,
+        -72.0
+      ],
+      "source": "https://www.fishbase.org/summary/Trachurus_murphyi.html"
+    },
+    "Peruvian anchoveta": {
+      "scientific": "Engraulis ringens",
+      "silver": 1,
+      "grams": [
+        12,
+        65
+      ],
+      "cm": [
+        9,
+        19
+      ],
+      "strength": 0.53,
+      "grounds": [
+        "Peru and north Chile",
+        "Central Chile"
+      ],
+      "depth": [
+        1,
+        120
+      ],
+      "weights": [
+        4.2,
+        3.4
+      ],
+      "peak": [],
+      "buyers": [
+        "Valparaíso"
+      ],
+      "shape": "anchovy",
+      "colors": [
+        "465f68",
+        "c2c6ab"
+      ],
+      "mark": "band",
+      "fixture": [
+        -33.0,
+        -72.0
+      ],
+      "source": "https://www.fishbase.se/Fieldguide/FieldGuideSummary.php?c_code=152&genusname=Engraulis&speciesname=ringens"
+    },
+    "Chilean hake": {
+      "scientific": "Merluccius gayi",
+      "silver": 4,
+      "grams": [
+        260,
+        2700
+      ],
+      "cm": [
+        26,
+        67
+      ],
+      "strength": 1.31,
+      "grounds": [
+        "Central Chile"
+      ],
+      "depth": [
+        14,
+        280
+      ],
+      "weights": [
+        0.5,
+        2.4
+      ],
+      "peak": [],
+      "buyers": [
+        "Valparaíso"
+      ],
+      "shape": "hake",
+      "colors": [
+        "596f78",
+        "bcc1b5"
+      ],
+      "mark": "lateral",
+      "fixture": [
+        -33.0,
+        -72.0
+      ],
+      "source": "https://www.fishbase.se/Fieldguide/FieldGuideSummary.php?c_code=152&genusname=Merluccius&speciesname=gayi"
+    }
+  }
+}

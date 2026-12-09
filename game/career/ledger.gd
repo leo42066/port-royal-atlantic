@@ -19,6 +19,7 @@ static func order(g,hull:int,source:int)->String:
 	if q.is_empty() or not g.tied or not g.econ.commission.is_empty():return "Order unavailable."
 	if not g.econ.gear.get("ship_order",{}).is_empty():return "Collect the outstanding order first."
 	if g.econ.money<q.total:return "Insufficient silver."
+	g.econ.career.add("ship_spent",q.total)
 	g.econ.money-=q.total;g.econ.gear.ship_order=q
 	return "Order placed. Return here after "+timestamp(g,q.arrival)+"."
 static func collect(g)->String:
@@ -28,6 +29,7 @@ static func collect(g)->String:
 	for box in g.econ.packages.values():
 		if box.where in ["deck","hold","transit","hand"]:return "Set all freight and equipment ashore before exchanging hulls."
 	var credit:=floori(.6*Fleet.PRICES[g.econ.hull])
+	g.econ.career.add("ships_bought");g.econ.career.add("ships_sold")
 	g.econ.money+=credit;g.econ.hull=q.hull;g.econ.coastal=false;g.econ.ocean_fit=false
 	g.econ.builder=g.atlas.ports[q.source].name;g.econ.board_port=-1;g.econ.gear.erase("ship_order")
 	g.econ.stow_for_exchange(g.last_port);g.build_ship();g.snap_berth()
@@ -37,10 +39,12 @@ static func depart(g):
 	var contracts:=[]
 	for lot in g.econ.lots:contracts.append(lot.id)
 	g.econ.gear.leg={"from":g.last_port,"start":g.clock,"m":0.,"east":0.,"delivered":0,"earnings":0,"contracts":contracts}
-static func movement(g):
+static func movement(g,dt:=0.):
 	var leg:Dictionary=g.econ.gear.get("leg",{})
 	if leg.is_empty():return
 	var delta:Vector2=g.atlas.world.near_to(g.p,g.last_p)-g.last_p
+	leg["underway_s"]=float(leg.get("underway_s",0.))+(dt if not g.anchored and absf(g.speed)>.05 else 0.)
+	leg["top_kn"]=maxf(float(leg.get("top_kn",0.)),absf(g.speed)*1.943844)
 	leg.m+=delta.length();leg.east+=delta.x
 	g.econ.gear.longitude_distance=float(g.econ.gear.get("longitude_distance",0.))+delta.x
 
@@ -49,6 +53,9 @@ static func arrive(g):
 	var history:Array=g.econ.gear.get("voyages",[])
 	if not leg.is_empty():
 		leg.to=g.last_port;leg.end=g.clock
+		g.econ.career.voyage_finished(leg)
+		g.econ.career.add("metres",leg.m);g.econ.career.add("underway_s",leg.get("underway_s",0.))
+		g.econ.career.maximum("top_kn",leg.get("top_kn",0.))
 		leg.discovery=not g.econ.seen.has(g.last_port)
 		history.append(leg);g.econ.gear.voyages=history;g.econ.gear.erase("leg")
 static func landed(e,box:Dictionary,port:int,pay:int):
@@ -81,6 +88,7 @@ static func awards(g):
 			won[key]=g.clock;g.econ.money+=int(rules.rewards.get(key,0))
 	g.econ.gear.achievements=won
 static func pulse(g):
+	if g.econ.check_deadlines():g.write_save()
 	if g.ashore:
 		var visits:Dictionary=g.econ.gear.get("landmark_visits",{})
 		for marker in g.atlas.ports[g.last_port].city.markers:

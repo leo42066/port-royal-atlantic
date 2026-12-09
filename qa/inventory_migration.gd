@@ -28,6 +28,13 @@ func run():
 	for k in ["bait","candles","charcoal"]:
 		valid=valid and int(e.gear.get(k,0))==int(gear.get(k,0))
 	valid=valid and e.pantry.bag.size()==expected.size()
+	var voyages:Array=gear.get("voyages",[])
+	valid=valid and e.career.totals.get("voyages",0)==voyages.size() and e.gear.get("catch_record",{})==gear.get("catch_record",{})
+	var recorded_metres:=0.
+	for voyage in voyages:recorded_metres+=float(voyage.get("m",0.))
+	valid=valid and is_equal_approx(e.career.totals.get("metres",0.),recorded_metres)
+	valid=valid and e.career.points("Caribbean")==200 and e.career.totals.get("earned",0.)==0.
+	var snapshot:Dictionary=e.career.state().duplicate(true)
 	for id in expected:
 		var item:Dictionary=e.pantry.bag.get(id,{})
 		valid=valid and item.get("species")==expected[id].species and item.get("origin_zone","")==expected[id].get("origin_zone","")
@@ -36,4 +43,5 @@ func run():
 	var backup:=target.get_base_dir().path_join("before-inventory-"+digest+".backup")
 	valid=valid and FileAccess.get_sha256(target)==digest
 	if not prior.has("inventory_slots"):valid=valid and FileAccess.get_sha256(backup)==digest
+	valid=valid and e.career.state()==snapshot
 	print("MIGRATION_FROM_RELEASE ",valid);g.free();quit(int(not valid))

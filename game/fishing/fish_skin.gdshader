@@ -19,6 +19,10 @@ void fragment(){
 	if(pattern==2){flank+=vec3(.11,.074,-.022)*smoothstep(.78,1.,sin(dorsal*56.+UV.x*2.));}
 	if(pattern==3){band=smoothstep(.72,.96,dorsal)*.26+smoothstep(.88,1.,sin(UV.x*110.)*sin(dorsal*26.))*.57;}
 	if(pattern==4){band=smoothstep(.76,1.,sin(UV.x*34.+dorsal))*smoothstep(.25,.78,dorsal)*.29;}
+	if(pattern==5){band=.42*smoothstep(.76,.98,sin(UV.x*131.+cos(dorsal*16.))*cos(dorsal*54.))*smoothstep(.28,.6,dorsal);}
+	if(pattern==6||pattern==7||pattern==8){vec3 line=pattern==6?vec3(.75,.35,.40):(pattern==7?vec3(.84,.68,.16):vec3(.76,.78,.70));flank=mix(flank,line,.8*(1.-smoothstep(.025,.064,abs(dorsal-.54-.04*sin(UV.x*5.)))));}
+	if(pattern==9){band=.38*smoothstep(.5,.9,cos(UV.x*126.))*(1.-smoothstep(.008,.034,abs(dorsal-.61)));}
+	if(pattern==10||pattern==11){vec2 dotpos=pattern==10?vec2(.70,.67):vec2(.16,.52);band=.80*(1.-smoothstep(.045,.085,length((UV-dotpos)*vec2(2.,.62))));}
 	flank*=1.-band;
 	float scales=sin(UV.x*365.+floor(dorsal*50.)*3.14)*sin(dorsal*302.);
 	float detail=1.-smoothstep(.1,.92,fwidth(UV.x)*365.);

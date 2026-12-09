@@ -1,6 +1,53 @@
 extends "res://commerce.gd"
 const Stores=preload("res://career/stores.gd")
 
+var career=preload("res://career/record.gd").new()
+signal contract_resolved
+func on_balance(previous:float,current:float):
+	if career:career.money_changed(previous,current)
+
+func terms_at(port:int)->Array:
+	if port<0 or port>=atlas.ports.size():return [0,0,0]
+	return career.terms(career.region(atlas.ports[port]))
+
+func merchant_price(base:int,port:int,buying:bool)->int:
+	if base<=0:return base
+	return maxi(1,roundi(base*(1.+int(terms_at(port)[2 if buying else 1])*.01)))
+
+func price_for_stock(port:int,good:String,buying:bool,stock:int)->int:
+	return merchant_price(super.price_for_stock(port,good,buying,stock),port,buying)
+
+func quote_posted(rows:Array,port:int):
+	var change:int=terms_at(port)[0]
+	for offer in rows:
+		if not offer.has("base_fee"):offer.base_fee=offer.fee
+		offer.fee=maxi(1,roundi(offer.base_fee*(1.+change*.01)))
+
+func outcome(lot:Dictionary,status:String):
+	if lot.get("private",true) or lot.get("actor","player")!="player" or career.outcomes.has(str(lot.id)):return
+	career.settle(lot,status,atlas)
+	contract_resolved.emit()
+
+func check_deadlines()->bool:
+	var previous:int=career.outcomes.size()
+	for lot in lots:
+		if not lot.get("private",true) and lot.get("deadline",-1.)>=0. and now>lot.deadline:
+			outcome(lot,"failed")
+	return career.outcomes.size()>previous
+
+func abandon(id:int)->String:
+	var lot=job(id)
+	if lot==null or lot.get("private",true):return "Select a signed freight contract."
+	outcome(lot,"abandoned")
+	for uid in packages.keys():
+		var box:Dictionary=packages[uid]
+		if box.lot!=id:continue
+		if not lot.service and box.where=="staged":stocks[lot.origin][lot.good]=int(stocks[lot.origin].get(lot.good,0))+1
+		if carry_id==uid:carry_id=""
+		packages.erase(uid)
+	lots.erase(lot)
+	return "Freight contract closed."
+
 var inventory_slots=preload("res://inventory/slots.gd").new()
 var health:=100.0
 var pantry=preload("res://galley/pantry.gd").new()
@@ -25,18 +72,22 @@ var cargo_notice := ""
 
 func initialize(a):
 	super.initialize(a)
+	career.restore({},self)
+	pantry.recorder=career
 	dice.randomize()
 	flotsam.randomize()
 	next_drift=Salvage.interval(flotsam)*flotsam.randf_range(.15,1.)
 
 func state() -> Dictionary:
 	var result := super.state()
+	result["career_record"]=career.state()
 	result["health"]=health
 	result["inventory_slots"]={"version":1,"personal":inventory_slots.grid(self).duplicate(true)}
 	result["seafaring"] = {"pantry":pantry.data(),"freight_layout":2, "offers":offers_by_port, "packages":packages, "gear":gear, "drift":drift, "flotsam_state":flotsam.state, "drift_v2":true,"next_drift":next_drift, "sea_time":sea_time, "rod":rod, "dice":dice.state, "carry_id":carry_id, "cargo_turn":cargo_turn}
 	return result
 
 func restore(snapshot: Dictionary):
+	career.active=false
 	super.restore(snapshot)
 	health=clampf(float(snapshot.get("health",100.)),0.,100.)
 	var extension: Dictionary = snapshot.get("seafaring", {})
@@ -92,6 +143,9 @@ func restore(snapshot: Dictionary):
 		board_port = -1
 		board = []
 
+	career.restore(snapshot.get("career_record",{}),self)
+	pantry.recorder=career
+
 func candidates(id: int) -> Array:
 	var all_ports := []
 	for n in atlas.ports.size():
@@ -110,6 +164,7 @@ func make_board(id: int):
 	if not cache.is_empty() and now < cache.expires:
 		board_port = id
 		board = cache.rows
+		quote_posted(board,id)
 		# A merchant can reserve the stock or fill the demand after the board was posted.
 		# Remove stale unsigned offers in place and keep the same refresh deadline.
 		for index in range(board.size()-1,-1,-1):
@@ -139,6 +194,7 @@ func make_board(id: int):
 		serial += 1
 		rows.append({"id":serial,"origin":id,"dest":to,"good":good,"qty":quantity,"fee":quantity*(rate+bonus),"rate":rate,"bonus":bonus,"barrels":barrels,"lb":weight,"service":service_order,"window":ceil(miles/2.45+320.+quantity*38.)})
 	board_port = id
+	quote_posted(rows,id)
 	board = rows
 	offers_by_port[id] = {"expires":now+WHARF_BOARD_LIFE,"rows":rows}
 
@@ -159,6 +215,10 @@ func accept(index: int) -> String:
 		return "Another merchant filled this order."
 	if not lot.service: stocks[lot.origin][lot.good] -= lot.qty
 	lot.merge({"staged":lot.qty,"aboard":0,"hand":0,"done":0,"private":false,"paid":0,"lost":0,"deadline":now+lot.window if lot.bonus>0 else -1.0})
+	lot.origin_region=career.region(atlas.ports[lot.origin])
+	lot.contract_nm=atlas.length_between(lot.origin,lot.dest)/1852.
+	lot.actor="player"
+	career.add("accepted")
 	lots.append(lot)
 	for i in lot.qty: create_piece(lot,i,"staged")
 	chosen=lot.id
@@ -217,10 +277,12 @@ func lose_piece(box: Dictionary):
 		packages.erase(box.uid)
 		return
 	var lot: Dictionary = job(box.lot)
+	if not lot.private:outcome(lot,"failed")
 	move_piece(box,"lost")
 	retire_if_complete(lot)
 
 func deliver(box: Dictionary, port: int) -> String:
+	if not packages.has(box.get("uid","")) or box.where!="hand":return "Bring the marked package to Receiving A."
 	var lot: Dictionary = job(box.lot)
 	if not lot.private and lot.dest!=port:
 		if lot.origin==port:
@@ -245,6 +307,13 @@ func deliver(box: Dictionary, port: int) -> String:
 			pay=floori(float(lot.fee)*lot.done/lot.qty)-int(lot.get("paid",0))
 		lot["paid"]=int(lot.get("paid",0))+pay
 	money+=pay
+	if lot.private:career.add("commodity_income",pay)
+	elif lot.get("actor","player")=="player":
+		career.add("freight_income",pay)
+		career.add("barrels" if box.kind=="Barrel" else "crates")
+		career.add("freight_lb",float(box.lb))
+		if lot.done==lot.qty and lot.get("remaining_stops",0)==0:
+			outcome(lot,"failed" if lot.get("deadline",-1.)>=0. and now>lot.deadline else "completed")
 	preload("res://career/ledger.gd").landed(self,box,port,pay)
 	var result := "%d/%d received · %d silver earned." % [lot.done,lot.qty,pay]
 	if lot.get("bonus",0)>0 and now>lot.deadline: result="Late urgent freight · received · 0 silver."
@@ -298,6 +367,7 @@ func trade_gear(item: String) -> String:
 	if not prices.has(item) or money<prices[item]: return "Insufficient silver."
 	if item=="pole" and gear.pole: return "You already own a pole."
 	if not inventory_slots.accepts(self,{item:4 if item=="bait" else 1}):return "Inventory full. Free a slot before buying."
+	career.add("provision_spent",prices[item])
 	money-=prices[item]
 	match item:
 		"lantern":
@@ -316,6 +386,8 @@ func land_fish(catch_data:Dictionary,aboard:=false) -> bool:
 	var id:String=pantry.add(rod.species,rod.grams,rod.cm)
 	for key in ["catch_lat","catch_lon","origin_port","origin_zone"]:
 		if rod.has(key):pantry.bag[id][key]=rod[key]
+	career.catch_landed(rod.species,rod.grams)
+	if rod.get("tracked_hook",false):career.add("landed_since")
 	var catches:Dictionary=gear.get("catch_record",{})
 	catches[rod.species]=int(catches.get(rod.species,0))+1
 	gear.catch_record=catches
@@ -325,7 +397,7 @@ func land_fish(catch_data:Dictionary,aboard:=false) -> bool:
 func fish_quote(item:Dictionary,port:int)->int:
 	var base:int=pantry.price(item)
 	if port<0 or port>=atlas.ports.size():return base
-	return preload("res://career/fisheries.gd").quote(item,atlas.ports[port],base)
+	return merchant_price(preload("res://career/fisheries.gd").quote(item,atlas.ports[port],base),port,false)
 
 func food_action(id:String,action_name:String,aboard:=false,merchant:=false) -> String:
 	var source:Dictionary=pantry.bag
@@ -337,9 +409,12 @@ func food_action(id:String,action_name:String,aboard:=false,merchant:=false) -> 
 		"sell":
 			if not merchant or not pantry.bag.has(id) or not pantry.fish(item):return ""
 			var price:=fish_quote(item,board_port)
+			career.add("fish_sold");career.add("fish_income",price)
 			money+=price;msg="Sold %s for %d silver."%[caption.to_lower(),price]
 		"eat":
 			if hunger>=100.:return "Already well fed."
+			career.add("food_consumed")
+			if pantry.fish(item):career.add("fish_eaten")
 			hunger=minf(100.,hunger+pantry.fullness(item));msg="Ate "+caption.to_lower()+"."
 		"trash":msg="Discarded "+caption.to_lower()+"."
 		_:return ""
@@ -348,13 +423,17 @@ func food_action(id:String,action_name:String,aboard:=false,merchant:=false) -> 
 
 func provision(pack:bool)->String:
 	if not inventory_slots.accepts(self,{"food":1} if pack else {"water":2}):return "Inventory full."
-	return super.provision(pack)
+	var prev:float=money
+	var result:=super.provision(pack)
+	career.add("provision_spent",prev-money)
+	return result
 
 func buy_ingredient(species:String) -> String:
 	if not pantry.MARKETS.has(species):return ""
 	var price:int=pantry.MARKETS[species]
 	if money<price:return "Insufficient silver."
 	if not inventory_slots.accepts(self,{"raw/"+species:1}):return "Inventory full."
+	career.add("provision_spent",price)
 	money-=price;pantry.add(species)
 	return "Bought raw "+species.to_lower()+"."
 
@@ -375,3 +454,17 @@ func loaded_freight_lb()->float:
 	for box in packages.values():
 		if not box.has("equipment") and box.where in ["deck","hold","transit"]:pounds+=float(box.lb)
 	return pounds
+
+func consume(meal:bool)->String:
+	var count:int=food if meal else water
+	var message:=super.consume(meal)
+	career.add("food_consumed" if meal else "water_consumed",count-(food if meal else water))
+	return message
+
+func exchange(id:int)->String:
+	var old:int=hull
+	var message:=super.exchange(id)
+	if hull!=old:
+		career.add("ships_bought");career.add("ships_sold")
+		career.add("ship_spent",Fleet.PRICES[id])
+	return message

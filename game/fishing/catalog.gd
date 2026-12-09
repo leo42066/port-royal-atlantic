@@ -2,7 +2,7 @@ extends RefCounted
 
 # Lengths in centimetres, mass in grams. Limits are for catches on this pole.
 # Shape, back colour and flank colour also drive the visible hooked fish.
-const SPECIES = {
+const ORIGINAL = {
 	"Lake trout":[5,24.,65.,280,2500,1.3,"salmon","526655","b8bca4"],
 	"Yellow perch":[3,16.,34.,80,550,.9,"porgy","a6943d","e8cd72"],
 	"Walleye":[5,23.,60.,240,1700,1.32,"salmon","7a7855","e0d19a"],
@@ -25,9 +25,19 @@ const SPECIES = {
 	"Black sea bass": [4, 18., 36., 95, 730, 1.18, "bass", "314b4d", "728b86"],
 	"Mahi-mahi": [5, 36., 54., 300, 1250, 1.48, "dolphinfish", "297966", "cfbc4e"]
 }
+const Expansion=preload("res://fishing/expansion.json")
+static var SPECIES:Dictionary=build_catalog()
+static func build_catalog()->Dictionary:
+	var catalog:=ORIGINAL.duplicate(true)
+	for name in Expansion.data.species:
+		var fish:Dictionary=Expansion.data.species[name]
+		catalog[name]=[fish.silver,fish.cm[0],fish.cm[1],fish.grams[0],fish.grams[1],fish.strength,fish.shape,fish.colors[0],fish.colors[1]]
+	return catalog
+
 const LEGACY = {"Sprat":1,"Herring":2,"Mackerel":3,"Bonito":4,"Tuna":5,"Anchovy":1,"Sardine":2,"Snapper":3,"Grouper":4,"Wahoo":5}
 
 static func price(species:String) -> int:
+	if Expansion.data.species.has(species):return int(Expansion.data.species[species].silver)
 	return int(preload("res://career/trial_balance.json").data.fish_base_silver.get(species,LEGACY.get(species,1)))
 
 static func population(port:int, depth:float, offshore:bool) -> Dictionary:

@@ -49,6 +49,7 @@ func saved_equipment():
 
 func put_away(persist:=true):
 	var rod:Dictionary=game.econ.rod
+	if rod.get("phase","")=="fight":game.econ.career.add("lost")
 	if rod.get("phase","") in ["cast","waiting"]:
 		game.econ.gear.bait+=1
 		game.econ.inventory_slots.overflow(game.econ)
@@ -147,7 +148,7 @@ func cast():
 	var fisheries=preload("res://career/fisheries.gd")
 	var zone:String=fisheries.region(lat,lon)
 	var date:=Time.get_date_dict_from_unix_time(floori((game.weather.world.utc(game.clock)-2440587.5)*86400.))
-	var table:Dictionary=fisheries.population(zone,depth,offshore,date.month)
+	var table:Dictionary=fisheries.coastal_population(lat,lon,depth,offshore,date.month)
 	var catch_data:=Catalog.sample_table(book.dice,table)
 	catch_data.merge({"origin_zone":zone,"catch_lat":lat,"catch_lon":lon,"origin_port":port})
 	var base:=Vector2(game.eye.global_position.x+game.chart_origin.x,game.eye.global_position.z+game.chart_origin.z)
@@ -161,6 +162,7 @@ func cast():
 	book.rod.merge({"phase":"cast","age":0.,"wait":book.dice.randf_range(sim.min_wait,sim.max_wait)*(1.+.12*game.storm+.09*(catch_data.power-1.)),
 		"random_state":rng.state,"float_at":at,"anchor_at":at,"close_at":close_at,"base":base,
 		"ashore":bool(game.ashore),"port":int(game.last_port),"world_ship":game.p,"tension":0.,"progress":0.,"splash_next":3.,"creak_at":0.,"move_clock":0.})
+	book.career.add("casts")
 	book.gear.bait-=1;pulling=false
 	tackle.sound("cast",game.eye.global_position,game.muted)
 	game.write_save()
@@ -220,6 +222,7 @@ func step(dt:float):
 		"waiting":
 			r.age+=dt;r.wait-=dt
 			if r.wait<=0.:
+				game.econ.career.add("hooked");game.econ.career.add("bait");r.tracked_hook=true
 				sim.begin(r);pulling=false;touch_water(r,"splash",.6)
 				game.ui.message("Fish on! Hold %s to pull. Release to ease."%keys.label(keys.PULL))
 				game.write_save()
@@ -229,6 +232,7 @@ func step(dt:float):
 				r.phase="landing";r.age=0.;pulling=false
 				touch_water(r,"splash",.86);game.write_save()
 			elif result!="":
+				game.econ.career.add("lost")
 				game.econ.rod.clear();pulling=false;tackle.clear_water();panel.hide()
 				game.ui.message("The line broke." if result=="break" else "The hook came free in the slack.")
 				game.write_save()

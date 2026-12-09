@@ -33,7 +33,7 @@ func run():
 	var g=load("res://voyage.tscn").instantiate();root.add_child(g)
 	g.new_game(0,0,0);g.set_physics_process(false);g.set_process(false)
 	var e=g.econ;var inv=e.inventory_slots
-	check(str(ProjectSettings.get_setting("application/config/version")).contains("playtest.8.2"),"packaged game identifies Playtest 8.2")
+	check(str(ProjectSettings.get_setting("application/config/version")).contains("playtest.9"),"packaged game identifies Playtest 9")
 	e.food=0;e.water=0;e.gear.bait=65
 	g.open_inventory()
 	var rows:Array=inv.grid(e)
@@ -82,7 +82,7 @@ func run():
 				if Fish.population(z,20.,offshore,7)[k]>0:residents[k]=true
 	check(correct and base.size()==21,"all historic and approved prices and raw/grilled hunger values")
 	check(art,"all 42 raw and grilled inventory graphics resolve with the original artwork widths")
-	check(residents.size()==21 and Catalog.SPECIES.size()==21,"all 21 species have positive native fishery weights")
+	check(residents.size()==21 and Catalog.ORIGINAL.size()==21,"all 21 species have positive native fishery weights")
 	var m=Market.rows(e,false,0)
 	check(not m.has("salt") and not m.has("salter") and not e.pantry.has_method("remaining") and not e.pantry.data().has("locker"),"no personal salt, salter, food clock or ship locker")
 	var legacy:Dictionary=e.state().duplicate(true);legacy.erase("inventory_slots")

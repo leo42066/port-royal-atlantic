@@ -43,14 +43,36 @@ static func population(zone:String,depth:float,offshore:bool,month:int)->Diction
 			return {"Yellowfin tuna":3. if offshore else .05,"Mahi-mahi":3. if offshore else .15,"Ballyhoo":4.,"Atlantic chub mackerel":0. if "Pacific" in zone or zone=="Indian Ocean" else 2.,"Flying fish":4.}
 	return {"Mahi-mahi":4. if offshore else .22,"Yellowfin tuna":2. if offshore else .02,"Ballyhoo":4.,"Lane snapper":5. if depth<25. else .5,"Bar jack":3.}
 
+const Expansion=preload("res://fishing/expansion.json")
+
+static func coastal_population(lat:float,lon:float,depth:float,offshore:bool,month:int)->Dictionary:
+	var zone:=region(lat,lon)
+	var table:=population(zone,depth,offshore,month)
+	if zone in ["Great Lakes","Mississippi","St. Lawrence"]:return table
+	var grounds:Dictionary={}
+	for name in Expansion.data.grounds:
+		for rect in Expansion.data.grounds[name]:
+			if lat>=rect[0] and lat<=rect[1] and lon>=rect[2] and lon<=rect[3]:
+				grounds[name]=true
+				break
+	for name in Expansion.data.species:
+		var row:Dictionary=Expansion.data.species[name]
+		if depth<row.depth[0] or depth>row.depth[1]:continue
+		for ground in row.grounds:
+			if grounds.has(ground):
+				var seasonal:=1.0 if row.peak.is_empty() or month in row.peak else .35
+				table[name]=float(row.weights[int(offshore)])*seasonal
+				break
+	return table
+
 static func zone_at(port:Dictionary)->String:
 	return region(port.get("lat",0.),port.get("lon",0.))
 
 static func quote(item:Dictionary,port:Dictionary,base:int)->int:
 	if not item.has("origin_zone"):return base
 	var zone:=zone_at(port)
-	var local:=population(zone,20.,true,7)
-	var coast:=population(zone,8.,false,7)
+	var local:=coastal_population(port.get("lat",0.),port.get("lon",0.),20.,true,7)
+	var coast:=coastal_population(port.get("lat",0.),port.get("lon",0.),8.,false,7)
 	var rare:float=0. if maxf(float(local.get(item.species,0.)),float(coast.get(item.species,0.)))>.15 else BAL.data.rare_market_bonus
 	# Geographic angular separation is continuous at the antimeridian.
 	var origin_lat:=deg_to_rad(float(item.get("catch_lat",0.)))
@@ -100,7 +122,14 @@ static func guide_rows()->Array:
 	var names:Array=preload("res://fishing/catalog.gd").SPECIES.keys()
 	names.sort()
 	for species in names:
-		rows.append({"name":species,"regions":", ".join(places[species]),"tip":GUIDE_ADVICE[species]})
+		if Expansion.data.species.has(species):
+			var fish:Dictionary=Expansion.data.species[species]
+			var season:PackedStringArray=[]
+			for month in fish.peak:season.append(["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][int(month)-1])
+			var side:="Closer to shore" if fish.weights[0]>fish.weights[1] else "Better offshore"
+			var tip:="%s · chart depth %d–%d m · %s"%[side,fish.depth[0],fish.depth[1],"Year-round" if season.is_empty() else "Best "+", ".join(season)]
+			rows.append({"name":species,"regions":", ".join(fish.grounds),"tip":tip})
+		else:rows.append({"name":species,"regions":", ".join(places[species]),"tip":GUIDE_ADVICE[species]})
 	return rows
 
 static func guide_markdown()->String:

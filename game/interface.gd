@@ -134,6 +134,8 @@ func show_menu(kind:String,can_resume:bool,heavy:bool,squall:bool,roll:bool,low:
 		title.text="Ship’s journal";subtitle.text="Voyage paused"
 		first=button(options,"Return to the voyage","resume");
 		if not heavy:button(options,"Save voyage","save")
+		var reports:=HBoxContainer.new();options.add_child(reports)
+		button(reports,"Reputation","reputation");button(reports,"Statistics","statistics")
 		button(options,"Controls & settings","settings");button(options,"Return to title","title")
 	first.grab_focus()
 

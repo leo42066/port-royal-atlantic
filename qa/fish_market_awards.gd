@@ -18,6 +18,10 @@ func run():
 		for offshore:bool in [false,true]:
 			for species in Fish.population(zone,10.,offshore,6):
 				if Fish.population(zone,10.,offshore,6)[species]>0.:pop[species]=1
+	for fish in Fish.Expansion.data.species:
+		var row:Dictionary=Fish.Expansion.data.species[fish]
+		var water:=Fish.coastal_population(row.fixture[0],row.fixture[1],clampi(25,row.depth[0],row.depth[1]),true,7)
+		if water.get(fish,0.)>0.:pop[fish]=1
 	check(Catalog.SPECIES.keys().all(func(species):return pop.has(species)),"all catalog species have catchable populations")
 	e.gear.catch_record=pop.duplicate()
 	e.gear.catch_record.erase("Scup")
@@ -51,7 +55,7 @@ func run():
 		var box:Dictionary=e.packages.values()[0]
 		e.move_piece(box,"hand");e.deliver(box,0);Book.awards(g)
 		check(not e.gear.achievements.has("Long-distance trader"),"wrong destination earns no milestone")
-		e.deliver(box,port);Book.awards(g)
+		e.move_piece(box,"hand");e.deliver(box,port);Book.awards(g)
 		check(e.gear.achievements.has("Long-distance trader"),"completed long-distance freight earns milestone")
 		var awards:Dictionary=e.gear.achievements.duplicate()
 		cash=e.money;Book.awards(g)

@@ -5,6 +5,7 @@ const MARKETS={"Beef":4,"Pork":3,"Vegetables":2}
 const RAW_FULLNESS={"Beef":14,"Pork":12,"Vegetables":8}
 const SLOTS=[1,1,2,2,4,4,4]
 const PREMIUM=2
+var recorder
 var bag:Dictionary={}
 var grates:Array=[]
 var next_id:=1
@@ -126,6 +127,9 @@ func advance(dt:float):
 			remaining-=needed
 			slot.elapsed=0.
 			slot.input.pop_front()
+			if recorder:
+				recorder.add("meals_cooked")
+				if fish(item):recorder.add("fish_grilled")
 			item.cooked=true
 			slot.output.append(item)
 			revision+=1

@@ -1,4 +1,4 @@
-"""Package 8.2 from the verified 8.1 Windows ZIP, retaining the shipped world and engine."""
+"""Package 9 from the verified 8.2 Windows ZIP, retaining the shipped world and engine."""
 import argparse
 import hashlib
 from pathlib import Path
@@ -7,9 +7,9 @@ import struct
 from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE_ZIP = "be41fa991a13424a3a53833ef6f995b23127c9facfcfa452343168f46852defd"
-BASE_PACK = "2e3e2d20f38df4e8f921ca10c3a9dacbc907cf8ac3f61aa445e391b4812a4018"
-NAME = "Port-Royal-Atlantic-0.6.4-playtest.8.2"
+BASE_ZIP = "c6079f2c93ab222cc3a34c741d8d9ff6f5461c545f984f24d4bbeecaddcd3b2a"
+BASE_PACK = "bc56824207af240e22567e9bcfef0a21c99d84a3201c9ef8d75f878e3bf63799"
+NAME = "Port-Royal-Atlantic-0.6.4-playtest.9"
 
 
 def sha(path):
@@ -19,7 +19,7 @@ def sha(path):
 
 def prepare(archive, stage):
     if sha(archive) != BASE_ZIP:
-        raise ValueError("Wrong Playtest 8.1 Windows ZIP")
+        raise ValueError("Wrong Playtest 8.2 Windows ZIP")
     stage.mkdir(parents=True, exist_ok=True)
     with ZipFile(archive) as z:
         for member in z.infolist():
@@ -34,7 +34,7 @@ def prepare(archive, stage):
                 shutil.copyfileobj(source, dest, 1024 * 1024)
     pack = stage / "PortRoyalAtlantic.pck"
     if sha(pack) != BASE_PACK:
-        raise ValueError("Playtest 8.1 pack checksum did not match")
+        raise ValueError("Playtest 8.2 pack checksum did not match")
     # Unmodified entries continue to reference the same bytes at the same offsets.
     # Rebuild the directory in the unpublished staging copy before creating a ZIP.
     with pack.open("r+b") as f:
@@ -52,7 +52,7 @@ def prepare(archive, stage):
                  (ROOT / "release/inventory-hotfix-paths.txt").read_text().splitlines()}
         for suite in ("inventory_hotfix", "inventory_migration", "angling", "fish_market_awards",
                       "career_systems", "loose_gear", "voyage_two", "ship_lanterns", "morant_hotfix",
-                      "ground_tackle_inspection", "sea_strike_audio", "extended_watch"):
+                      "ground_tackle_inspection", "sea_strike_audio", "extended_watch", "career_expansion"):
             files[f"review/hotfix_tests/{suite}.gd"] = ROOT / "qa" / (suite + ".gd")
         for name, file in files.items():
             data = file.read_bytes()
@@ -73,16 +73,17 @@ def prepare(archive, stage):
         f.truncate()
         f.seek(32)
         f.write(struct.pack("<Q", directory))
-    previous = stage / "Review/Playtest8.1"
+    previous = stage / "Review/Playtest8.2"
     previous.mkdir(exist_ok=True)
-    (stage / "ACCEPTANCE-8.1.txt").replace(previous / "ACCEPTANCE-8.1.txt")
-    for name in ("PLAYTEST-8.2.md", "FISHING-GUIDE.md"):
+    (stage / "ACCEPTANCE-8.2.txt").replace(previous / "ACCEPTANCE-8.2.txt")
+    for name in ("PLAYTEST-9.md", "FISHING-GUIDE.md"):
         shutil.copy2(ROOT / name, stage)
+    shutil.copytree(ROOT / "reviews/playtest-9", stage / "Review/Career", dirs_exist_ok=True)
     (stage / "START-HERE.txt").write_text(
-        "Port Royal Atlantic 0.6.4 Playtest 8.2 | Windows x64 | Atmosphere Forge 1.8.0\n\n"
+        "Port Royal Atlantic 0.6.4 Playtest 9 | Windows x64 | Atmosphere Forge 1.8.0\n\n"
         "Extract the full ZIP and run PortRoyalAtlantic.exe. Choose Continue to load your career.\n"
-        "Read PLAYTEST-8.2.md for controls and changes, FISHING-GUIDE.md for fishing, "
-        "and ACCEPTANCE-8.2.txt for the native Windows checks.\n", encoding="utf-8")
+        "Read PLAYTEST-9.md for controls and changes, FISHING-GUIDE.md for fishing, "
+        "and ACCEPTANCE-9.txt for the native Windows checks.\n", encoding="utf-8")
     print("Hotfix game pack",sha(pack),flush=True)
 
 

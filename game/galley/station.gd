@@ -34,6 +34,7 @@ func setup(owner_game):
 	fuel_button.pressed.connect(func():
 		if game.page=="grill" and game.econ.gear.charcoal>0 and game.econ.pantry.refuel():
 			game.econ.gear.charcoal-=1
+			game.econ.career.add("charcoal")
 			game.write_save()
 			update_menu())
 	col.add_child(cards);cards.add_theme_constant_override("h_separation",12)

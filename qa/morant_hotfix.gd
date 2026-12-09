@@ -40,9 +40,9 @@ func run():
 	g.open_desk("manifest");g.desk_cmd("book_page","fishing_guide")
 	var rows:=Fish.guide_rows()
 	var labels:PackedStringArray=[]
-	for n in g.desk.list.get_children():
+	for n in g.desk.list.find_children("*","Label",true,false):
 		if n is Label:labels.append(n.text)
-	check(rows.size()==21 and labels.has("Species landed · 1 / 21") and labels.has("Bar jack · Landed"),"journal guide shows all 21 species and this career's catches")
+	check(rows.size()==43 and labels.has("Species landed · 1 / 43") and labels.has("Bar jack · Landed"),"journal guide shows all 43 species and this career's catches")
 	var guide_path:=OS.get_environment("PRA_GUIDE_PATH")
 	if not guide_path.is_empty():
 		var file:=FileAccess.open(guide_path,FileAccess.WRITE);file.store_string(Fish.guide_markdown());file.close()
