@@ -58,6 +58,10 @@ func verify_menus():
 
 func verify_freight():
 	var e=g.econ
+	# The board uses a separate RNG. Reuse an offer whose distance rounds in ConfigFile.
+	e.dice.seed=1695
+	e.offers_by_port.clear()
+	e.make_board(g.last_port)
 	e.accept(0)
 	check(e.lots.size()==1,"single signed freight order")
 	g.hud()
@@ -83,7 +87,17 @@ func verify_freight():
 	g.hud()
 	await verify_menus()
 	var original:Array=e.lots.duplicate(true)
-	check(g.write_save("manual") and g.read_save() and e.lots==original,"save and reload both contracts with stop count intact")
+	check(g.write_save("manual") and g.read_save(),"save and reload active freight")
+	var restored:Array=e.lots.duplicate(true)
+	check(restored.size()==2,"both signed contracts reloaded")
+	if restored.size()!=2:return
+	# Decimal text can round the last bit of the computed nautical-mile distance.
+	for i in original.size():
+		var delta:=absf(original[i].contract_nm-restored[i].contract_nm)
+		check(delta<1e-10,"contract %d distance round-trip error %.15f NM"%[i+1,delta])
+		original[i].erase("contract_nm")
+		restored[i].erase("contract_nm")
+	check(restored==original and e.lots[1].get("remaining_stops")==2,"all other freight fields and stop count match exactly")
 	g.resume()
 	g.hud()
 	await verify_layout("reloaded career")
