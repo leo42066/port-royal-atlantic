@@ -134,7 +134,13 @@ func hand_test():
 	var x:float=[-.59,0.,-1.16,-1.49,-1.64,-2.12,-1.53][hull]
 	var place:=Vector3(x,.48,[1.75,0.,2.28,3.49,6.79,7.78,2.99][hull])
 	g.econ.cargo_turn=0.;piece.pitch=0.;piece.roll=0.
-	g.eye.global_transform=g.interior.global_transform*Transform3D(Basis.IDENTITY,place+Vector3.BACK*g.stow.hand_distance)
+	# Stand on clear floor beside the row and look down into the gap.
+	# Looking from aft would put intervening cargo in the pickup ray.
+	var across:=.48 if hull==6 else .74
+	var stance:=place+Vector3(across,sqrt(g.stow.hand_distance**2-across**2),0.)
+	check(g.sole.clear(Vector2(stance.x,stance.z)),"unobstructed barrel handling stance")
+	g.eye.global_position=g.interior.to_global(stance)
+	g.eye.look_at(g.interior.to_global(place),g.interior.global_basis.y)
 	var msg:String=g.stow.put_down(piece)
 	check(piece.where=="hold" and g.econ.carry_id=="" and piece.at.distance_to(place)<.002,"hand release "+msg)
 	if piece.where!="hold":return
@@ -143,7 +149,11 @@ func hand_test():
 	check(absf(piece.at.y-g.stow.size_of(piece).y*.5)<.036,"freight settled")
 	g.stow.step(.016);g.stow.draw_cargo()
 	g.eye.look_at(g.stow.visuals[uid].global_position,g.interior.global_basis.y)
-	check(g.stow.pick_target().get("uid","")==uid,"retrieve after release")
+	var again:Dictionary=g.stow.pick_target()
+	check(again.get("uid","")==uid,"retrieve after release, selected "+again.get("uid","nothing"))
+	if again.get("uid","")==uid:
+		g.stow.grab(again)
+		check(g.econ.carry_id==uid and piece.where=="hand","retrieve same barrel into hand")
 
 func exercise():
 	g.below=false;g.helm=false;g.tied=false;g.ashore=false;g.speed=2.;g.station=""
@@ -238,7 +248,7 @@ func run():
 			var old:=failures
 			await exercise()
 			count+=1
-			print("FLEET ",Fleet.NAMES[i]," ",["empty","partial","heavy"][mode]," pieces=",g.stow.bodies.size()," capacity=",Fleet.SLOTS[i]," errors=",failures-old)
+			print("FLEET ",Fleet.NAMES[i]," ",["empty","partial","heavy"][mode]," pieces=",g.econ.packages.size()," capacity=",Fleet.SLOTS[i]," errors=",failures-old)
 			await process_frame
 	print("FLEET FINISHED ",count," failures=",failures)
 	g.free();quit(int(failures>0))
