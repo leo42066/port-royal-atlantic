@@ -106,6 +106,10 @@ jobs:
           LP_NUM_THREADS: '3'
         run: |
           set -euo pipefail
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
           mkdir -p evidence previous
           engine=$(realpath editor/Godot*)
           pack=$(realpath stage/PortRoyalAtlantic.pck)
@@ -119,7 +123,9 @@ jobs:
             path="$pack"; if [ "$build" = baseline ]; then path="$base"; fi
             "$engine" --headless --main-pack "$path" --script "$PWD/qa/career_cost.gd" > "evidence/cost-$build.log" 2>&1
             if grep -E '^SCRIPT ERROR:|^ERROR:' "evidence/cost-$build.log"; then exit 1; fi
-            echo "$build $(grep SAILING_CPU "evidence/cost-$build.log")" >> evidence/Performance.txt
+            for metric in SAILING_CPU SHOP_CPU; do
+              echo "$build $(grep "$metric" "evidence/cost-$build.log")" >> evidence/Performance.txt
+            done
           done
           python3 tools/check_career_cost.py evidence/Performance.txt
           timeout 1100 xvfb-run -a -s '-screen 0 1280x720x24' "$engine" --rendering-method gl_compatibility --audio-driver Dummy --resolution 1280x720 --fixed-fps 24 --main-pack "$pack" --script "$PWD/qa/career_review.gd" > evidence/capture.log 2>&1

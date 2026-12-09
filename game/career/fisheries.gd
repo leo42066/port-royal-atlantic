@@ -68,12 +68,24 @@ static func coastal_population(lat:float,lon:float,depth:float,offshore:bool,mon
 static func zone_at(port:Dictionary)->String:
 	return region(port.get("lat",0.),port.get("lon",0.))
 
+# Market membership depends on port geography alone. Catch location and reputation
+# remain individual to each quote, including fish combined in one inventory stack.
+static var market_fish:Dictionary={}
+static func local_species(port:Dictionary)->Dictionary:
+	var location:=Vector2(port.get("lat",0.),port.get("lon",0.))
+	if not market_fish.has(location):
+		var resident:Dictionary={}
+		for offshore in [false,true]:
+			var pool:=coastal_population(location.x,location.y,20. if offshore else 8.,offshore,7)
+			for name in pool:
+				if float(pool[name])>.15:resident[name]=true
+		market_fish[location]=resident
+	return market_fish[location]
+
 static func quote(item:Dictionary,port:Dictionary,base:int)->int:
 	if not item.has("origin_zone"):return base
 	var zone:=zone_at(port)
-	var local:=coastal_population(port.get("lat",0.),port.get("lon",0.),20.,true,7)
-	var coast:=coastal_population(port.get("lat",0.),port.get("lon",0.),8.,false,7)
-	var rare:float=0. if maxf(float(local.get(item.species,0.)),float(coast.get(item.species,0.)))>.15 else BAL.data.rare_market_bonus
+	var rare:float=0. if local_species(port).has(item.species) else BAL.data.rare_market_bonus
 	# Geographic angular separation is continuous at the antimeridian.
 	var origin_lat:=deg_to_rad(float(item.get("catch_lat",0.)))
 	var market_lat:=deg_to_rad(float(port.get("lat",0.)))

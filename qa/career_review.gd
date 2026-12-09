@@ -23,6 +23,8 @@ func run():
 	var bay:Dictionary=g.atlas.ports[dest].city.waterfront.receiving
 	g.foot=bay.front+Vector2(-1.,-1.).rotated(bay.get("yaw",0.));g._process(.016);g.ui.toast.hide()
 	if not g.atlas.at_receiving(dest,g.foot):quit(4);return
+	var doorway:Vector2=g.atlas.at(dest,bay.front)
+	g.eye.look_at(Vector3(doorway.x-g.chart_origin.x,g.eye.global_position.y-.08,doorway.y-g.chart_origin.z))
 	var box:Dictionary=e.packages[str(id)+"/0"];e.move_piece(box,"hand");e.deliver(box,dest)
 	var last:Dictionary=e.packages[str(id)+"/1"];e.move_piece(last,"hand")
 	g.ui.message("Delivering the final package at Boston");g.ui.tick(.016)
