@@ -15,9 +15,9 @@ func run():
 	var lot:Dictionary=e.board[0];lot.qty=2;lot.service=true;lot.barrels=1;lot.origin=0;lot.dest=dest;lot.bonus=0;lot.fee=101;lot.lb=85
 	var id:int=lot.id;e.accept(0)
 	e.career.reputations["Caribbean"]={"points":294}
-	g.open_desk("manifest");g.desk_cmd("book_page","fishing_guide")
+	g.menu("pause");g.menu_cmd("fishing_guide")
 	await capture("Fishing-Guide")
-	g.desk.list.get_parent().ensure_control_visible(g.desk.list.get_child(g.desk.list.get_child_count()/2))
+	g.career_journal.scroll.ensure_control_visible(g.career_journal.list.get_child(g.career_journal.list.get_child_count()/2))
 	await capture("Fishing-Guide-continued")
 	g.resume();g.last_port=dest;g.p=g.atlas.ports[dest].p;g.snap_berth();g._process(.016);g.go_ashore()
 	var bay:Dictionary=g.atlas.ports[dest].city.waterfront.receiving

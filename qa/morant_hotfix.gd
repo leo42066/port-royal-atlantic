@@ -9,6 +9,61 @@ func click():
 	for down in [true,false]:
 		var event:=InputEventMouseButton.new();event.button_index=MOUSE_BUTTON_LEFT;event.pressed=down
 		Input.parse_input_event(event);Input.flush_buffered_events()
+func tap(code:Key):
+	for down in [true,false]:
+		var key:=InputEventKey.new();key.keycode=code;key.physical_keycode=code;key.pressed=down
+		Input.parse_input_event(key);Input.flush_buffered_events()
+
+func visible_button(parent:Control,caption:String)->Button:
+	for button in parent.find_children("*","Button",true,false):
+		if button.is_visible_in_tree() and button.text==caption:return button
+	return null
+
+func click_button(button:Button):
+	var point:=button.get_global_rect().get_center()
+	var move:=InputEventMouseMotion.new();move.position=point;move.global_position=point
+	root.push_input(move,true)
+	for down in [true,false]:
+		var event:=InputEventMouseButton.new();event.position=point;event.global_position=point
+		event.button_index=MOUSE_BUTTON_LEFT;event.pressed=down;root.push_input(event,true)
+
+func capture(name:String):
+	var out:=OS.get_environment("PRA_GUIDE_CAPTURES")
+	if out.is_empty() or DisplayServer.get_name()=="headless":return
+	await process_frame;await RenderingServer.frame_post_draw
+	check(root.get_texture().get_image().save_png(out.path_join(name+".png"))==OK,"captured "+name)
+
+func test_menus(g):
+	var journal=g.career_journal
+	for ashore in [false,true]:
+		g.ashore=ashore
+		tap(KEY_J);await process_frame
+		check(g.page=="desk" and g.journal_page=="manifest" and g.desk.title.text=="Cargo Manifest" and visible_button(g.desk.frame,"Fishing Guide")==null and visible_button(g.desk.frame,"Fishing guide")==null,"J opens cargo manifest aboard and ashore")
+		if not ashore:await capture("Cargo-Manifest")
+		tap(KEY_ESCAPE);tap(KEY_ESCAPE);await process_frame;await process_frame
+		var entry:=visible_button(g.ui.menu,"Fishing Guide")
+		check(g.page=="pause" and entry!=null,"Fishing Guide is directly on the pause menu")
+		if entry==null:return
+		if not ashore:
+			await capture("Pause-Menu")
+			click_button(entry)
+		else:
+			entry.grab_focus();tap(KEY_ENTER)
+		await process_frame;await process_frame
+		var labels:PackedStringArray=[]
+		for label in journal.list.find_children("*","Label",true,false):labels.append(label.text)
+		var shown:=0
+		for row in Fish.guide_rows():
+			if labels.has(row.name+" · Landed") or labels.has(row.name+" · Still to catch"):shown+=1
+		check(g.page=="fishing_guide" and journal.page_box.visible and shown==43 and labels.has("Species landed · 1 / 43") and labels.has("Bar jack · Landed"),"pause guide shows all 43 fish and the saved catch count")
+		var before:float=g.clock;g._physics_process(1.0)
+		check(g.clock==before,"the guide keeps voyage time paused")
+		if not ashore:await capture("Fishing-Guide")
+		tap(KEY_ESCAPE);await process_frame
+		check(g.page=="pause" and g.ui.menu.visible,"Escape returns from the guide to pause")
+		tap(KEY_ESCAPE);await process_frame
+		check(g.page=="","second Escape resumes the voyage")
+
 func run():
 	var g=load("res://voyage.tscn").instantiate();root.add_child(g)
 	var morant:int=g.atlas.ports.find_custom(func(port):return port.name=="Port Morant")
@@ -37,12 +92,8 @@ func run():
 	check(g.econ.rod.is_empty() and g.econ.gear.bait==291 and g.econ.pantry.bag.size()==1 and g.ui.toast.text.contains("Collected"),"next click collects retained catch only once without using bait")
 	g.pitch=-.16;g._process(.02);click();check(g.econ.rod.get("phase")=="cast","can cast again after collecting")
 	g.angling.put_away(false)
-	g.open_desk("manifest");g.desk_cmd("book_page","fishing_guide")
-	var rows:=Fish.guide_rows()
-	var labels:PackedStringArray=[]
-	for n in g.desk.list.find_children("*","Label",true,false):
-		if n is Label:labels.append(n.text)
-	check(rows.size()==43 and labels.has("Species landed · 1 / 43") and labels.has("Bar jack · Landed"),"journal guide shows all 43 species and this career's catches")
+	await test_menus(g)
+	g.ashore=false
 	var guide_path:=OS.get_environment("PRA_GUIDE_PATH")
 	if not guide_path.is_empty():
 		var file:=FileAccess.open(guide_path,FileAccess.WRITE);file.store_string(Fish.guide_markdown());file.close()

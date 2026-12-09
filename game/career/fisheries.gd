@@ -145,6 +145,6 @@ static func guide_rows()->Array:
 	return rows
 
 static func guide_markdown()->String:
-	var lines:=PackedStringArray(["# Port Royal Atlantic · Fishing guide","","Equip the fishing pole, face open water and cast. Bait is taken when the line goes out. Hold the pull control during a fight and release it to ease tension.","","Press J, then Fishing guide to see which species your career has landed. Jamaica is in the Tropical Atlantic. The Great Lakes, St. Lawrence and Mississippi are the freshwater fisheries. All other listed regions are saltwater.","","| Species | Where to fish | Best bet |","| --- | --- | --- |"])
+	var lines:=PackedStringArray(["# Port Royal Atlantic · Fishing guide","","Equip the fishing pole, face open water and cast. Bait is taken when the line goes out. Hold the pull control during a fight and release it to ease tension.","","Press Esc and choose Fishing Guide to see which species your career has landed. Jamaica is in the Tropical Atlantic. The Great Lakes, St. Lawrence and Mississippi are the freshwater fisheries. All other listed regions are saltwater.","","| Species | Where to fish | Best bet |","| --- | --- | --- |"])
 	for row in guide_rows():lines.append("| %s | %s | %s |"%[row.name,row.regions,row.tip])
 	return "\n".join(lines)+"\n"

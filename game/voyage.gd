@@ -359,7 +359,7 @@ func menu(id:String):
 	title_theme.set_title(id == "start" or (id == "settings" and not active and not voyage_music.engaged), id == "start")
 	inventory.hide();preferences.hide();journal_shade.visible=id=="settings"
 	page=id;charts=false;desk.frame.hide();Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
-	if id in ["reputation","statistics"]:
+	if id in career_journal.PAGES:
 		journal_shade.show();ui.menu.hide();ui.hud.hide();ui.map_panel.hide()
 		career_journal.show_tab(id);return
 	if id=="settings":
@@ -425,7 +425,7 @@ func resume():
 	inventory.hide()
 	page="";charts=false;desk.frame.hide();ui.map_panel.hide();ui.play();Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 func menu_cmd(cmd:String):
-	if active and cmd in ["reputation","statistics"]:menu(cmd);return
+	if active and cmd in career_journal.PAGES:menu(cmd);return
 	if cmd=="load_list":
 		menu("load_list")
 		var options:OptionButton=ui.options.get_node("SavedVoyages")
@@ -812,7 +812,7 @@ func _input(e:InputEvent):
 			if page=="settings" and preferences.section=="Graphics":preferences.show_section("Graphics")
 		if k==KEY_ESCAPE:
 			if page == "inventory":close_inventory()
-			elif page in ["reputation","statistics"]:menu("pause")
+			elif page in career_journal.PAGES:menu("pause")
 			elif page=="fish_keys":menu("settings")
 			elif page in ["desk","chart","pause","grill","chest"]:resume()
 			elif page=="" and active:menu("pause")

@@ -1,6 +1,8 @@
 extends Control
 const Catalog=preload("res://fishing/catalog.gd")
 const Weight=preload("res://ui/weight.gd")
+const Fisheries=preload("res://career/fisheries.gd")
+const PAGES={"reputation":"Reputation","statistics":"Statistics","fishing_guide":"Fishing Guide"}
 const GROUPS=["Sailing","Freight","Fishing","Finances","Survival","Exploration","Species records"]
 var game
 var category:="Sailing"
@@ -8,6 +10,7 @@ var receipt:PanelContainer
 var sequence:Tween
 var notices:Array=[]
 var page_box:PanelContainer
+var scroll:ScrollContainer
 var list:VBoxContainer
 var tabs:VBoxContainer
 var heading:Label
@@ -23,7 +26,7 @@ func setup(g):
 	heading=game.ui.label(column,"",29,game.ui.GOLD)
 	var body:=HBoxContainer.new();column.add_child(body);body.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	tabs=VBoxContainer.new();tabs.custom_minimum_size.x=178;body.add_child(tabs)
-	var scroll:=ScrollContainer.new();body.add_child(scroll);scroll.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	scroll=ScrollContainer.new();body.add_child(scroll);scroll.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 	list=VBoxContainer.new();scroll.add_child(list);list.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation",5)
@@ -44,13 +47,15 @@ func reset_receipts():
 	receipt.hide()
 
 func show_tab(id:String):
-	move_to_front();page_box.show();heading.text="Regional reputation" if id=="reputation" else "Career statistics"
-	clear(tabs);clear(list);list.get_parent().scroll_vertical=0
-	for item in ["reputation","statistics"]:
-		var tab:Button=game.ui.button(tabs,item.capitalize(),"");tab.disabled=item==id
+	move_to_front();page_box.show();heading.text={"reputation":"Regional reputation","statistics":"Career statistics","fishing_guide":"Fishing Guide"}[id]
+	clear(tabs);clear(list);scroll.scroll_vertical=0
+	for item in PAGES:
+		var tab:Button=game.ui.button(tabs,PAGES[item],"");tab.disabled=item==id
 		tab.pressed.connect(game.menu_cmd.bind(item))
 	if id=="reputation":
 		display_reputations()
+	elif id=="fishing_guide":
+		display_fishing_guide()
 	else:
 		tabs.add_child(HSeparator.new())
 		for item in GROUPS:
@@ -59,6 +64,34 @@ func show_tab(id:String):
 		display_stats()
 	for button in tabs.get_children():
 		if button is Button and not button.disabled:button.grab_focus();break
+	if id=="fishing_guide":
+		var bar:=scroll.get_v_scroll_bar()
+		bar.focus_mode=Control.FOCUS_ALL
+		bar.grab_focus()
+
+func display_fishing_guide():
+	var catches:Dictionary=game.econ.gear.get("catch_record",{})
+	var rows:=Fisheries.guide_rows()
+	var landed:=0
+	for row in rows:
+		if int(catches.get(row.name,0))>0:landed+=1
+	game.ui.label(list,"Species landed · %d / %d"%[landed,rows.size()],18,game.ui.GOLD)
+	var note:Label=game.ui.label(list,"Jamaica is in the Tropical Atlantic. The Great Lakes, St. Lawrence and Mississippi are freshwater fisheries.",15,game.ui.SOFT)
+	note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	for row in rows:
+		var strip:=HBoxContainer.new();list.add_child(strip)
+		var icon:=TextureRect.new();strip.add_child(icon)
+		icon.texture=game.inventory.meal_icon(row.name,false)
+		icon.custom_minimum_size=Vector2(84,44)
+		icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		var details:=VBoxContainer.new();strip.add_child(details);details.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		var status:="Landed" if int(catches.get(row.name,0))>0 else "Still to catch"
+		game.ui.label(details,"%s · %s"%[row.name,status],17,game.ui.INK)
+		var water:Label=game.ui.label(details,row.regions+"  ·  "+row.tip,15,game.ui.SOFT)
+		water.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		list.add_child(HSeparator.new())
+
 func select_group(item:String):
 	category=item;show_tab("statistics")
 

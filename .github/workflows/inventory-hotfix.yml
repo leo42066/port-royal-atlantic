@@ -1,4 +1,4 @@
-name: Package and verify the Playtest 9 fishing and careers
+name: Package and verify the Playtest 9.1 pause-menu correction
 on:
   workflow_dispatch:
   workflow_call:
@@ -16,8 +16,8 @@ jobs:
     env:
       GAME: leo42066/port-royal-atlantic
       INPUTS: leo42066/port-royal-build-inputs
-      TAG: v0.6.4-playtest.9
-      ZIP: Port-Royal-Atlantic-0.6.4-playtest.9-Full-Windows-x64.zip
+      TAG: v0.6.4-playtest.9.1
+      ZIP: Port-Royal-Atlantic-0.6.4-playtest.9.1-Full-Windows-x64.zip
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,15 +33,15 @@ jobs:
         shell: pwsh
         run: |
           if (!$env:GH_TOKEN) { throw "This runner cannot read the previous private Windows release." }
-          gh release download v0.6.4-playtest.8.2 --repo $env:INPUTS -p Port-Royal-Atlantic-0.6.4-playtest.8.2-Full-Windows-x64.zip -O original.zip
+          gh release download v0.6.4-playtest.9 --repo $env:INPUTS -p Port-Royal-Atlantic-0.6.4-playtest.9-Full-Windows-x64.zip -O original.zip
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          if ((Get-FileHash original.zip).Hash -ne 'c6079f2c93ab222cc3a34c741d8d9ff6f5461c545f984f24d4bbeecaddcd3b2a') { throw 'Original release checksum mismatch' }
+          if ((Get-FileHash original.zip).Hash -ne '7dbdd64d397d92f8c96a4504ce1569bc4c58d2c774b591b217242c46636edff7') { throw 'Original release checksum mismatch' }
       - name: Preserve a career from the original Windows executable
         shell: pwsh
         run: |
           python -m zipfile -e original.zip original
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python tools/test_inventory_windows.py baseline original/Port-Royal-Atlantic-0.6.4-playtest.8.2 fixture.cfg
+          python tools/test_inventory_windows.py baseline original/Port-Royal-Atlantic-0.6.4-playtest.9 fixture.cfg
       - name: Build the full game and run Windows acceptance
         shell: pwsh
         run: |
@@ -49,8 +49,8 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - uses: actions/download-artifact@v4
         with:
-          name: career-visual-checks
-          path: stage/Review/Career
+          name: guide-menu-checks
+          path: stage/Review/Playtest9.1
       - name: Run native Windows acceptance
         shell: pwsh
         run: python tools/test_inventory_windows.py accept stage fixture.cfg
@@ -58,7 +58,7 @@ jobs:
         shell: pwsh
         run: |
           $actual=(Get-FileHash stage/PortRoyalAtlantic.pck).Hash.ToLower()
-          if ((Get-Content stage/Review/Career/pack.sha256).Trim() -ne $actual) { throw "Visual checks used a different game pack" }
+          if ((Get-Content stage/Review/Playtest9.1/pack.sha256).Trim() -ne $actual) { throw "Visual checks used a different game pack" }
           python tools/inventory_hotfix.py package stage $env:ZIP
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python tools/test_inventory_windows.py verify $env:ZIP fixture.cfg
@@ -70,10 +70,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
-          $files=@($env:ZIP,'SHA256SUMS.txt','stage/ACCEPTANCE-9.txt','reviews/playtest-9/Fishing-balance.csv','FISHING-GUIDE.md','PLAYTEST-9.md','stage/Review/Career/Fishing-Guide.png','stage/Review/Career/Regional-Reputation.png','stage/Review/Career/Career-Statistics.png','stage/Review/Career/Delivery-Reputation.mp4','stage/Review/Career/Performance.txt')
+          $files=@($env:ZIP,'SHA256SUMS.txt','stage/ACCEPTANCE-9.1.txt','PLAYTEST-9.1.md','FISHING-GUIDE.md','stage/Review/Playtest9.1/Pause-Menu.png','stage/Review/Playtest9.1/Fishing-Guide.png','stage/Review/Playtest9.1/Cargo-Manifest.png')
           gh release view $env:TAG --repo $env:GITHUB_REPOSITORY 2>$null
           if ($LASTEXITCODE -ne 0) {
-            gh release create $env:TAG --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --draft --prerelease --title "Port Royal Atlantic 0.6.4 Playtest 9" --notes-file PLAYTEST-9.md
+            gh release create $env:TAG --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --draft --prerelease --title "Port Royal Atlantic 0.6.4 Playtest 9.1" --notes-file PLAYTEST-9.1.md
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
           gh release upload $env:TAG --repo $env:GITHUB_REPOSITORY @files --clobber
@@ -97,43 +97,25 @@ jobs:
         env:
           GH_TOKEN: ${{ github.repository == 'leo42066/port-royal-build-inputs' && github.token || secrets.PRA_FORGE_INPUTS_READ }}
         run: |
-          gh release download v0.6.4-playtest.8.2 --repo leo42066/port-royal-build-inputs -p Port-Royal-Atlantic-0.6.4-playtest.8.2-Full-Windows-x64.zip -O previous.zip
+          gh release download v0.6.4-playtest.9 --repo leo42066/port-royal-build-inputs -p Port-Royal-Atlantic-0.6.4-playtest.9-Full-Windows-x64.zip -O previous.zip
           python3 tools/inventory_hotfix.py prepare stage previous.zip
           curl -fLsS --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip -o editor.zip
           unzip -q editor.zip -d editor
-      - name: Capture the integrated career menus and delivery and compare sailing cost
+      - name: Exercise pause and manifest controls and capture the three screens
         env:
           LP_NUM_THREADS: '3'
         run: |
           set -euo pipefail
-          if ! command -v ffmpeg >/dev/null; then
-            sudo apt-get update -qq
-            sudo apt-get install -y --no-install-recommends ffmpeg
-          fi
-          mkdir -p evidence previous
+          mkdir evidence
           engine=$(realpath editor/Godot*)
           pack=$(realpath stage/PortRoyalAtlantic.pck)
-          unzip -q previous.zip '*/PortRoyalAtlantic.pck' -d previous
-          base=$(realpath previous/*/PortRoyalAtlantic.pck)
           sha256sum "$pack" | cut -d' ' -f1 > evidence/pack.sha256
-          export PRA_CAPTURES="$PWD/evidence" PRA_MIGRATION_FIXTURE="$PWD/evidence/prior-career.cfg"
-          "$engine" --headless --main-pack "$base" --script "$PWD/qa/career_save_fixture.gd" > evidence/fixture.log 2>&1
-          grep -q '8.2 FIXTURE true' evidence/fixture.log
-          for build in baseline candidate candidate baseline; do
-            path="$pack"; if [ "$build" = baseline ]; then path="$base"; fi
-            "$engine" --headless --main-pack "$path" --script "$PWD/qa/career_cost.gd" > "evidence/cost-$build.log" 2>&1
-            if grep -E '^SCRIPT ERROR:|^ERROR:' "evidence/cost-$build.log"; then exit 1; fi
-            for metric in SAILING_CPU SHOP_CPU; do
-              echo "$build $(grep "$metric" "evidence/cost-$build.log")" >> evidence/Performance.txt
-            done
-          done
-          python3 tools/check_career_cost.py evidence/Performance.txt
-          timeout 1100 xvfb-run -a -s '-screen 0 1280x720x24' "$engine" --rendering-method gl_compatibility --audio-driver Dummy --resolution 1280x720 --fixed-fps 24 --main-pack "$pack" --script "$PWD/qa/career_review.gd" > evidence/capture.log 2>&1
-          grep -q 'CAREER VISUALS complete' evidence/capture.log
-          if grep -E '^SCRIPT ERROR:|^ERROR:' evidence/capture.log evidence/fixture.log; then exit 1; fi
-          ffmpeg -v error -framerate 24 -i evidence/frames/frame-%03d.jpg -c:v libx264 -crf 19 -pix_fmt yuv420p -movflags +faststart evidence/Delivery-Reputation.mp4
-          rm -r evidence/frames
+          export PRA_GUIDE_CAPTURES="$PWD/evidence"
+          timeout 600 xvfb-run -a -s '-screen 0 1280x720x24' "$engine" --rendering-method gl_compatibility --audio-driver Dummy --resolution 1280x720 --main-pack "$pack" --script "$PWD/qa/morant_hotfix.gd" > evidence/menu.log 2>&1 || { tail -80 evidence/menu.log; exit 1; }
+          grep -q 'MORANT failures=0' evidence/menu.log
+          if grep -E '^SCRIPT ERROR:|^ERROR:' evidence/menu.log; then exit 1; fi
+          for screen in Pause-Menu Fishing-Guide Cargo-Manifest; do test -s "evidence/$screen.png"; done
       - uses: actions/upload-artifact@v4
         with:
-          name: career-visual-checks
+          name: guide-menu-checks
           path: evidence/

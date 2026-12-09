@@ -20,7 +20,7 @@ func display(type:String,port:int,e,a):
 	super.display(type,port,e,a)
 	var office:bool=type=="clerk" and clerk_tab=="Freight"
 	portrait.visible=not office and type in ["shop","clerk"]
-	frame.offset_left=-555 if office or type in ["manifest","fishing_guide"] else -424
+	frame.offset_left=-555 if office or type=="manifest" else -424
 	frame.offset_right=-frame.offset_left
 	frame.offset_top=-324 if office else -271
 	frame.offset_bottom=-frame.offset_top
@@ -100,7 +100,7 @@ func display(type:String,port:int,e,a):
 		check=control(footer,"Confirm","checkout",0)
 		control(footer,"Clear","market_clear",0)
 		refresh_bill(e,port,supply_rows)
-	elif type in ["catalog","awards","log","recovery","fishing_guide"]:
+	elif type in ["catalog","awards","log","recovery"]:
 		portrait.hide()
 		var g=get_parent()
 		if type=="catalog":
@@ -130,23 +130,7 @@ func display(type:String,port:int,e,a):
 			var quote:=Ledger.rescue(g,false)
 			line(quote)
 			if quote.begins_with("Move"):control(list,"Confirm local recovery","recover",0)
-		elif type=="fishing_guide":
-			var catches:Dictionary=e.gear.get("catch_record",{})
-			var rows:=preload("res://career/fisheries.gd").guide_rows()
-			var completed:=0
-			for row in rows:
-				if int(catches.get(row.name,0))>0:completed+=1
-			line("Species landed · %d / %d"%[completed,rows.size()])
-			yard_note("Jamaica is in the Tropical Atlantic. Great Lakes, St. Lawrence and Mississippi are freshwater fisheries.")
-			for row in rows:
-				var strip:=HBoxContainer.new();list.add_child(strip)
-				var pic:=TextureRect.new();pic.texture=g.inventory.meal_icon(row.name,false)
-				pic.custom_minimum_size=Vector2(84,42);pic.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;pic.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;strip.add_child(pic)
-				g.ui.label(strip,("%s · Landed" if int(catches.get(row.name,0))>0 else "%s · Still to catch")%row.name,17,g.ui.INK)
-				yard_note(row.regions+"  ·  "+row.tip)
-			control(tabs,"Achievements","book_page","awards")
 		elif type=="awards":
-			control(tabs,"Fishing guide","book_page","fishing_guide")
 			Ledger.awards(g)
 			if e.gear.achievements.is_empty():line("No milestones recorded yet.")
 			for key in e.gear.achievements:line(key+" · "+Ledger.timestamp(g,e.gear.achievements[key]))
@@ -158,7 +142,7 @@ func display(type:String,port:int,e,a):
 				yard_note("%s → %s%s · %s to %s · %.1f h · %.2f NM · %d packages · %d silver · contracts %s"%[a.ports[trip.from].name,a.ports[trip.to].name," (new port)" if trip.discovery else "",Ledger.timestamp(g,trip.start),Ledger.timestamp(g,trip.end),(trip.end-trip.start)/3600.,trip.m/1852.,trip.delivered,trip.earnings,str(trip.contracts)])
 		if type!="catalog":control(tabs,"Manifest","book_page","manifest")
 	elif type=="manifest":
-		for item in [["Logbook","log"],["Achievements","awards"],["Fishing guide","fishing_guide"],["Grounding recovery","recovery"]]:control(tabs,item[0],"book_page",item[1])
+		for item in [["Logbook","log"],["Achievements","awards"],["Grounding recovery","recovery"]]:control(tabs,item[0],"book_page",item[1])
 		clear(list)
 		line("Freight aboard · %s   /   Rated payload · %s   /   %d package slots"%[Weight.pounds(e.loaded_freight_lb()),Weight.grams(e.Fleet.SLOTS[e.hull]*30000.),e.Fleet.SLOTS[e.hull]])
 		if e.lots.is_empty():line("No freight booked.")

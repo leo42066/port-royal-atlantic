@@ -136,6 +136,7 @@ func show_menu(kind:String,can_resume:bool,heavy:bool,squall:bool,roll:bool,low:
 		if not heavy:button(options,"Save voyage","save")
 		var reports:=HBoxContainer.new();options.add_child(reports)
 		button(reports,"Reputation","reputation");button(reports,"Statistics","statistics")
+		button(options,"Fishing Guide","fishing_guide")
 		button(options,"Controls & settings","settings");button(options,"Return to title","title")
 	first.grab_focus()
 
