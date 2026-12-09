@@ -1,12 +1,13 @@
 extends "res://hold.gd"
 
-const FITTINGS=preload("res://art/ketch/ketch_hold.glb")
+const FITTINGS="res://art/ketch/ketch_hold.glb"
 const CASK=preload("res://assets/cask.glb")
 const CRATE=preload("res://assets/wooden_crate_01.glb")
 func build(_beam:float,_loa:float,_detailed:=false):
 	width=4.36;length=9.92
-	var shell=FITTINGS.instantiate();add_child(shell)
-	shell.find_child("FreightRacks",true,false).free()
+	var shell=load(FITTINGS).instantiate();add_child(shell)
+	var racks=shell.find_child("FreightRacks",true,false)
+	if racks:racks.free()
 	preload("res://art/ketch/beam.gd").fit(shell,["HoldCeilingAndSole","BulkheadsAndCompanion"])
 	for part in shell.find_children("*","MeshInstance3D",true,false):part.layers=2
 	for z in [-1.30,4.72]:
@@ -44,20 +45,6 @@ func contents(lots:Array,goods:Dictionary,ports:Array):
 			label.font_size=23;label.pixel_size=.00095;label.modulate=Color("#eddbad")
 			label.position=Vector3(-side*(.251 if barrel else .261),.32 if barrel else .14,0)
 			label.rotation.y=-side*PI/2.;slot+=1
-
-func walk_aisle(point:Vector2,delta:Vector2)->Vector2:
-	var result=point
-	for movement in [Vector2(delta.x,0),Vector2(0,delta.y)]:
-		var q=result+movement
-		q.y=clampf(q.y,-4.00,5.33)
-		var half_width := working_half_width(q.y)-.19
-		q.x=clampf(q.x,-half_width,half_width)
-		# Leave room for the aft doorway and its open leaf.
-		if absf(q.y-3.15)<.24 and absf(q.x)>.28:continue
-		if q.y>3.37:q.x=clampf(q.x,-.27,.28)
-		result=q
-	return result
-
 
 static func working_half_width(z:float)->float:
 	# The inside of the curved hull tapers toward either end of the hold.

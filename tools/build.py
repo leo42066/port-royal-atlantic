@@ -149,7 +149,11 @@ def main():
     parser.add_argument("--forge-kit", type=Path, help="Confirmed cumulative 1.8.0 developer kit for local builds.")
     parser.add_argument("--forge-runtime", type=Path, help="Publisher addon archive; set PRA_FORGE_180_SHA256 for its exact bytes.")
     parser.add_argument("--godot", default="godot", help="Godot 4.7.2 stable executable for texture imports.")
+    parser.add_argument("--fleet",type=Path,default=ROOT/"fleet-runtime.zip",help="Output from tools/fleet_import.py")
+    parser.add_argument("--marine-gear",type=Path,default=ROOT/"MarineGear.zip",help="Approved Fishing 2.0 game archive")
     args = parser.parse_args()
+    if not args.fleet.is_file() or not args.marine_gear.is_file():
+        parser.error("Provide --fleet and --marine-gear so a clean build cannot silently keep the old fleet.")
     runtime_stage, night_watch = forge_runtime.prepare(ROOT, args.forge_kit, args.forge_runtime)
     weather_files = forge_pack.prepare(ROOT, args.forge_from, args.godot)
     out = args.out.resolve()
@@ -164,6 +168,9 @@ def main():
             changes = write_pack(stream, args.cache, weather_files, night_watch)
         if not changes and digest(pack) != LAYOUT["gamepack_sha256"]:
             raise ValueError("Baseline game pack checksum mismatch; check Git status for edited runtime assets.")
+        from inventory_hotfix import patch_pack
+        patch_pack(pack,args.fleet)
+        shutil.copy2(args.marine_gear,stage/"MarineGear.zip")
         with ZipFile(ROOT / "runtime/windows/godot-template.zip") as template:
             (stage / "PortRoyalAtlantic.exe").write_bytes(template.read("PortRoyalAtlantic.exe"))
         shutil.copytree(ROOT / "windows", stage, dirs_exist_ok=True)

@@ -195,7 +195,7 @@ func _ready():
 	# Export templates run the same fixed QA scripts through their normal startup scene.
 	var suite:=OS.get_environment("PRA_HOTFIX_QA")
 	if DisplayServer.get_name()=="headless" and not suite.is_empty() and not get_tree().has_meta("inventory_qa"):
-		if suite in ["fishing2","inventory_hotfix","inventory_migration","angling","fish_market_awards","career_systems","loose_gear","voyage_two","ship_lanterns","morant_hotfix","ground_tackle_inspection","sea_strike_audio","extended_watch","career_expansion","navigation_hud","maritime_review"]:
+		if suite in ["fleet_holds","cargo","hold_watch","fishing2","inventory_hotfix","inventory_migration","angling","fish_market_awards","career_systems","loose_gear","voyage_two","ship_lanterns","morant_hotfix","ground_tackle_inspection","sea_strike_audio","extended_watch","career_expansion","navigation_hud","maritime_review"]:
 			get_tree().set_meta("inventory_qa",true)
 			var tree:=get_tree()
 			var runner:Script=load("res://review/hotfix_tests/"+suite+".gd")
@@ -206,6 +206,7 @@ func _ready():
 			queue_free()
 			tree.call_deferred("_initialize")
 
+var sole
 func build_ship():
 	dock_contact.select_hull(econ.hull)
 	if is_instance_valid(vessel):remove_child(vessel);vessel.queue_free()
@@ -252,6 +253,7 @@ func build_ship():
 	ocean.water_mat.set_shader_parameter("hull_widths",widths)
 	ocean.water_mat.set_shader_parameter("hull_length",stow.length)
 	passage.fit()
+	sole=preload("res://hold_floor.gd").new(econ.hull,passage,stow) if passage.door_rig else null
 	lookout.fit(self)
 	if econ.check_old_layout or econ.transit_count()>0:
 		stow.land_old_freight(tied or ashore or p.distance_to(atlas.ports[last_port].p)<18.)
@@ -698,9 +700,10 @@ func read_save(selected:="")->bool:
 		passage.restore(c)
 		if vessel.ocean_rig:vessel.ocean_rig.in_cabin=not (helm or below or ashore) and deck.y>=5.*vessel.ocean_rig.scale.z and c.get_value("ship","aft_cabin",false)
 		if vessel.merchant:vessel.merchant.in_cabin=not (helm or below or ashore) and deck.y>=5. and c.get_value("ship","merchant_cabin",false)
-		if vessel.cargo_rig:
-			if below:below_at=interior.walk_aisle(below_at,Vector2.ZERO)
-			elif helm:deck=helm_position()
+		if below and sole:
+			below_at=sole.restore(below_at)
+		elif vessel.cargo_rig:
+			if helm:deck=helm_position()
 			else:deck=vessel.cargo_rig.restore_footing(deck)
 		ui.chart.home=last_port
 		ui.chart.marks=c.get_value("navigation","marks",PackedVector2Array())
@@ -1069,9 +1072,8 @@ func apply_walk(d:Vector2,dt:float):
 		passage.step(d,dt)
 		return
 	if below:
-		if vessel.cargo_rig:
-			below_at=interior.walk_aisle(below_at,d*dt*1.8);return
-		below_at+=d*dt*1.8;below_at.x=clampf(below_at.x,-interior.width*.16,interior.width*.16);below_at.y=clampf(below_at.y,-interior.length*.4,interior.length*.4);return
+		if sole:below_at=sole.slide(below_at,d*dt*pace)
+		return
 	if ashore:
 		var h=ocean.harbors.get(last_port)
 		if h==null:return
@@ -1164,10 +1166,9 @@ func _physics_process(dt:float):
 	if page=="" and not helm and station=="":
 		var old_route:int=passage.route
 		var old_deck:Vector2=deck
-		var old_below:Vector2=below_at
 		walk(dt)
-		if old_route==passage.FREE and passage.route==passage.FREE and not ashore and (stow.blocks_walk(old_below if below else old_deck,below_at if below else deck,below) or (not below and galley.blocks_walk(old_deck,deck))):
-			deck=old_deck;below_at=old_below
+		if old_route==passage.FREE and passage.route==passage.FREE and not ashore and not below and (stow.blocks_walk(old_deck,deck,false) or galley.blocks_walk(old_deck,deck)):
+			deck=old_deck
 	if page=="" and station=="lookout":lookout.move(dt,key(KEY_W)-key(KEY_S))
 	if helm or station=="halyard":sail=clampf(sail+(key(KEY_W)-key(KEY_S))*dt*(.43 if econ.coastal else .33),0.,1.)
 	if helm or station=="sheet":trim=clampf(trim+(key(KEY_R)-key(KEY_Q))*dt*.43,0.,1.)

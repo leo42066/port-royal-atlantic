@@ -19,7 +19,11 @@ func watch():
 		g.stow.sync()
 		for n in 65:await physics_frame
 		print("STAGE ",i," ",g.stow.bodies[box.uid].position," ", g.stow.bodies[box.uid].rotation," support ",g.stow.bodies["919/0"].position)
-	var rod=g.angling.tackle
+	g.econ.gear.pole=true
+	g.angling.saved_equipment()
+	g.angling.select(0)
+	g.angling.draw(g.clock)
+	var rod=g.angling.views[0]
 	var failure:=false
 	if dest!="":
 		for ui in g.find_children("*","CanvasLayer",true,false):ui.hide()
@@ -36,12 +40,12 @@ func watch():
 				g.heel=.09*sin(float(n)*.05)
 			g.stow.step(1./60.)
 			g._process(1./60.)
-			rod.draw(g,{},g.clock,1.,1.)
+			g.angling.draw(g.clock)
 			if n<120:continue
 			if dest!="" and moving and n<192:
 				RenderingServer.force_draw(false)
 				root.get_texture().get_image().save_png(dest.path_join("hold-%02d.png"%(n-120)))
-			var pts:={"rod_tip":g.eye.to_local(rod.tip.global_position),"boards":g.eye.to_local(g.interior.to_global(Vector3(.65,0,0)))}
+			var pts:={"rod_tip":g.eye.to_local(rod.joint(rod.parts.rod,"LineOut")),"boards":g.eye.to_local(g.interior.to_global(Vector3(.65,0,0)))}
 			for uid in g.stow.bodies:
 				pts["physical"+str(uid)]=g.stow.bodies[uid].position
 				pts["visible"+str(uid)]=g.eye.to_local(g.stow.visuals[uid].global_position)
@@ -61,4 +65,5 @@ func watch():
 	var drop:=y-top.position.y
 	print("SUPPORT REMOVED upper crate dropped ",drop," m")
 	if drop<.2:failure=true
-	quit(int(failure))
+	print("HOLD WATCH failures=",int(failure))
+	g.free();quit(int(failure))

@@ -1,7 +1,7 @@
 extends Node3D
 
-const MODEL=preload("res://art/sloop/sloop_structure.glb")
-const CANVAS=preload("res://art/sloop/sloop_canvas.glb")
+const MODEL="res://art/sloop/sloop_structure.glb"
+const CANVAS="res://art/sloop/sloop_canvas.glb"
 const CLOTH_SHADER=preload("res://art/sloop/working_canvas.gdshader")
 const GOOSENECK=Vector3(0,3.05,-1.28)
 const MASTHEAD=Vector3(0,9.79,-1.28)
@@ -18,7 +18,7 @@ var hatch_angle:=0.
 var hatch_target:=0.
 
 func build():
-	var hull:=MODEL.instantiate()
+	var hull:=preload("res://art/fleet_detail.gd").scene(self,MODEL).instantiate()
 	add_child(hull)
 	add_child(traveller)
 	traveller.position=GOOSENECK
@@ -37,7 +37,7 @@ func build():
 		leaf.position=-hinge.position
 		leaf.layers=3
 		hatch_hinges.append(hinge)
-	var canvas:=CANVAS.instantiate()
+	var canvas:=preload("res://art/fleet_detail.gd").scene(self,CANVAS).instantiate()
 	add_child(canvas)
 	for sail_name in ["Mainsail","Headsail"]:
 		var mi:MeshInstance3D=canvas.find_child(sail_name,true,false)

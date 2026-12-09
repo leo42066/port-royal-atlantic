@@ -170,7 +170,7 @@ func run():
 		for uid in initial:max_jitter=maxf(max_jitter,initial[uid].distance_to(g.stow.bodies[uid].position))
 	check(valid and placed==28 and lb==2540,"Rear-to-front 20 × 85 lb and 8 × 105 lb, through actual held-item release and contacts")
 	check(max_jitter<.012,"At berth worst local drift over 60 ticks = %.4f m"%max_jitter)
-	check(g.interior.walk_aisle(Vector2.ZERO,Vector2(1.30,0)).x>1.25 and not g.stow.blocks_walk(Vector2.ZERO,Vector2(0,-.15),true),"Walkable clear centre aisle beside loaded stacks")
+	check(g.sole.slide(Vector2(0,-3.25),Vector2(1.30,0)).x>1.25 and not g.stow.blocks_walk(Vector2.ZERO,Vector2(0,-.15),true),"Walkable outboard sole forward of loaded stacks")
 	var top_count:=0
 	for uid in initial:
 		if (initial[uid]-g.stow.HOLD_OFFSET).y>1.19:top_count+=1

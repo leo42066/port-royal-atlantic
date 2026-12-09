@@ -214,8 +214,8 @@ func size_of(box: Dictionary) -> Vector3:
 	return (Vector3(.55,.73,.55) if box.kind=="Barrel" else Vector3(.63,.48,.53))*scale_factor
 
 func geometry(box: Dictionary) -> Node3D:
-	var root:=Node3D.new()
 	if box.kind=="Chest":return make_chest()
+	var root:=Node3D.new()
 	if box.kind=="Candle":
 		var wax:=CylinderMesh.new()
 		wax.top_radius=.024;wax.bottom_radius=.025;wax.height=.12
@@ -363,6 +363,7 @@ func spawn_box(box: Dictionary):
 	host.add_child(art)
 	layer_for(art,2 if below else 1)
 	var body:=RigidBody3D.new()
+	if below:body.set_collision_layer_value(2,true)
 	body.mass=float(box.lb)*.453592
 	body.continuous_cd=true
 	body.linear_damp=.36
@@ -694,8 +695,24 @@ func set_paused(value: bool):
 		paused_space=value
 		PhysicsServer3D.space_set_active(pocket.world_3d.space,not value)
 
+# Query the actual rigid-body shapes, including rotated stacks and tipped barrels.
+# Bit 2 is additional query visibility only. Existing freight contacts stay on bit 1.
+var walker:PhysicsShapeQueryParameters3D
+func occupied_floor(at:Vector2)->bool:
+	if bodies.is_empty():return false
+	if walker==null:
+		walker=PhysicsShapeQueryParameters3D.new()
+		var cylinder:=CylinderShape3D.new()
+		cylinder.radius=preload("res://hold_floor.gd").RADIUS
+		cylinder.height=1.49
+		walker.shape=cylinder
+		walker.collision_mask=2
+	walker.transform=Transform3D(Basis.IDENTITY,HOLD_OFFSET+Vector3(at.x,.795,at.y))
+	return not space.get_world_3d().direct_space_state.intersect_shape(walker,1).is_empty()
+
 func blocks_walk(here: Vector2, next: Vector2, below: bool) -> bool:
-	var where:="hold" if below else "deck"
+	if below:return occupied_floor(next)
+	var where:="deck"
 	for uid in bodies:
 		if boxes[uid].where!=where: continue
 		var p:Vector3=visuals[uid].position

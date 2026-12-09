@@ -12,7 +12,7 @@ func piece(point:Vector3,extent:Vector3,material:Material,tilt=0.):
 func build(beam:float,loa:float,detailed:=false):
 	width=maxf(2.55,beam*.78);length=maxf(5.,loa*.57)
 	if detailed:
-		var shell=preload("res://art/sloop/sloop_hold.glb").instantiate()
+		var shell=load("res://art/sloop/sloop_hold.glb").instantiate()
 		# Fit the lining beneath the real deck. At its authored height the ceiling
 		# rose through the planking whenever the hatch made layer 2 visible.
 		shell.scale.y=.87

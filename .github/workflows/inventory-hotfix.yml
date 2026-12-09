@@ -1,4 +1,4 @@
-name: Package and verify the Playtest 10 fishing and freight playtest
+name: Package and verify the Playtest 11 open holds playtest
 on:
   workflow_dispatch:
   workflow_call:
@@ -16,8 +16,8 @@ jobs:
     env:
       GAME: leo42066/port-royal-atlantic
       INPUTS: leo42066/port-royal-build-inputs
-      TAG: v0.6.4-playtest.10
-      ZIP: Port-Royal-Atlantic-0.6.4-playtest.10-Full-Windows-x64.zip
+      TAG: v0.6.4-playtest.11
+      ZIP: Port-Royal-Atlantic-0.6.4-playtest.11-Full-Windows-x64.zip
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,24 +33,25 @@ jobs:
         shell: pwsh
         run: |
           if (!$env:GH_TOKEN) { throw "This runner cannot read the previous private Windows release." }
-          gh release download v0.6.4-playtest.9.3 --repo $env:INPUTS -p Port-Royal-Atlantic-0.6.4-playtest.9.3-Full-Windows-x64.zip -O original.zip
+          gh release download v0.6.4-playtest.10 --repo $env:INPUTS -p Port-Royal-Atlantic-0.6.4-playtest.10-Full-Windows-x64.zip -O original.zip
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          if ((Get-FileHash original.zip).Hash -ne '72655e2b5266d3aab86dc86c49666d7a1a3dd2101246b427d5a1d766b8851252') { throw 'Original release checksum mismatch' }
+          if ((Get-FileHash original.zip).Hash -ne '6e2e105980c48339d3a6f4fdac1823fd08dffd14ef44784283eadc2342b3b3a6') { throw 'Original release checksum mismatch' }
       - name: Preserve a career from the original Windows executable
         shell: pwsh
         run: |
           python -m zipfile -e original.zip original
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python tools/test_inventory_windows.py baseline original/Port-Royal-Atlantic-0.6.4-playtest.9.3 fixture.cfg
+          python tools/test_inventory_windows.py baseline original/Port-Royal-Atlantic-0.6.4-playtest.10 fixture.cfg
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Remove-Item -Recurse -Force original
+      - uses: actions/download-artifact@v4
+        with:
+          name: fleet-art
       - name: Build the full game and run Windows acceptance
         shell: pwsh
         run: |
           python tools/inventory_hotfix.py prepare stage original.zip
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-      - uses: actions/download-artifact@v4
-        with:
-          name: fishing-art
-          path: stage
       - name: Run native Windows acceptance
         shell: pwsh
         run: python tools/test_inventory_windows.py accept stage fixture.cfg
@@ -68,10 +69,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
-          $files=@($env:ZIP,'SHA256SUMS.txt','stage/ACCEPTANCE-10.txt','PLAYTEST-10.md','MUSIC-LICENSE.md')
+          $files=@($env:ZIP,'SHA256SUMS.txt','stage/ACCEPTANCE-11.txt','PLAYTEST-11.md','MUSIC-LICENSE.md')
           gh release view $env:TAG --repo $env:GITHUB_REPOSITORY 2>$null
           if ($LASTEXITCODE -ne 0) {
-            gh release create $env:TAG --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --draft --prerelease --title "Port Royal Atlantic 0.6.4 Playtest 10" --notes-file PLAYTEST-10.md
+            gh release create $env:TAG --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --draft --prerelease --title "Port Royal Atlantic 0.6.4 Playtest 11" --notes-file PLAYTEST-11.md
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
           gh release upload $env:TAG --repo $env:GITHUB_REPOSITORY @files
@@ -91,7 +92,13 @@ jobs:
           repository: leo42066/port-royal-atlantic
           ref: ${{ inputs.game_ref || github.sha }}
           persist-credentials: false
+      - uses: actions/cache@v4
+        id: fleet
+        with:
+          path: art/fleet-runtime.zip
+          key: godot-4.7.2-open-holds-${{ hashFiles('tools/fleet_import.py') }}
       - name: Verify and import approved artwork in bounded batches
+        if: steps.fleet.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
           curl -fLsS --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip -o editor.zip
@@ -99,13 +106,14 @@ jobs:
           mv editor/Godot* editor/godot
           chmod +x editor/godot
           export PATH="$PWD/editor:$PATH"
-          curl -fLsS --retry 3 https://github.com/leo42066/port-royal-atlantic/releases/download/fishing-2.0-assets/Port-Royal-Atlantic-Fishing-2.0-Complete.zip -o approved.zip
-          python3 tools/marine_pack.py art MarineGear.zip approved.zip > import.log 2>&1 || { tail -80 import.log; exit 1; }
+          mkdir art
+          curl -fLsS --retry 3 https://github.com/leo42066/port-royal-atlantic/releases/download/fleet-open-holds-v1/PRA-Fleet-Developer.zip -o art/fleet.zip
+          python3 tools/fleet_import.py art > import.log 2>&1 || { tail -80 import.log; exit 1; }
           if grep -E '^SCRIPT ERROR:|^ERROR:' import.log; then exit 1; fi
-          sha256sum MarineGear.zip
+          sha256sum art/fleet-runtime.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: fishing-art
-          path: MarineGear.zip
+          name: fleet-art
+          path: art/fleet-runtime.zip
           compression-level: 0
           retention-days: 2

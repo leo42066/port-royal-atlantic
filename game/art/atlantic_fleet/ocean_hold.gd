@@ -79,8 +79,3 @@ func observed(eye:Vector3,forward:Vector3)->String:
 		if t<.10 or t>best:continue
 		if (d-forward*t).length()<.30:best=t;title=packages[i]
 	return title
-func walk_aisle(point:Vector2,delta:Vector2)->Vector2:
-	var p=point+delta;p.x=clampf(p.x,-.40,.40);p.y=clampf(p.y,first_z+.33,last_z-.33)
-	var hatch=-2.34*rig.scale.z
-	if p.y>hatch-.17 and p.y<hatch+.90:p.x=maxf(p.x,.10)
-	return p

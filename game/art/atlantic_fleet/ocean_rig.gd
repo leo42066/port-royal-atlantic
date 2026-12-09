@@ -13,7 +13,7 @@ func configure(ship:String):
 		cut_plan.append(1);pivot_plan.append(Vector3(0,24.68,.24));sail_size.append(Vector3(.89,1.02,.90))
 	if kind=="escort":
 		cut_plan.append(1);pivot_plan.append(Vector3(0,21.76,-6.41));sail_size.append(Vector3(.76,1.00,.85))
-func hull_scene()->PackedScene:return load("res://art/atlantic_fleet/"+kind+"_structure.glb")
+func hull_scene()->String:return "res://art/atlantic_fleet/"+kind+"_structure.glb"
 func sheet_yard(i:int)->int:return 3 if i==6 else (1 if i==7 else i-1)
 func cloth_texture(i:int,material:StandardMaterial3D)->Texture2D:
 	if kind=="galleon" and i==2 and material.resource_name.ends_with("linen"):

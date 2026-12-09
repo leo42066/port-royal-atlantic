@@ -1,8 +1,8 @@
 extends Node3D
 
 const Beam=preload("res://art/ketch/beam.gd")
-const HULL=preload("res://art/ketch/ketch_structure.glb")
-const SAILS=preload("res://art/ketch/ketch_canvas.glb")
+const HULL="res://art/ketch/ketch_structure.glb"
+const SAILS="res://art/ketch/ketch_canvas.glb"
 const CLOTH=preload("res://art/ketch/ketch_canvas.gdshader")
 const SPARS=["CourseYard","TopsailYard","LateenYard"]
 const SAIL_NAMES=["MainCourse","MainTopsail","LateenMizzen"]
@@ -25,8 +25,8 @@ var hatch_target:=0.
 var helm_angle:=0.
 
 func build():
-	var hull=HULL.instantiate()
-	var sails=SAILS.instantiate()
+	var hull=preload("res://art/fleet_detail.gd").scene(self,HULL).instantiate()
+	var sails=preload("res://art/fleet_detail.gd").scene(self,SAILS).instantiate()
 	add_child(hull);add_child(sails)
 	Beam.fit(hull,["CarvelHull","InboardRails","CaulkedDeck","MastsAndTops","ShroudsRatlinesAndStays","WindlassAndBitts","Cathead"])
 	for i in 3:

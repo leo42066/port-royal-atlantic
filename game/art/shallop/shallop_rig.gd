@@ -1,7 +1,7 @@
 extends Node3D
 
-const HULL=preload("res://art/shallop/shallop_hull.glb")
-const SAILS=preload("res://art/shallop/shallop_sails.glb")
+const HULL="res://art/shallop/shallop_hull.glb"
+const SAILS="res://art/shallop/shallop_sails.glb"
 const WORKING_CANVAS=preload("res://art/shallop/sprit_canvas.gdshader")
 const MAST_Z=-1.04
 const BENCH_Z=[-2.38,-1.04,.82,2.19]
@@ -17,7 +17,7 @@ var trim_angle:=0.
 var helm_angle:=0.
 
 func build():
-	var hull:=HULL.instantiate()
+	var hull:=preload("res://art/fleet_detail.gd").scene(self,HULL).instantiate()
 	add_child(hull)
 	add_child(sheet_pivot)
 	sheet_pivot.position=Vector3(0,1.50,MAST_Z)
@@ -26,7 +26,7 @@ func build():
 	sprit.reparent(sheet_pivot,false)
 	sprit.position=SPRIT_HEEL
 	rudder=hull.find_child("RudderAndTiller",true,false)
-	var canvas:=SAILS.instantiate()
+	var canvas:=preload("res://art/fleet_detail.gd").scene(self,SAILS).instantiate()
 	add_child(canvas)
 	for name_on_plan in ["SpritMain","Staysail"]:
 		var panel:MeshInstance3D=canvas.find_child(name_on_plan,true,false)

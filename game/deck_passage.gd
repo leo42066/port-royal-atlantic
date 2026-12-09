@@ -147,6 +147,15 @@ func gangway_points() -> PackedVector3Array:
 	var dock: Vector2 = game.atlas.at(game.last_port,pier_end)
 	return PackedVector3Array([inner,rail,Vector3(dock.x,1.46,dock.y)-game.chart_origin])
 
+func under_steps(p:Vector2,opening:=false)->bool:
+	if not door_rig or (not opening and not hatch_open):return false
+	if absf(p.x-lower.x)>minf(opening_half.x-.07,.79)+.15:return false
+	var along:=p.y-lower.y
+	if along<=.025 or p.y>upper.y+.15:return false
+	# Only the section with insufficient standing room obstructs the sole.
+	var rise:=upper_floor().y-lower_floor().y
+	return (along-.15)*rise/(upper.y-lower.y)<1.72
+
 func near_hatch() -> bool:
 	return door_rig != null and not game.ashore and not game.helm and not game.in_aft_cabin() and game.station=="" and (game.below_at if game.below else game.deck).distance_to(hatch_center)<maxf(2.6,upper.y-hatch_center.y+.65)
 
@@ -181,6 +190,9 @@ func toggle_hatch():
 		game.ui.message("Step clear of the hatch doors.")
 		return
 	if not hatch_open:
+		if game.below and under_steps(game.below_at,true):
+			game.ui.message("Step clear of the stairs before opening the hatch.")
+			return
 		for uid in game.stow.bodies:
 			if game.stow.boxes[uid].where!="deck":
 				continue
@@ -296,7 +308,8 @@ func step(direction: Vector2,dt: float):
 	if (route==GANGWAY and not far) or route==STAIRS:
 		var destination := (lower if far else upper)+Vector2(lane,0) if route==STAIRS else deck_end+Vector2(0,lane)
 		var approach := Vector2.DOWN if route==STAIRS and far else Vector2.UP if route==STAIRS else Vector2(signf(rail_end.x-deck_end.x),0)
-		if game.stow.blocks_walk(destination+approach*.45,destination,route==STAIRS and far):
+		var blocked:bool=not game.sole.clear(destination) if route==STAIRS and far else game.stow.blocks_walk(destination+approach*.45,destination,false)
+		if blocked:
 			progress=clampf(next,.02,.98)
 			return
 	if route==GANGWAY:

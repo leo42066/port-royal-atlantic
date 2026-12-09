@@ -1,6 +1,6 @@
 extends Node3D
-const HULL=preload("res://art/merchant/merchant_structure.glb")
-const CANVAS=preload("res://art/ketch/ketch_canvas.glb")
+const HULL="res://art/merchant/merchant_structure.glb"
+const CANVAS="res://art/ketch/ketch_canvas.glb"
 const CLOTH=preload("res://art/ketch/ketch_canvas.gdshader")
 var cut_plan=[0,1,0,1,2,0]
 const PANELS=["MainCourse","MainTopsail","LateenMizzen"]
@@ -25,14 +25,14 @@ var in_cabin:=false
 var paid_out:=false
 var ground_point:=Vector3.ZERO
 
-func hull_scene()->PackedScene:return HULL
+func hull_scene()->String:return HULL
 func fitting(p:Vector3)->Vector3:return p
 func cloth_texture(_i:int,material:StandardMaterial3D)->Texture2D:return material.albedo_texture
 func sheet_yard(i:int)->int:return i-1
 
 func build():
-	var hull=hull_scene().instantiate();add_child(hull)
-	var canvas=CANVAS.instantiate()
+	var hull=preload("res://art/fleet_detail.gd").scene(self,hull_scene()).instantiate();add_child(hull)
+	var canvas=preload("res://art/fleet_detail.gd").scene(self,CANVAS).instantiate()
 	for i in cut_plan.size():
 		var cut:int=cut_plan[i]
 		var pivot=Node3D.new();add_child(pivot);pivot.position=pivot_plan[i];yards.append(pivot)

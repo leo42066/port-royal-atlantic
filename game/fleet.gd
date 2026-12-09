@@ -47,7 +47,7 @@ func build(id:int,player_detail:=true):
 			traffic_rig=preload("res://art/atlantic_fleet/distant.gd").new()
 			add_child(traffic_rig);traffic_rig.build(KINDS[id])
 		return
-	var mesh:PackedScene=preload("res://art/merchant/merchant_structure.glb") if id==3 else load("res://assets/"+str(KINDS[id])+".glb")
+	var mesh:PackedScene=load("res://art/merchant/merchant_structure.glb") if id==3 else load("res://assets/"+str(KINDS[id])+".glb")
 	var hull=mesh.instantiate()
 	add_child(hull)
 	if id<3:close_stern(hull,id)

@@ -24,7 +24,7 @@ static func studio(parent:Node,id:int,home:String,pixels:Vector2i)->SubViewport:
 	vp.render_target_update_mode=SubViewport.UPDATE_DISABLED
 	parent.add_child(vp)
 	var model=Fleet.new();model.name="Hull";vp.add_child(model)
-	model.build(id);model.animate(.02,.41,1.84,1.,0.)
+	model.build(id);preload("res://art/fleet_detail.gd").inspect(model,pixels.y);model.animate(.02,.41,1.84,1.,0.)
 	Builder.fit_ensign(model,home);Builder.fly(model,1.8,5.,0.)
 	var h:float=HEIGHT[id]
 	var cam:=Camera3D.new();vp.add_child(cam);cam.projection=Camera3D.PROJECTION_ORTHOGONAL

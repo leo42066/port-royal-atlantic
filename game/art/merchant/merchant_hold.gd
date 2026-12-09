@@ -1,11 +1,11 @@
 extends "res://hold.gd"
 
-const FITTINGS=preload("res://art/merchant/merchant_hold.glb")
+const FITTINGS="res://art/merchant/merchant_hold.glb"
 const CASK=preload("res://assets/cask.glb")
 const CRATE=preload("res://assets/wooden_crate_01.glb")
 func build(_beam:float,_loa:float,_detailed:=false):
 	width=4.52;length=11.78
-	var shell=FITTINGS.instantiate();add_child(shell)
+	var shell=load(FITTINGS).instantiate();add_child(shell)
 	for part in shell.find_children("*","MeshInstance3D",true,false):part.layers=2
 	for z in [-4.15,.90,4.53]:
 		var lamp=OmniLight3D.new()
@@ -45,9 +45,3 @@ func contents(lots:Array,goods:Dictionary,ports:Array):
 			label.font_size=23;label.pixel_size=.00095;label.modulate=Color("#eddbad")
 			label.position=Vector3(-side*(.251 if barrel else .261),.32 if barrel else .14,0)
 			label.rotation.y=-side*PI/2.;slot+=1
-
-func walk_aisle(point:Vector2,delta:Vector2)->Vector2:
-	var p=point+delta
-	p.x=clampf(p.x,-.39,.39);p.y=clampf(p.y,-6.24,4.83)
-	if p.y> -2.08 and p.y< -.97:p.x=maxf(p.x,.08)
-	return p
