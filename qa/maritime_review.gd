@@ -124,6 +124,59 @@ func navigation_test(id:int,hull:int):
 	check(g.stow.draft_change>empty,"cargo sinkage %.5f to %.5f m"%[empty,g.stow.draft_change])
 	approach(id,"loaded")
 
+func visible_button(scope:Node,label:String,prefix:=false)->Button:
+	for b in scope.find_children("*","Button",true,false):
+		if b.is_visible_in_tree() and not b.disabled and (b.text.begins_with(label) if prefix else b.text==label):
+			return b
+	return null
+
+func panel_actions():
+	g.resume()
+	g.open_inventory()
+	await settle()
+	var inventory=g.inventory
+	var slots=g.econ.inventory_slots.grid(g.econ).duplicate(true)
+	inventory.search.text="unmatched"
+	inventory.search.text_changed.emit(inventory.search.text)
+	var dimmed:=0
+	var valid:=true
+	for i in slots.size():
+		var occupied:bool=slots[i].get("key","")!=""
+		var dim:bool=inventory.personal_buttons[i].modulate!=Color.WHITE
+		if dim:dimmed+=1
+		valid=valid and dim==occupied
+	inventory.search.text=""
+	inventory.search.text_changed.emit("")
+	inventory.filters[1].pressed.emit()
+	inventory.filters[0].pressed.emit()
+	check(valid and dimmed>0 and slots==g.econ.inventory_slots.grid(g.econ) and inventory.personal_buttons.all(func(b):return b.modulate==Color.WHITE),"inventory search and category changes leave physical slots intact")
+	for pair in [["Cargo","desk"],["Fishing","fishing_guide"],["Reputation","reputation"],["Career","statistics"],["Settings","settings"],["Map","chart"],["Inventory","inventory"]]:
+		var button:=visible_button(g,pair[0])
+		check(button!=null,"header control "+pair[0])
+		if button:button.pressed.emit()
+		await settle()
+		check(g.page==pair[1],"header opens "+pair[1])
+	g.resume()
+	g.open_desk("clerk")
+	await settle()
+	var cash:float=g.econ.money
+	var jobs:int=g.econ.lots.size()
+	var first:=visible_button(g.desk.list,"",true)
+	if first:first.pressed.emit()
+	await settle()
+	var accept:=visible_button(g.desk.stage,"Sign for ",true)
+	var sign:=accept!=null
+	var price_ok:=false
+	for field:Label in g.desk.stage.find_children("*","Label",true,false):
+		if field.text.ends_with(" silver") and field.get_theme_font_size("font_size")>=24:
+			price_ok=inside(field) and field.get_line_count()==1 and field.get_line_height()<=field.size.y+1.
+	check(price_ok and sign and inside(accept),"payout occupies one line and the sign button stays in view")
+	var cancel:=visible_button(g.desk.stage,"Back to offers")
+	if cancel:cancel.pressed.emit()
+	await settle()
+	check(sign and g.desk.confirm_offer==-1 and g.econ.money==cash and g.econ.lots.size()==jobs,"freight offer opens a separate sign action and cancels without a transaction")
+	g.resume()
+
 func commands():
 	g.resume()
 	for key in ["inventory","manifest","chart"]:
@@ -135,6 +188,20 @@ func commands():
 		g.menu("pause");g.menu_cmd(key)
 		await settle()
 		check(g.page==key and not g.ui.summary.visible,"journal "+key)
+		if key=="statistics":
+			var journal=g.career_journal
+			var dashboard:bool=journal.overview_row.get_child_count()==2 and journal.stats.get_child_count()==3
+			for group in journal.GROUPS:
+				var option:=visible_button(journal.tabs,group)
+				if option:option.pressed.emit()
+				await settle()
+				dashboard=dashboard and journal.category==group and journal.stats.get_child_count()==3 and inside(journal.honours)
+			check(dashboard,"all seven statistics pages retain both overview panels, three detail panels and the achievement row")
+			var awards:=visible_button(journal.honours,"View All Achievements",true)
+			if awards:awards.pressed.emit()
+			await settle()
+			check(g.page=="desk" and g.desk.page=="awards","career achievement shortcut opens the awards ledger")
+			g.resume()
 	g.preferences.show_section("Controls")
 	await settle()
 	var bindings:int=g.preferences.controls_box.get_child_count()
@@ -178,7 +245,7 @@ func run():
 	g=load("res://voyage.tscn").instantiate()
 	root.add_child(g)
 	ch=g.ui.chart
-	before=str(ProjectSettings.get_setting("application/config/version")).contains("playtest.9.2-")
+	before=str(ProjectSettings.get_setting("application/config/version")).contains("playtest.9.3-")
 	var morant:int=g.atlas.ports.find_custom(func(port):return port.name=="Port Morant")
 	g.new_game(morant,0,2)
 	g.set_process(false);g.set_physics_process(false)
@@ -189,21 +256,21 @@ func run():
 		await RenderingServer.frame_post_draw
 		RenderingServer.render_loop_enabled=false
 		g.hud()
-		await shot("Deck-9.2" if before else "Deck-9.3")
-		g.menu("pause");await shot("Before-9.2" if before else "After-9.3")
+		await shot("Deck-9.3" if before else "Deck-9.4")
+		g.menu("pause");await shot("Before-9.3" if before else "After-9.4")
 		g.resume();g.chart();await settle()
 		if before:
-			ch.focus_point=g.p;ch.zoom=2.5;ch.queue_redraw();await shot("Chart-9.2")
+			ch.focus_point=g.p;ch.zoom=2.5;ch.queue_redraw();await shot("Chart-9.3")
 		else:
-			ch.view(0);await shot("Chart-9.3");rendered_depth()
+			ch.view(0);await shot("Chart-9.4");rendered_depth()
 			var count:int=ch.survey.sheets
 			for i in 16:ch.refresh_live();await process_frame
 			await draw()
 			check(ch.survey.sheets==count,"live updates reuse cached chart")
 			ch.focus_point=g.atlas.ports[0].p;ch.queue_redraw()
-			await shot("Royal-9.3");rendered_depth()
-			ch.view(1);await shot("Regional-9.3")
-			ch.view(2);await shot("World-9.3")
+			await shot("Royal-9.4");rendered_depth()
+			ch.view(1);await shot("Regional-9.4")
+			ch.view(2);await shot("World-9.4")
 			ch.view(0);await window_tests()
 			root.size=Vector2i(1920,1080)
 			await draw()
@@ -212,11 +279,12 @@ func run():
 				ch.refresh_live();await process_frame;RenderingServer.force_draw(false)
 			print("MARITIME Cached chart only · software OpenGL, 3D disabled, 12 frames · %.2f ms/frame"%((Time.get_ticks_usec()-ms)/12000.))
 	else:
-		check(not before,"9.3 pack")
+		check(not before,"9.4 pack")
 		var docks:=0
 		for id in g.atlas.ports.size():
 			if ch.Survey.fixed_docks(g.atlas.ports[id].city,id).size()>=3:docks+=1
 		check(docks==g.atlas.ports.size(),"permanent quay plans available for %d ports"%docks)
+		await panel_actions()
 		await commands()
 		g.resume()
 		navigation_test(0,0)

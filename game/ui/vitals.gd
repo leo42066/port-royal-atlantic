@@ -11,15 +11,15 @@ func setup(ui):
 	var group:=VBoxContainer.new();group.add_theme_constant_override("separation",5);add_child(group)
 	for i in 3:
 		var line:=HBoxContainer.new();group.add_child(line);line.add_theme_constant_override("separation",6)
-		var glyph:=Bridge.icon(line,NAMES[i].to_lower(),20.)
+		var glyph:=Bridge.icon(line,NAMES[i].to_lower(),21.)
 		var title:=Bridge.text(line,NAMES[i],15);title.custom_minimum_size.x=50.
-		var bar:=Bridge.meter(line,COLORS[i],11.);bar.custom_minimum_size.x=92.;bar.accessibility_name=NAMES[i]
+		var bar:=Bridge.meter(line,COLORS[i],12.);bar.custom_minimum_size.x=92.;bar.accessibility_name=NAMES[i]
 		var number:=Bridge.text(line,"100%",15);number.custom_minimum_size.x=39.;number.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
 		rows.append({"title":title,"number":number,"bar":bar,"glyph":glyph})
 	style_bars(false,true)
 
 func style_bars(compact:bool,numbers:bool):
-	custom_minimum_size.x=(178 if compact else 250) if numbers else (145 if compact else 210)
+	custom_minimum_size.x=(178 if compact else 255) if numbers else (145 if compact else 210)
 	for row in rows:
 		row.title.visible=not compact;row.number.visible=numbers
 	reset_size()

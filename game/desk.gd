@@ -2,7 +2,16 @@ extends CanvasLayer
 signal action(cmd:String,value:Variant)
 var frame:=PanelContainer.new()
 var layout:=VBoxContainer.new()
-var tabs:=HBoxContainer.new()
+const C=preload("res://ui/cinematic.gd")
+var tabs:=VBoxContainer.new()
+var stage:VBoxContainer
+var rail:VBoxContainer
+var records:VBoxContainer
+var header:HBoxContainer
+var headline:Label
+var body:=HBoxContainer.new()
+var shell:=VBoxContainer.new()
+var bottom:=HBoxContainer.new()
 var list:=VBoxContainer.new()
 var title:=Label.new()
 var caption:=Label.new()
@@ -14,32 +23,82 @@ var portrait:=TextureRect.new()
 var scroll:=ScrollContainer.new()
 var ui
 func setup(h):
-	ui=h;frame.theme=ui.Style.build();ui.Style.inlay(frame);scroll.follow_focus=true;scroll.focus_mode=Control.FOCUS_ALL;add_child(frame);frame.set_anchors_and_offsets_preset(Control.PRESET_CENTER);frame.offset_left=-424;frame.offset_right=424;frame.offset_top=-271;frame.offset_bottom=271
-	frame.add_theme_stylebox_override("panel",ui.panel_style(Color("#10282af8")));frame.add_child(layout)
-	layout.add_theme_constant_override("separation",9)
-	var bar=HBoxContainer.new();layout.add_child(bar)
-	title.add_theme_font_override("font",ui.title_font);title.add_theme_font_size_override("font_size",32);title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;bar.add_child(title)
-	balance.add_theme_color_override("font_color",ui.GOLD);bar.add_child(balance)
-	caption.add_theme_color_override("font_color",ui.SOFT);layout.add_child(caption)
-	layout.add_child(tabs);layout.add_child(HSeparator.new());var content=HBoxContainer.new();layout.add_child(content);content.size_flags_vertical=Control.SIZE_EXPAND_FILL;content.add_theme_constant_override("separation",16);content.add_child(portrait);portrait.custom_minimum_size=Vector2(140,0);portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;content.add_child(scroll);scroll.custom_minimum_size.y=292;scroll.size_flags_horizontal=Control.SIZE_EXPAND_FILL;scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
-	scroll.add_child(list);list.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	control(layout,"Close    [Esc]","close",0);frame.hide()
+	ui=h;frame.theme=ui.Style.build();scroll.follow_focus=true;scroll.focus_mode=Control.FOCUS_ALL
+	add_child(frame);C.screen(frame)
+	frame.add_child(shell);shell.add_theme_constant_override("separation",14)
+	shell.add_child(layout);layout.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	layout.add_theme_constant_override("separation",9);layout.add_child(body)
+	body.size_flags_vertical=Control.SIZE_EXPAND_FILL;body.add_theme_constant_override("separation",10)
+	rail=C.card(body,228,"rail",12,14)
+	headline=ui.label(rail,"",24,ui.GOLD);headline.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	C.rule(rail)
+	rail.add_child(title);title.add_theme_font_size_override("font_size",19);title.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	rail.add_child(tabs);tabs.add_theme_constant_override("separation",5);rail.add_spacer(false)
+	rail.add_child(portrait);portrait.custom_minimum_size=Vector2(140,119)
+	portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	balance.add_theme_color_override("font_color",ui.GOLD);rail.add_child(balance);balance.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	control(rail,"Close    [Esc]","close",0)
+	records=C.card(body,0,"panel",12,12)
+	records.add_child(scroll);scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.add_child(list);list.size_flags_horizontal=Control.SIZE_EXPAND_FILL;list.add_theme_constant_override("separation",6)
+	stage=C.card(body,400,"panel",14,10)
+	layout.add_child(bottom);bottom.add_theme_stylebox_override("panel",C.frame())
+	caption.add_theme_color_override("font_color",ui.INK);caption.add_theme_stylebox_override("normal",C.frame("rail",15,7))
+	caption.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;caption.size_flags_horizontal=Control.SIZE_EXPAND_FILL;bottom.add_child(caption)
+	frame.hide()
+func describe(parent:Control,text:String,pt:=16,color:=C.WHITE)->Label:
+	var lab:Label=ui.label(parent,text,pt,color);lab.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	return lab
+
+func still(parent:Control,tex:Texture2D,height:float):
+	var pic:=C.art(parent,tex,0,height)
+	pic.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	return pic
+
+func side_by_side(parent:Control,first:String,second:String):
+	var pair:=HBoxContainer.new();parent.add_child(pair);pair.custom_minimum_size.y=23
+	var key:=describe(pair,first,15,ui.SOFT);key.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	var value:=describe(pair,second,16);value.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	value.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;value.size_flags_stretch_ratio=1.5
+
 func clear(node):
 	for c in node.get_children():node.remove_child(c);c.queue_free()
 func control(parent,text:String,cmd:String,v:Variant,enabled=true):
 	var b=Button.new();b.text=text;b.alignment=HORIZONTAL_ALIGNMENT_LEFT;b.disabled=not enabled;b.custom_minimum_size.y=34;b.add_theme_font_size_override("font_size",15)
 	if not enabled and cmd in ["tab","market_tab","catalog_hull"]:ui.Style.current(b)
+	if cmd=="tab":
+		ui.Style.mark(b,{"Freight":"book","Buy cargo":"crate","In demand here":"coins"}[v])
+		b.add_theme_font_size_override("font_size",17)
 	var icons={"log":"book","awards":"flag","recovery":"anchor","catalog":"ship","manifest":"book"}
 	if cmd=="book_page" and icons.has(v):ui.Style.mark(b,icons[v])
 	if cmd=="close":ui.Style.mark(b,"back")
+	if parent==list:
+		b.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		b.custom_minimum_size.y=48
+	if parent==tabs:b.custom_minimum_size.y=45;b.add_theme_font_size_override("font_size",16)
+	if cmd in ["confirm_order","order_import","checkout","sign","collect_import"]:
+		b.add_theme_stylebox_override("normal",C.frame("trade",14,8))
+		b.alignment=HORIZONTAL_ALIGNMENT_CENTER
+		b.custom_minimum_size.y=44
 	b.tooltip_text=text
 	parent.add_child(b);b.pressed.connect(func():action.emit(cmd,v));return b
-func line(t:String):ui.label(list,t,16,ui.SOFT)
+func line(t:String):describe(list,t,16,ui.SOFT)
 func display(type:String,port:int,e,a):
 	portrait.visible=type in ["clerk","shop","yard"]
 	if portrait.visible:portrait.texture=load("res://characters/portraits/"+str({"clerk":"clerk","shop":"merchantwoman","yard":"chandler"}[type])+".jpg")
 	if page!=type:scroll.scroll_vertical=0
-	page=type;frame.show();clear(tabs);clear(list)
+	page=type;frame.show();clear(tabs);clear(list);clear(stage)
+	if is_instance_valid(header):shell.remove_child(header);header.queue_free()
+	header=C.header(shell,get_parent(),type if type in ["yard","catalog","clerk","shop"] else "manifest");shell.move_child(header,0)
+	var yard_page:=type in ["yard","catalog"]
+	stage.get_parent().visible=true
+	stage.get_parent().custom_minimum_size.x=795 if type=="catalog" else 740 if yard_page else 492 if type=="manifest" else 456 if type=="shop" else 399
+	stage.get_parent().add_theme_stylebox_override("panel",StyleBoxEmpty.new() if yard_page else C.frame("panel",14,10))
+	headline.text={"manifest":"Cargo Manifest","clerk":"Freight Office","yard":"Shipyard","catalog":"Shipyard","shop":"Provisions"}.get(type,"Ship’s Journal")
+	title.visible=type not in ["catalog","manifest"]
+	rail.get_parent().custom_minimum_size.x=170 if type=="catalog" else 191 if type=="yard" else 207 if type in ["clerk","manifest"] else 228
+	balance.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+
 	var name:String=a.ports[port].name
 	title.text={"clerk":"Shipping Office","shop":"Town Merchant","yard":"Shipyard","manifest":"Cargo Manifest","log":"Captain’s logbook","awards":"Achievements","catalog":"Shipbuilder catalog","recovery":"Grounding recovery"}[type]
 	if type in ["clerk","shop","yard"]:
@@ -49,21 +108,14 @@ func display(type:String,port:int,e,a):
 	if type=="clerk":
 		e.make_board(port)
 		for tag in ["Freight","Buy cargo","In demand here"]:control(tabs,tag,"tab",tag,tag!=clerk_tab)
-		if clerk_tab=="Freight":
-			for i in e.board.size():
-				var o=e.board[i];control(list,"%s   →   %s     ·     %d slots     ·     %d silver"%[str(o.good).capitalize(),a.ports[o.dest].name,o.qty,o.fee],"sign",i,e.occupied()+o.qty<=e.Fleet.SLOTS[e.hull])
-			if e.board.is_empty():line("All posted freight has been booked for this departure.")
+		if clerk_tab=="Freight":pass
 		elif clerk_tab=="In demand here":
 			for g in e.stocks[port]:
 				if e.need(port,g)>0:line("%s    ·    %d wanted    ·    %d silver for the next package"%[str(g).capitalize(),e.need(port,g),e.price(port,g,false)])
 		else:merchandise(port,e,a)
 	elif type=="yard":
 		yard(port,e,a)
-	elif type=="manifest":
-		if e.lots.is_empty():line("Your hold is clear. Visit the shipping office for freight.")
-		for l in e.lots:
-			var dest="Your merchandise" if l.private else str(a.ports[l.dest].name)
-			control(list,"%s%s → %s    ·    %d staged / %d aboard / %d carried"%["✓  " if e.chosen==l.id else "",str(l.good).capitalize(),dest,l.staged,l.aboard,l.hand],"choose",l.id)
+		if not order_valid(port,e,a):preview(e.hull,e.builder if e.builder!="" else preload("res://world/yards.gd").CLASSIC[e.hull])
 func merchandise(port,e,a):
 	for g in e.stocks[port]:
 		if e.stocks[port][g]<=0:continue
@@ -126,27 +178,9 @@ func yard(port:int,e,a):
 	if e.money<quoted_net:reason="Insufficient silver."
 	if order_type!="refit" and (e.carry_id!="" or e.transit_count()>0 or e.occupied()>e.Fleet.SLOTS[order_hull]):reason="Unload freight and check the new hold capacity first."
 	if reason!="":line(reason)
-	var buttons:=HBoxContainer.new();list.add_child(buttons)
+	var buttons:=VBoxContainer.new();list.add_child(buttons)
 	control(buttons,"Back to stock","cancel_order",0)
 	control(buttons,"Confirm · "+("pay %d silver"%quoted_net if quoted_net>0 else ("receive %d silver"%-quoted_net if quoted_net<0 else "no charge")),"confirm_order",0,reason=="")
+const Showcase=preload("res://ui/showcase.gd")
 func preview(id:int,home:String):
-	var card:=SubViewportContainer.new()
-	card.custom_minimum_size=Vector2(400,150);card.stretch=true
-	list.add_child(card)
-	var vp:=SubViewport.new();vp.own_world_3d=true;vp.size=Vector2i(660,150)
-	vp.msaa_3d=Viewport.MSAA_2X
-	card.add_child(vp)
-	var model=preload("res://fleet.gd").new()
-	vp.add_child(model);model.build(id);model.animate(0.,.45,1.8,1.,0.)
-	preload("res://world/yards.gd").fit_ensign(model,home)
-	preload("res://world/yards.gd").fly(model,1.8,5.,0.)
-	var h:float=[10.27,6.52,14.29,22.26,25.25,33.96,30.85][id]
-	var cam:=Camera3D.new();vp.add_child(cam);cam.projection=Camera3D.PROJECTION_ORTHOGONAL;cam.size=h*1.37
-	var focus=Vector3.UP*h*.43
-	cam.position=focus+Vector3(60,8,-32);cam.look_at(focus);cam.current=true
-	var env:=Environment.new();env.background_mode=Environment.BG_COLOR;env.background_color=Color("#52777b")
-	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;env.ambient_light_color=Color("#fff0db");env.ambient_light_energy=.9;cam.environment=env
-	var sun:=DirectionalLight3D.new();vp.add_child(sun);sun.rotation_degrees=Vector3(-38,60,0)
-	var spin:=HSlider.new();spin.max_value=360.;spin.accessibility_name="Rotate ship preview";spin.tooltip_text="Rotate ship";list.add_child(spin)
-	spin.value_changed.connect(func(x):model.rotation.y=deg_to_rad(x);vp.render_target_update_mode=SubViewport.UPDATE_ONCE)
-	vp.render_target_update_mode=SubViewport.UPDATE_ONCE
+	Showcase.present(self,id,home)

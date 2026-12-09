@@ -21,7 +21,10 @@ func setup(owner_game):
 	frame.grow_horizontal=Control.GROW_DIRECTION_BOTH;frame.grow_vertical=Control.GROW_DIRECTION_BOTH
 	frame.add_theme_stylebox_override("panel",game.ui.panel_style(game.ui.PANEL))
 	var col:=VBoxContainer.new();col.add_theme_constant_override("separation",7);frame.add_child(col)
-	var title:Label=game.ui.label(col,"Ship’s charcoal grill",26)
+	var head:=HBoxContainer.new();col.add_child(head)
+	game.ui.C.art(head,game.ui.C.sprite("charcoal",true),47,42)
+	var title:Label=game.ui.label(head,"Ship’s Charcoal Grill",26,game.ui.GOLD)
+	game.ui.C.rule(col)
 	title.add_theme_font_override("font",game.ui.title_font)
 	var row:=HBoxContainer.new();col.add_child(row)
 	game.ui.label(row,"From your bag",15,game.ui.SOFT);supplies.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(supplies)
@@ -69,14 +72,15 @@ func small_button(parent:Control,caption:String,callback:Callable) -> Button:
 
 func open():
 	if not target():return
-	game.angling.pulling=false;game.page="grill";game.ui.hud.hide()
+	game.journal_shade.show();frame.move_to_front();game.angling.pulling=false;game.page="grill";game.ui.hud.hide()
 	Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 	for child in cards.get_children():cards.remove_child(child);child.queue_free()
 	slots.clear()
 	var n:int=game.econ.pantry.capacity
 	cards.columns=2 if n>=2 else 1
 	for i in n:
-		var card:=VBoxContainer.new();card.custom_minimum_size.x=246;cards.add_child(card)
+		var card:VBoxContainer=game.ui.C.card(cards,330,"tile",15,7)
+		var photo:TextureRect=game.ui.C.art(card,null,100,54 if n>2 else 120)
 		var label:Label=game.ui.label(card,"",15)
 		var input:Label=game.ui.label(card,"",14,game.ui.SOFT)
 		var bar:=ProgressBar.new();bar.custom_minimum_size.y=8;bar.show_percentage=false;card.add_child(bar)
@@ -86,10 +90,11 @@ func open():
 		var remove:=small_button(row,"Take raw",transfer.bind(i,"return"))
 		var output:Label=game.ui.label(card,"",14,game.ui.GOLD)
 		var collect:=small_button(card,"Collect cooked",transfer.bind(i,"collect"))
-		slots.append({"title":label,"input":input,"bar":bar,"output":output,"one":one,"stack":stack,"remove":remove,"collect":collect})
+		slots.append({"photo":photo,"title":label,"input":input,"bar":bar,"output":output,"one":one,"stack":stack,"remove":remove,"collect":collect})
 	frame.show();note.text="";seen_revision=-1;update_menu();supplies.grab_focus()
 
 func hide_menu():
+	if frame.visible:game.journal_shade.hide()
 	frame.hide()
 
 func transfer(i:int,action:String):
@@ -146,6 +151,7 @@ func update_menu():
 		widgets.title.text="Grate %d   ·   "%(i+1)+("Collect output to resume" if blocked else "Add charcoal to resume" if waiting and p.fuel_seconds<=0. else "%ds remaining"%ceili(seconds-slot.elapsed) if waiting else "Ready")
 		widgets.input.text="Raw   ·   %s × %d"%[item.species,slot.input.size()] if waiting else "Raw   ·   Empty"
 		widgets.output.text="Cooked   ·   %s × %d/%d"%[slot.output[0].species,slot.output.size(),p.output_limit] if not slot.output.is_empty() else "Cooked   ·   Empty"
+		widgets.photo.texture=game.inventory.meal_icon(item.species,false) if waiting else game.inventory.meal_icon(slot.output[0].species,true) if not slot.output.is_empty() else game.ui.C.sprite("charcoal",true)
 		widgets.bar.value=100.*slot.elapsed/seconds if waiting else 0.
 		var permit:bool=selected!="" and (not waiting or selected==item.species) and slot.input.size()<p.input_limit
 		widgets.one.icon=game.inventory.meal_icon(selected,false) if selected!="" else null

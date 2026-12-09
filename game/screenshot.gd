@@ -19,10 +19,12 @@ func _ready() -> void:
 	canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	canvas.add_child(tools_row)
-	tools_row.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	tools_row.theme=preload('res://ui/maritime.gd').build()
+	tools_row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	tools_row.offset_left = -323
 	tools_row.offset_right = -20
-	tools_row.offset_top = 16
+	tools_row.offset_top = -48
+	tools_row.offset_bottom=-13
 	tools_row.add_theme_constant_override("separation",8)
 	capture_button.text = "Screenshot  [F12]"
 	folder_button.text = "Open screenshots"

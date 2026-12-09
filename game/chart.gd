@@ -4,8 +4,7 @@ signal edited
 var marks:=PackedVector2Array()
 var moving_mark:=-1
 var has_view:=false
-var global_chart:ImageTexture
-var expanded:ImageTexture
+const C=preload("res://ui/cinematic.gd")
 var boxes:Array[Rect2]=[]
 var sheet:=SubViewport.new()
 var ink:=Node2D.new()
@@ -75,8 +74,10 @@ func paint_coast():
 const Survey=preload("res://ui/survey.gd")
 var survey:=Survey.new()
 var game
+var vessel_info:Label
 var reading:Label
 var legend:Label
+var harbor_key_rows:VBoxContainer
 var view_buttons:=[]
 var cursor_at:=Vector2.INF
 var pointer_inside:=false
@@ -89,6 +90,27 @@ var destination=1
 var home=0
 var dragged=false
 var track:=PackedVector2Array()
+var nearby_legs:=PackedVector2Array()
+var printed_course:=0
+
+# Exclude text from the plotted course at print time. Only the few legs
+# inside the local sheet take part, including the wrapped chart edges.
+func index_legs():
+	nearby_legs.clear()
+	var area:=Rect2(Vector2.ZERO,paper_size).grow(30.)
+	for i in range(1,track.size()):
+		for dx in [-720000.,0.,720000.]:
+			var a:=on_sheet(track[i-1]+Vector2(dx,0))
+			var b:=on_sheet(track[i]+Vector2(dx,0))
+			if area.intersects(Rect2(a,Vector2.ONE).expand(b),true):
+				nearby_legs.append(a);nearby_legs.append(b)
+
+func clear_of_course(q:Vector2)->bool:
+	for i in range(0,nearby_legs.size(),2):
+		var foot:=Geometry2D.get_closest_point_to_segment(q,nearby_legs[i],nearby_legs[i+1])
+		if q.distance_squared_to(foot)<784.:return false
+	return true
+
 const GOLD=Color("#f1c879")
 const PAPER=Color("#f1e4c5")
 func project(p:Vector2)->Vector2:return size*.5+(p-focus_point)*zoom
@@ -114,8 +136,6 @@ func make_port_pins()->ImageTexture:
 
 func _ready():
 	port_pins=make_port_pins()
-	var image=Image.new();image.load_png_from_buffer(FileAccess.get_file_as_bytes("res://globe/inland-chart.map"));image.generate_mipmaps();expanded=ImageTexture.create_from_image(image)
-	image=Image.new();image.load_png_from_buffer(FileAccess.get_file_as_bytes("res://globe/chart.map"));image.convert(Image.FORMAT_RGB8);image.generate_mipmaps();global_chart=ImageTexture.create_from_image(image)
 	var shorelines:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/chart_shores.json"))
 	shorelines.merge(preload("res://data/chart_panama.json").data,true)
 	for tile:String in shorelines:
@@ -156,7 +176,28 @@ func update_reading():
 	var sinkage:float=game.stow.draft_change if game else 0.
 	var text:="%s   %s     /     Load sinkage   %.3f m     /     Full draft and clearance unavailable"%["Cursor depth" if pointer_inside else "Water at ship",sounding,sinkage]
 	if reading.text!=text:reading.text=text
-	legend.text="Depths in metres    /    Contours  2 · 5 · 10 · 20 m    /    Amber stripes  ≤ 0.60 m    /    Pale stripes  < 2 m    /    Ochre  docks    /    ×  coastal rock" if mode==0 else "Gold course    /    White vessel    /    Anchor  shipyard    /    Zoom to Local for depths and harbor limits"
+	if vessel_info and game:
+		vessel_info.text="%s\nHeading    %03d°\nSpeed       %.1f kn\nMarks       %d"%[game.econ.Fleet.NAMES[game.econ.hull],posmod(roundi(rad_to_deg(heading)),360),absf(game.speed)*1.94384,marks.size()]
+	harbor_key_rows.visible=mode==0
+	legend.text="Depths in metres\n2, 5, 10, 20 m contours" if mode==0 else "Grey ports are unvisited.\n\nZoom to Local for harbor limits, depth contours and coastal hazards."
+
+func key_row(parent,key:String,caption:String):
+	var row:=HBoxContainer.new();parent.add_child(row);row.add_theme_constant_override("separation",9)
+	var mark:=Control.new();row.add_child(mark);mark.custom_minimum_size=Vector2(24,22)
+	mark.draw.connect(func():
+		var mid:=Vector2(12,11)
+		if key=="route":mark.draw_dashed_line(Vector2(0,11),Vector2(24,11),GOLD,2.2,5.)
+		elif key=="rock":
+			for a in [Vector2(5.,5.),Vector2(-5.,5.)]:mark.draw_line(mid-a,mid+a,GOLD,1.5,true)
+		else:
+			var patch:=Rect2(0,4,24,14)
+			mark.draw_rect(patch,{"dock":Color("#976436"),"contour":Color("#125978"),"danger":Color("#b45332"),"shoal":Color("#36afa0")}[key])
+			if key in ["danger","shoal"]:
+				for x in range(0,20,5):mark.draw_line(Vector2(x,17),Vector2(x+5,5),Color("#ffca60" if key=="danger" else "#e4ebca"),2.,true)
+			if key=="contour":mark.draw_polyline(PackedVector2Array([Vector2(0,14),Vector2(9,9),Vector2(15,12),Vector2(24,8)]),Color("#9cddd9"),1.4,true)
+			mark.draw_rect(patch,Color("#e3c3879d"),false,1.)
+	)
+	game.ui.label(row,caption,14,C.WHITE)
 
 func _gui_input(e):
 	if e is InputEventMouse:
@@ -207,18 +248,9 @@ func paint_base():
 		base_ink.material=survey.material
 		base_ink.draw_rect(Rect2(Vector2.ZERO,paper_size),Color.WHITE)
 		return
+	survey.overview(atlas,cached_focus,paper_size,zoom)
 	base_ink.material=survey.world_shade
-	if atlas==null:return
-	var area:=Rect2(Vector2.ZERO,paper_size)
-	for dx in [-720000.,0.,720000.]:
-		var shift:=Vector2(dx,0.)
-		var world_rect:=Rect2(on_sheet(atlas.world.ORIGIN+shift),atlas.world.SIZE*zoom)
-		if not world_rect.intersects(area):continue
-		var inset:=Rect2(on_sheet(atlas.origins+shift),atlas.extent*zoom)
-		if zoom>.007 and inset.encloses(Rect2(Vector2.ONE*BLEED,size)):
-			if not inset.encloses(area):base_ink.draw_texture_rect(global_chart,world_rect,false)
-			base_ink.draw_texture_rect(expanded,inset,false)
-		else:base_ink.draw_texture_rect(global_chart,world_rect,false)
+	base_ink.draw_rect(Rect2(Vector2.ZERO,paper_size),Color.WHITE)
 # A label only collides with labels that occupy the same horizontal band.
 const LABEL_BAND_HEIGHT := 32.
 
@@ -237,27 +269,28 @@ func reserve_label(bands:Dictionary, rect:Rect2):
 
 func paint():
 	if cached_key.is_empty():return
-	if zoom>=Survey.MIN_ZOOM:paint_harbor()
+	var label_bands:Dictionary={}
+	var structures:Dictionary={}
+	if zoom>=Survey.MIN_ZOOM:paint_harbor(structures)
 	var spacing=nice_scale(210./zoom)
 	var start=cached_focus-paper_size*.5/zoom
-	var grid=Color("#e4dac326")
+	var grid=Color("#e4dac319")
 	for i in range(ceili(paper_size.x/zoom/spacing)+2):
 		var x=on_sheet(Vector2((floorf(start.x/spacing)+i)*spacing,0)).x;ink.draw_line(Vector2(x,0),Vector2(x,paper_size.y),grid)
 	for i in range(ceili(paper_size.y/zoom/spacing)+2):
 		var y=on_sheet(Vector2(0,(floorf(start.y/spacing)+i)*spacing)).y;ink.draw_line(Vector2(0,y),Vector2(paper_size.x,y),grid)
 	for z in [15120.,16300.,16840.]:
 		var point=on_sheet(Vector2(-7284.,z));ink.draw_line(point-Vector2(4,0),point+Vector2(4,0),GOLD,2.)
-		if zoom>.07:ink.draw_string(ThemeDB.fallback_font,point+Vector2(9,-4),{15120.:"Gatún",16300.:"Pedro Miguel",16840.:"Miraflores"}[z],HORIZONTAL_ALIGNMENT_LEFT,-1,13,PAPER)
-	var label_bands:Dictionary={}
+		if zoom>.07:ink.draw_string(C.Face,point+Vector2(9,-4),{15120.:"Gatún",16300.:"Pedro Miguel",16840.:"Miraflores"}[z],HORIZONTAL_ALIGNMENT_LEFT,-1,13,PAPER)
 	var area:=Rect2(Vector2.ZERO,paper_size)
 	var pin_area:=area.grow(12.)
 	reserve_label(label_bands,Rect2(on_sheet(atlas.world.near_to(vessel,cached_focus))-Vector2.ONE*14.,Vector2.ONE*28.))
-	var order=[destination,0,15,16,4,9,7,11,14,13,12,10,8,6,5,3,2,1]
+	var order=[destination,home,0,15,16,4,9,7,11,14,13,12,10,8,6,5,3,2,1]
 	order.append_array(range(17,atlas.ports.size()))
 	var marked={}
-	var font=ThemeDB.fallback_font
+	var font=C.Face
 	for i in order:
-		if marked.has(i):continue
+		if i<0 or i>=atlas.ports.size() or marked.has(i):continue
 		marked[i]=true
 		var q=on_sheet(atlas.world.near_to(atlas.ports[i].p,cached_focus));var active=i==destination
 		if not pin_area.has_point(q):continue
@@ -275,15 +308,24 @@ func paint():
 		if zoom<.0026 and not active and i!=home and not preload("res://world/yards.gd").HOME.has(name_text) and name_text not in ["Cape Town","Suez","Panama City","Sydney","San Francisco","Auckland","Nuuk","Reykjavík","Valparaíso","Buenos Aires","Mumbai","Singapore"]:continue
 		if not port_widths.has(name_text):port_widths[name_text]=font.get_string_size(name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x
 		var width:float=port_widths[name_text]
+		var featured:bool=active or i==home
 		for shift in [Vector2(8,-6),Vector2(-width-8,-6),Vector2(8,14),Vector2(-width-8,14),Vector2(12,-23),Vector2(-width-12,-23),Vector2(12,30),Vector2(-width-12,30),Vector2(12,46),Vector2(-width-12,46)]:
 			var tx=q+shift;var rect=Rect2(tx-Vector2(2,14),Vector2(width+4,17))
+			if featured:rect=rect.grow(4.)
 			if area.encloses(rect) and label_clear(label_bands,rect):
 				if absf(shift.y)>15.:ink.draw_line(q,tx+Vector2(0 if shift.x>0 else width,-5),Color("#d9d5ba91"),1.,true)
+				if featured:
+					ink.draw_rect(rect,Color("#071925ee"))
+					ink.draw_rect(rect,GOLD,false,1.,true)
 				ink.draw_string_outline(font,tx,name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,14,3,Color("#243c3b"))
-				ink.draw_string(font,tx,name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,14,PAPER)
+				ink.draw_string(font,tx,name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,14,GOLD if featured else PAPER)
 				reserve_label(label_bands,rect)
 				break
-	if zoom>=Survey.MIN_ZOOM:paint_soundings(label_bands)
+	if zoom>=Survey.MIN_ZOOM:
+		for band in structures:
+			if not label_bands.has(band):label_bands[band]=[]
+			label_bands[band].append_array(structures[band])
+		paint_soundings(label_bands)
 	# Water names yield to port labels at every scale.
 	for item in WATER:
 		if zoom<float(item[3]):continue
@@ -296,18 +338,102 @@ func paint():
 		if area.encloses(r) and label_clear(label_bands,r.grow(4)):
 			ink.draw_string(font,r.position+Vector2(0,16),item[0],HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color("#a4caca"))
 			reserve_label(label_bands,r)
-func paint_harbor():
+func at_town(id:int,local:Vector2)->Vector2:
+	return on_sheet(atlas.world.near_to(atlas.at(id,local),cached_focus))
+
+func draw_town(id:int):
+	var plan:Dictionary=atlas.ports[id].city
+	var area:=Rect2(Vector2.ZERO,paper_size).grow(40.*zoom)
+	for road in plan.get("roads",[]):
+		var path:=PackedVector2Array()
+		for v in road[3]:path.append(at_town(id,Vector2(v[0],v[1])))
+		if path.size()<2:continue
+		ink.draw_polyline(path,Color("#46331caa"),maxf(.7,road[1]*zoom+1.),true)
+		ink.draw_polyline(path,Color("#debb83"),maxf(.54,road[1]*zoom),true)
+	for tree in plan.get("trees",[]):
+		var at:=at_town(id,Vector2(tree[0],tree[1]))
+		if not area.has_point(at):continue
+		var r:float=clampf(float(tree[3])*.31,1.,3.4)*zoom
+		ink.draw_circle(at+Vector2(.5,.5)*r,r,Color("#0d160e85"))
+		ink.draw_circle(at,r,Color("#203417"))
+		for k in 5:
+			var leaf:=Vector2.RIGHT.rotated(float(k)*TAU/5.+at.x)*r*.4
+			ink.draw_circle(at+leaf,r*.57,Color("#405e26").lerp(Color("#9ca54d"),.44-.34*leaf.normalized().y-.15*leaf.normalized().x))
+		ink.draw_circle(at-Vector2(.18,.22)*r,r*.34,Color("#a0ac4d"))
+	for b in plan.buildings:
+		var q:=at_town(id,Vector2(b[10],b[11]))
+		if not area.has_point(q):continue
+		var a:float=atlas.ports[id].angle+b[3]
+		var u:Vector2=Vector2.RIGHT.rotated(a)*b[8]*zoom*.5
+		var v:Vector2=Vector2.DOWN.rotated(a)*b[9]*zoom*.5
+		if plan.waterfront.has(b[0]) and not plan.has("district"):
+			var rect:Rect2=plan.waterfront[b[0]].shape
+			q=at_town(id,rect.get_center())
+			u=Vector2.RIGHT.rotated(atlas.ports[id].angle)*rect.size.x*zoom*.5
+			v=Vector2.DOWN.rotated(atlas.ports[id].angle)*rect.size.y*zoom*.5
+		var t:Vector2=q+Vector2(1.8,2.8)*zoom
+		var warmth:float=absf(sin(b[10]*1.735+b[11]*.47))
+		var roof:=Color("#ae4f30").lerp(Color("#ecab6a"),warmth) if b[0]!="receiving" else Color("#e2cc9c")
+		var lit:bool=v.dot(Vector2(.61,.78))>0.
+		var dark:=roof.darkened(.47)
+		var edge:=PackedVector2Array([q-u-v,q+u-v,q+u+v,q-u+v,q-u-v])
+		ink.draw_polyline(edge,Color("#452914"),1.8,true)
+		ink.draw_colored_polygon(PackedVector2Array([t-u-v,t+u-v,t+u+v,t-u+v]),Color("#190e09aa"))
+		if zoom>.65:
+			var drop:Vector2=Vector2(.48,1.06)*zoom
+			for j in 4:
+				var p:Vector2=edge[j]
+				var r:Vector2=edge[j+1]
+				if (r-p).cross(drop)>=0.:continue
+				ink.draw_colored_polygon(PackedVector2Array([p,r,r+drop,p+drop]),Color("#c99564") if r.x<p.x else Color("#795338"))
+				ink.draw_line(p+drop,r+drop,Color("#402a1c"),.85,true)
+		ink.draw_colored_polygon(PackedVector2Array([q-u-v,q+u-v,q+u,q-u]),roof if lit else dark)
+		ink.draw_colored_polygon(PackedVector2Array([q-u,q+u,q+u+v,q-u+v]),dark if lit else roof)
+		if zoom>.8:
+			for k in range(-5,6):
+				var c:=q+u*(k/6.)
+				ink.draw_line(c-v,c+v,Color("#4b261938"),.75,true)
+			ink.draw_line(q-u-v,q+u-v,Color("#ffdaa6"),.7,true)
+			ink.draw_line(q-u+v,q+u+v,Color("#441f13"),1.2,true)
+			for sign_dir in [-1.,1.]:
+				var peak:Vector2=q+u*sign_dir
+				var hip:Vector2=peak-u*sign_dir*.29
+				ink.draw_colored_polygon(PackedVector2Array([peak-v,peak+v,hip]),roof.darkened(.28 if u.x*sign_dir>0 else .09))
+				ink.draw_line(peak-v,hip,Color("#ffd197b3"),.65,true)
+				ink.draw_line(peak+v,hip,Color("#3c1f14b3"),.85,true)
+			var chimney:=q+u*.58+v*.25
+			ink.draw_rect(Rect2(chimney,Vector2.ONE*zoom*1.05),Color("#603526"))
+			ink.draw_line(chimney,chimney+Vector2.RIGHT*zoom,Color("#f4ce95"),.65)
+		ink.draw_line(q-u*.71,q+u*.71,Color("#ffd89a"),1.05,true)
+
+func paint_harbor(occupied:Dictionary):
 	if not game:return
 	var area:=Rect2(cached_focus-paper_size/(2.*zoom),paper_size/zoom).grow(400.)
 	for id in atlas.ports.size():
 		var location:Vector2=atlas.world.near_to(atlas.ports[id].p,cached_focus)
 		if not area.has_point(location):continue
+		draw_town(id)
 		var port=game.ocean.harbors.get(id)
 		var shapes:Array=port.dock_shapes if is_instance_valid(port) else Survey.fixed_docks(atlas.ports[id].city,id)
 		for shape in shapes:
 			var poly:=PackedVector2Array()
 			for point in shape.points:poly.append(on_sheet(atlas.world.near_to(atlas.at(id,point),cached_focus)))
-			ink.draw_colored_polygon(poly,Color("#624128"))
+			var extent:=Rect2(poly[0],Vector2.ZERO)
+			for point in poly:extent=extent.expand(point)
+			reserve_label(occupied,extent.grow(4.))
+			var shadow:=PackedVector2Array()
+			for point in poly:shadow.append(point+Vector2(1.3,2.2))
+			ink.draw_colored_polygon(shadow,Color("#071c2490"))
+			ink.draw_colored_polygon(poly,Color("#885434"))
+			if poly.size()==4 and zoom>.48:
+				var k:=0 if poly[0].distance_to(poly[1])>poly[1].distance_to(poly[2]) else 1
+				var n:=clampi(roundi(poly[k].distance_to(poly[k+1])/3.),2,130)
+				for j in range(1,n):
+					var u:=poly[k].lerp(poly[k+1],float(j)/n)
+					var v:=poly[(k+3)%4].lerp(poly[(k+2)%4],float(j)/n)
+					ink.draw_line(u,v,Color("#4c2d1cc9"),.8,true)
+					if j%4==0:
+						for end in [u,v]:ink.draw_circle(end,1.65,Color("#3e2719"));ink.draw_circle(end-Vector2(.3,.3),1.,Color("#fee0a0"))
 			poly.append(poly[0]);ink.draw_polyline(poly,Color("#f0bf73"),1.4,true)
 	# Only mark modeled rocks at water level, from the same seeded transforms as the coast.
 	var stands=game.ocean.stands
@@ -317,11 +443,63 @@ func paint_harbor():
 			var at:Vector2=Vector2(key)*stands.CELL+Vector2(pose.origin.x,pose.origin.z)
 			var q:=on_sheet(atlas.world.near_to(at,cached_focus))
 			if not Rect2(Vector2.ZERO,paper_size).has_point(q) or atlas.height_at(at)>.35:continue
+			reserve_label(occupied,Rect2(q-Vector2.ONE*7.,Vector2.ONE*14.))
 			ink.draw_circle(q,4.,Color("#162437"))
 			for a in [Vector2(2.5,2.5),Vector2(-2.5,2.5)]:ink.draw_line(q-a,q+a,GOLD,1.3,true)
 
+# Contour labels are sparse and cached with the sheet. Bracket each crossing
+# against the game floor, including the wet side of a steep coast. Reject
+# discontinuities instead of attaching a number to an unverified gradient.
+func contour_labels(occupied:Dictionary):
+	const LEVELS:=[2.,5.,10.,20.]
+	var stride:float=36./zoom
+	var first:Vector2=((cached_focus-paper_size*.5/zoom)/stride).ceil()*stride
+	var across:=ceili(paper_size.x/36.)+1
+	var above:=PackedFloat32Array()
+	above.resize(across)
+	var spaced:Dictionary={}
+	for y in ceili(paper_size.y/36.)+1:
+		var left:=0.
+		for x in across:
+			var at:=first+Vector2(x,y)*stride
+			var d:=Survey.depth(atlas,at)
+			var up:=above[x];above[x]=d
+			if x>0 and absf(d-left)>.025:label_crossing(at,d,at-Vector2(stride,0),left,LEVELS,occupied,spaced)
+			if y>0 and absf(d-up)>.025:label_crossing(at,d,at-Vector2(0,stride),up,LEVELS,occupied,spaced)
+			left=d
+
+func label_crossing(a:Vector2,da:float,b:Vector2,db:float,levels:Array,occupied:Dictionary,spaced:Dictionary):
+	for level:float in levels:
+		if minf(da,db)>level or maxf(da,db)<=level:continue
+		var q:=on_sheet(a.lerp(b,(level-da)/(db-da)))
+		if not label_clear(spaced,Rect2(q-Vector2(65,43),Vector2(130,86))):continue
+		var low:=a if da<db else b
+		var high:=b if da<db else a
+		var mid:=low;var depth:=0.
+		for i in 10:
+			mid=(low+high)*.5;depth=Survey.depth(atlas,mid)
+			if absf(depth-level)<.006:break
+			if depth<level:low=mid
+			else:high=mid
+		if absf(depth-level)>.035:continue
+		q=on_sheet(mid)
+		var box:=Rect2(q-Vector2(22,10),Vector2(44,20))
+		if not Rect2(Vector2.ONE*(BLEED+3.),size-Vector2.ONE*6.).encloses(box):continue
+		if not clear_of_course(q) or not label_clear(occupied,box.grow(4.)) or not label_clear(spaced,box.grow(29.)):continue
+		var tint:=Color("#ffdea1") if level==2. else Color("#bce9df")
+		ink.draw_rect(box,Color("#04202fef"));ink.draw_rect(box,tint,false,1.,true)
+		ink.draw_string(C.display(),box.position+Vector2(0,15),"%d m"%level,HORIZONTAL_ALIGNMENT_CENTER,44,14,tint)
+		reserve_label(occupied,box.grow(8.));reserve_label(spaced,box.grow(68.))
+		break
+
 func paint_soundings(occupied:Dictionary):
-	var step:=nice_scale(94./zoom)
+	# Allow for cached panning under the fixed compass and scale.
+	var scale_width:float=nice_scale(95./zoom)*zoom+41.
+	reserve_label(occupied,Rect2(Vector2(0,paper_size.y-46.-2.*BLEED),Vector2(scale_width+2.*BLEED,46.+2.*BLEED)))
+	reserve_label(occupied,Rect2(Vector2(paper_size.x-108.-2.*BLEED,0),Vector2.ONE*(108.+2.*BLEED)))
+	index_legs()
+	contour_labels(occupied)
+	var step:=nice_scale(82./zoom)
 	var top:Vector2=cached_focus-paper_size*.5/zoom
 	var first:Vector2=(top/step).ceil()*step
 	for y in ceili(paper_size.y/(step*zoom)):
@@ -329,12 +507,15 @@ func paint_soundings(occupied:Dictionary):
 			var at:=first+Vector2(x,y)*step
 			var q:=on_sheet(at)
 			var d:=Survey.depth(atlas,at)
-			if d<=0 or d>99. or (d>18. and (x+y)%3!=0):continue
-			var r:=Rect2(q-Vector2(18,9),Vector2(36,18))
-			if not label_clear(occupied,r) or q.distance_to(on_sheet(vessel))<30.:continue
+			if d<.05 or d>99.:continue
+			# Thin repeated offshore readings on a world-anchored grid.
+			var cell:=Vector2i((at/step).round())
+			if d>5. and posmod(cell.x+2*cell.y,4 if d>=10. else 3)!=0:continue
+			var r:=Rect2(q-Vector2(21,10),Vector2(42,20))
+			if not label_clear(occupied,r) or not clear_of_course(q) or q.distance_to(on_sheet(atlas.world.near_to(vessel,cached_focus)))<30.:continue
 			var txt:="%.1f"%d
-			ink.draw_string_outline(ThemeDB.fallback_font,q+Vector2(-17,4),txt,HORIZONTAL_ALIGNMENT_CENTER,34,12,3,Color("#05202dca"))
-			ink.draw_string(ThemeDB.fallback_font,q+Vector2(-17,4),txt,HORIZONTAL_ALIGNMENT_CENTER,34,12,GOLD if d<=.6 else Color("#bfe0d9"))
+			ink.draw_string_outline(C.Face,q+Vector2(-20,6),txt,HORIZONTAL_ALIGNMENT_CENTER,40,16,4,Color("#04212bf5"))
+			ink.draw_string(C.Face,q+Vector2(-20,6),txt,HORIZONTAL_ALIGNMENT_CENTER,40,16,GOLD if d<=.6 else Color("#f1fff2"))
 			reserve_label(occupied,r)
 
 static func nice_scale(value:float)->float:
@@ -342,8 +523,10 @@ static func nice_scale(value:float)->float:
 	return unit*(1. if value/unit<1.5 else 2. if value/unit<3.5 else 5. if value/unit<7.5 else 10.)
 
 func furniture():
-	var pt:=Vector2(size.x-50,53)
-	draw_circle(pt,39,Color("#081728dd"))
+	var pt:=Vector2(size.x-56,57)
+	draw_circle(pt,49,Color("#081728c8"))
+	draw_arc(pt,47,0,TAU,96,GOLD,1.2,true)
+	draw_arc(pt,24,0,TAU,64,Color("#f7d88583"),.85,true)
 	draw_arc(pt,35,0,TAU,64,Color("#dbb578b8"),1.,true)
 	for i in 32:
 		var d:=Vector2.UP.rotated(i*TAU/32.)
@@ -354,15 +537,17 @@ func furniture():
 		var tip:=pt+d*(20. if i%2==0 else 12.)
 		draw_colored_polygon(PackedVector2Array([pt,pt+side,tip]),GOLD)
 		draw_colored_polygon(PackedVector2Array([pt,pt-side,tip]),Color("#927548"))
-	draw_string_outline(ThemeDB.fallback_font,pt+Vector2(-5,-22),"N",HORIZONTAL_ALIGNMENT_LEFT,-1,13,4,Color("#091728"))
-	draw_string(ThemeDB.fallback_font,pt+Vector2(-5,-22),"N",HORIZONTAL_ALIGNMENT_LEFT,-1,13,PAPER)
+	draw_circle(pt,3.,Color("#082030"));draw_arc(pt,3.,0,TAU,16,GOLD,1.,true)
+	for i in 4:
+		var loc:=pt+Vector2.UP.rotated(i*PI*.5)*40.+Vector2(-8.,5.)
+		draw_string(C.Face,loc,["N","E","S","W"][i],HORIZONTAL_ALIGNMENT_CENTER,16,13,GOLD if i==0 else PAPER)
 	var length:=nice_scale(95./zoom)
 	var span:float=length*zoom
 	var s:=Vector2(25,size.y-16)
 	draw_rect(Rect2(s-Vector2(11,25),Vector2(span+22,35)),Color("#081728db"))
 	draw_line(s,s+Vector2(span,0),GOLD,2.)
 	for x in [0.,span*.5,span]:draw_line(s+Vector2(x,-3),s+Vector2(x,3),GOLD,1.3)
-	draw_string(ThemeDB.fallback_font,s+Vector2(-7,-7),("%.1f NM"%(length/1852.)) if length>=1852 else "%d m"%roundi(length),HORIZONTAL_ALIGNMENT_CENTER,span+14,12,PAPER)
+	draw_string(C.Face,s+Vector2(-7,-7),("%.1f NM"%(length/1852.)) if length>=1852 else "%d m"%roundi(length),HORIZONTAL_ALIGNMENT_CENTER,span+14,12,PAPER)
 	draw_rect(Rect2(Vector2.ZERO,size),Color("#c8a367"),false,2.)
 
 func _draw():
@@ -370,6 +555,9 @@ func _draw():
 	paper_size=size+Vector2.ONE*2.*BLEED
 	var density:=get_viewport().get_final_transform().get_scale()*get_global_transform().get_scale()
 	var pixels:=Vector2i((paper_size*density.max(Vector2.ONE)).ceil())
+	# Supersample the cached sheet only. Bound texture cost on large displays.
+	var ratio:=minf(1.32, minf(3100./pixels.x,2000./pixels.y))
+	if ratio>1.:pixels=Vector2i((Vector2(pixels)*ratio).ceil())
 	var harbor_key:=0
 	if game and zoom>=Survey.MIN_ZOOM:
 		for id in game.ocean.harbors:harbor_key=hash([harbor_key,id,game.ocean.harbors[id].dock_shapes.size()])
@@ -377,26 +565,34 @@ func _draw():
 	var key=[atlas,paper_size,pixels,zoom,home,destination,discovered.size(),harbor_key]
 	update_reading()
 	var shift:Vector2=(cached_focus-focus_point)*zoom
+	# Ignore travel along the first leg. Reprint ink once after editing a
+	# waypoint, without rebuilding the depth texture or panning the sheet.
+	var course:int=hash(marks) if zoom>=Survey.MIN_ZOOM and moving_mark<0 else printed_course
 	if key!=cached_key or maxf(absf(shift.x),absf(shift.y))>=BLEED:
-		cached_key=key;cached_focus=focus_point;shift=Vector2.ZERO
+		cached_key=key;cached_focus=focus_point;shift=Vector2.ZERO;printed_course=course
 		sheet.size=pixels;ink.scale=Vector2(pixels)/paper_size
 		ink.queue_redraw();base_ink.scale=ink.scale;coast_ink.queue_redraw();base_ink.queue_redraw();sheet.render_target_update_mode=SubViewport.UPDATE_ONCE
+	elif course!=printed_course:
+		printed_course=course;ink.queue_redraw();sheet.render_target_update_mode=SubViewport.UPDATE_ONCE
 	draw_texture_rect_region(sheet.get_texture(),Rect2(Vector2.ZERO,size),Rect2((Vector2.ONE*BLEED-shift)*ink.scale,size*ink.scale))
 	for j in marks.size():
 		var where:=project_mark(marks[j])
-		draw_arc(where,5,0,TAU,16,GOLD,2,true)
-		draw_string(ThemeDB.fallback_font,where+Vector2(7,-5),str(j+1),HORIZONTAL_ALIGNMENT_LEFT,-1,14,PAPER)
+		draw_circle(where,6.5,Color("#0b192b"));draw_arc(where,5,0,TAU,24,GOLD,2,true)
+		draw_string(C.Face,where+Vector2(7,-5),str(j+1),HORIZONTAL_ALIGNMENT_LEFT,-1,14,PAPER)
 	for i in range(1,track.size()):
 		for wrap_dx in [-720000.,0.,720000.]:
 			var offset:=Vector2(wrap_dx,0.)
 			var v:=project(track[i-1]+offset);var u:=project(track[i]+offset)
 			if Rect2(Vector2.ZERO,size).intersects(Rect2(v,Vector2.ONE).expand(u)):
-				draw_line(v,u,Color("#102134ae"),4.,true)
-				if v.distance_to(u)<5000:draw_dashed_line(v,u,GOLD,2.,7.)
+				draw_line(v,u,Color("#051c2bd0"),5.,true)
+				if v.distance_to(u)<5000:draw_dashed_line(v,u,Color("#ffe19a"),2.5,8.)
 				else:draw_line(v,u,GOLD,2.)
-	var arrow=PackedVector2Array()
-	for v in [Vector2(0,-9),Vector2(5,7),Vector2(0,4),Vector2(-5,7)]:arrow.append(project(atlas.world.near_to(vessel,focus_point))+v.rotated(heading))
 	var pos:=project(atlas.world.near_to(vessel,focus_point))
-	draw_circle(pos,11.,Color("#071a2bd9"));draw_arc(pos,12.,0,TAU,40,GOLD,1.5,true)
-	draw_colored_polygon(arrow,Color.WHITE)
+	# At harbor zoom a distant ship can project millions of pixels away.
+	# Never triangulate sub-pixel offsets at that precision.
+	if Rect2(Vector2.ZERO,size).grow(14.).has_point(pos):
+		var arrow:=PackedVector2Array()
+		for v in [Vector2(0,-9),Vector2(5,7),Vector2(0,4),Vector2(-5,7)]:arrow.append(pos+v.rotated(heading))
+		draw_circle(pos,11.,Color("#071a2bd9"));draw_arc(pos,12.,0,TAU,40,GOLD,1.5,true)
+		draw_colored_polygon(arrow,GOLD)
 	furniture()

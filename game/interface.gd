@@ -25,12 +25,13 @@ var title_font:=preload("res://assets/title.ttf")
 var needs:Label
 var notice_time:=0.0
 
-func panel_style(c:Color)->StyleBoxFlat:
+const C=Style.C
+func panel_style(c:Color)->StyleBox:
 	return Style.panel(c.a)
 
 func label(parent:Control,txt:String,pt:int,col:=INK)->Label:
 	var l:=Label.new();l.text=txt;l.add_theme_font_size_override("font_size",pt);l.add_theme_color_override("font_color",col);parent.add_child(l)
-	if pt>=23:l.add_theme_font_override("font",title_font)
+	if pt>=18:l.add_theme_font_override("font",C.display())
 	return l
 
 func box(parent:Control,anchor:Vector2,offset:Vector2,min_size:=Vector2.ZERO)->PanelContainer:
@@ -39,7 +40,7 @@ func box(parent:Control,anchor:Vector2,offset:Vector2,min_size:=Vector2.ZERO)->P
 func button(parent:Control,txt:String,action:String)->Button:
 	var b:=Button.new();b.text=txt;b.alignment=HORIZONTAL_ALIGNMENT_LEFT;b.custom_minimum_size=Vector2(0,36)
 	b.add_theme_font_size_override("font_size",16)
-	var glyphs={"resume":"wheel","save":"save","load_list":"book","continue":"wheel","charter":"ship","inspect":"anchor","inventory":"chest","manifest":"book","chart":"chart","statistics":"stats","reputation":"flag","fishing_guide":"fish","settings":"settings","quit":"back","title":"back","back":"back","environment":"chart","fish_keys":"settings"}
+	var glyphs={"resume":"wheel","save":"save","load_list":"book","continue":"wheel","charter":"ship","inspect":"anchor","inventory":"chest","manifest":"book","chart":"chart","statistics":"stats","reputation":"flag","fishing_guide":"fish","settings":"settings","quit":"power","title":"back","back":"back","environment":"chart","fish_keys":"settings"}
 	if glyphs.has(action):Style.mark(b,glyphs[action])
 	parent.add_child(b)
 	if action!="":b.pressed.connect(func():command.emit(action))
@@ -50,30 +51,38 @@ var summary:=PanelContainer.new()
 var summary_lines:Array=[]
 var gauges:Array=[]
 var ship_location:Label
+var wallet:HBoxContainer
+var menu_column:=VBoxContainer.new()
+var masthead:TextureRect
 func setup_summary():
 	root.add_child(summary)
 	summary.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
 	summary.grow_vertical=Control.GROW_DIRECTION_BOTH
-	summary.offset_left=-382;summary.offset_right=-52
-	summary.add_theme_stylebox_override("panel",Style.panel(.92));Style.inlay(summary)
-	var col:=VBoxContainer.new();summary.add_child(col);col.add_theme_constant_override("separation",10)
-	ship_location=label(col,"",13,GOLD)
-	label(col,"Voyage summary",28);col.add_child(HSeparator.new())
-	for name in ["Date","Local time","Ship","Silver","Cargo","Destination","Distance"]:
-		var pair:=HBoxContainer.new();col.add_child(pair)
-		label(pair,name,14,SOFT)
-		var value:=label(pair,"",14);value.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
-		value.size_flags_horizontal=Control.SIZE_EXPAND_FILL;value.clip_text=true;summary_lines.append(value)
-	col.add_child(HSeparator.new());label(col,"Quick status",23)
+	summary.offset_left=-362;summary.offset_right=-14
+	summary.offset_top=-235;summary.offset_bottom=225
+	summary.add_theme_stylebox_override("panel",C.frame("panel",20,12))
+	var col:=VBoxContainer.new();summary.add_child(col);col.add_theme_constant_override("separation",5)
+	ship_location=label(col,"",13,GOLD);ship_location.hide()
+	label(col,"Voyage Summary",24,GOLD);C.rule(col)
+	for i in 7:
+		var pair:=HBoxContainer.new();col.add_child(pair);pair.custom_minimum_size.y=32
+		C.art(pair,C.sprite(["date","clock","ship","coins","crate","book","pin"][i]),29,26)
+		var tag:=label(pair,["Date","Time","Ship","Silver","Cargo","Destination","Distance"][i],16)
+		tag.custom_minimum_size.x=93;tag.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+		var value:=label(pair,"",17);value.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+		value.size_flags_horizontal=Control.SIZE_EXPAND_FILL;value.clip_text=true
+		value.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS;summary_lines.append(value)
+		if i==3:pair.hide()
+		elif i<6:col.add_child(HSeparator.new())
+	C.rule(col);label(col,"Quick Status",23,GOLD);C.rule(col)
 	for i in 3:
-		var row:=HBoxContainer.new();col.add_child(row);row.alignment=BoxContainer.ALIGNMENT_CENTER
-		var name_label:=label(row,vitals.NAMES[i],14,SOFT);name_label.custom_minimum_size.x=58
-		var bar:=ProgressBar.new();bar.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-		bar.size_flags_vertical=Control.SIZE_SHRINK_CENTER;bar.custom_minimum_size.y=6
-		bar.show_percentage=false;bar.add_theme_stylebox_override("fill",Style.box(vitals.COLORS[i],Color.TRANSPARENT,0,0,0))
-		row.add_child(bar)
-		var number:=label(row,"",14);number.custom_minimum_size.x=46;number.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
-		gauges.append([bar,number])
+		var row:=HBoxContainer.new();col.add_child(row)
+		C.art(row,C.sprite(["heart","hunger","thirst"][i]),29,29)
+		var stack:=VBoxContainer.new();row.add_child(stack);stack.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		stack.add_theme_constant_override("separation",0);label(stack,vitals.NAMES[i],16)
+		var bar:=Bridge.meter(stack,[Color("#89cf48"),Color("#ffbf44"),Color("#23b9ec")][i],13)
+		var number:=label(row,"",16);number.custom_minimum_size.x=46;number.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+		number.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;gauges.append([bar,number])
 	summary.hide()
 
 func voyage_summary():
@@ -91,6 +100,8 @@ func voyage_summary():
 const Bridge=preload("res://ui/bridge.gd")
 var weather_symbol:TextureRect
 var status_fields:=[]
+var helm_caps:HBoxContainer
+var helm_labels:=[]
 var tip_keys:HBoxContainer
 var shortcuts:=[]
 var tip_frame:PanelContainer
@@ -109,15 +120,15 @@ func build_instruments():
 	var row:=HBoxContainer.new();row.add_theme_constant_override("separation",15);info.add_child(row)
 	for icon in ["pin","cloud","date","clock","temp"]:
 		var group:=HBoxContainer.new();group.add_theme_constant_override("separation",5);row.add_child(group)
-		var symbol:=Bridge.icon(group,icon,20. if icon=="cloud" else 17.)
+		var symbol:=Bridge.icon(group,icon,22. if icon=="cloud" else 19.)
 		if icon=="cloud":weather_symbol=symbol
-		var field:=Bridge.text(group,"",15);status_fields.append(field)
+		var field:=Bridge.text(group,"",16);status_fields.append(field)
 	# Keep the single-line accessible reading for the existing diagnostic tools.
 	status=label(hud,"",12);status.hide()
 	var where:=Bridge.rail(top,13.,4.);where.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	var location:=HBoxContainer.new();where.add_child(location);location.add_theme_constant_override("separation",8)
 	route_icon=Bridge.icon(location,"anchor",21.)
-	objective=Bridge.text(location,"",15)
+	objective=Bridge.text(location,"",16)
 	vitals.setup(self)
 	lower=VBoxContainer.new();hud.add_child(lower)
 	lower.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
@@ -125,15 +136,19 @@ func build_instruments():
 	lower.grow_vertical=Control.GROW_DIRECTION_BEGIN;lower.alignment=BoxContainer.ALIGNMENT_END
 	lower.add_theme_constant_override("separation",2)
 	lower.custom_minimum_size.x=438.
-	var card:=Bridge.rail(lower,10.,5.)
+	var card:=Bridge.rail(lower,10.,7.)
 	var strip:=HBoxContainer.new();strip.add_theme_constant_override("separation",3);card.add_child(strip)
 	for i in 6:
 		var instrument:=HBoxContainer.new();instrument.add_theme_constant_override("separation",4)
 		instrument.size_flags_horizontal=Control.SIZE_EXPAND_FILL;strip.add_child(instrument)
+		if i>0:
+			instrument.draw.connect(func():
+				var mid:=instrument.size.y*.5
+				instrument.draw_line(Vector2(-3,mid-13),Vector2(-3,mid+13),Color("#d2ac6773"),.85,true))
 		var icon:=Bridge.icon(instrument,["heading","speed","wind","sail","sheet","clock"][i],21.)
 		var cell:=VBoxContainer.new();cell.add_theme_constant_override("separation",-1);instrument.add_child(cell)
 		cell.size_flags_vertical=Control.SIZE_SHRINK_CENTER
-		var legend:=Bridge.text(cell,"",12,Bridge.Gold)
+		var legend:=Bridge.text(cell,"",13,Bridge.Gold)
 		var number:=Bridge.text(cell,"",15)
 		navigation.append([instrument,legend,number,icon])
 	tip_frame=Bridge.rail(lower,10.,6.)
@@ -145,6 +160,13 @@ func build_instruments():
 		cap.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;cap.custom_minimum_size.x=18.;shortcuts.append(cap)
 		var action:=Bridge.text(tip_keys,title_text,12);action.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	tip_keys.hide()
+	helm_caps=HBoxContainer.new();tip_frame.add_child(helm_caps);helm_caps.add_theme_constant_override("separation",3)
+	for name_key in ["Steer","Sail","Sheet","Chart","Walk","Anchor"]:
+		var key:=Bridge.text(helm_caps,"",11,Bridge.Gold)
+		key.add_theme_stylebox_override("normal",Style.box(Color("#020916"),Color("#d6ac6a"),1,3,1))
+		key.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;key.custom_minimum_size.x=16.;helm_labels.append(key)
+		var operation:=Bridge.text(helm_caps,name_key,12);operation.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	helm_caps.hide()
 	short_gear=HBoxContainer.new();tip_keys.add_child(short_gear)
 	short_gear.add_theme_constant_override("separation",3)
 	Bridge.icon(short_gear,"hook",17.)
@@ -158,7 +180,7 @@ func build_instruments():
 	var callout:=VBoxContainer.new();catch_card.add_child(callout)
 	var title_row:=HBoxContainer.new();title_row.alignment=BoxContainer.ALIGNMENT_CENTER;callout.add_child(title_row)
 	title_row.add_theme_constant_override("separation",11)
-	Bridge.icon(title_row,"catch",35.);Bridge.text(title_row,"Fish on!",24,Bridge.Gold)
+	Bridge.icon(title_row,"catch",42.);Bridge.text(title_row,"Fish on!",24,Bridge.Gold)
 	catch_help=Bridge.text(callout,"",14);catch_help.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;catch_card.hide()
 
 func instrument_status(place:String,weather:String,day:String,time:String,temperature:String):
@@ -178,7 +200,13 @@ func finish_hud(g):
 		for i in codes.size():
 			shortcuts[i].text=g.preferences.hint_keys(codes[i])
 			if shortcuts[i].text.length()>2:docked=false
-	tip_keys.visible=docked;prompt.visible=not docked
+	var steering:bool=not docked and prompt.text==g.preferences.hint_keys("A/D steer   ·   W/S sail   ·   Q/R sheet   ·   M chart   ·   E walk   ·   X anchor")
+	if steering:
+		var bindings:=["A/D","W/S","Q/R","M","E","X"]
+		for i in bindings.size():helm_labels[i].text=g.preferences.hint_keys(bindings[i])
+		steering=helm_caps.get_combined_minimum_size().x<=417.
+	helm_caps.visible=steering
+	tip_keys.visible=docked;prompt.visible=not docked and not steering
 	needs.text=needs.text.strip_edges().trim_prefix("·").strip_edges()
 	gear_text.text=needs.text.replace("  ·  "," – ") if docked else ""
 	var inline_gear:=docked and not needs.text.is_empty() and gear_text.get_combined_minimum_size().x<145.
@@ -196,19 +224,33 @@ func setup():
 	toast=label(hud,"",17);toast.anchor_left=.5;toast.anchor_right=.5;toast.anchor_top=.7;toast.anchor_bottom=.7;toast.offset_left=-400;toast.offset_right=400;toast.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	toast.add_theme_constant_override("outline_size",5);toast.add_theme_color_override("font_outline_color",Color("#152122"))
 	shade=Style.vignette(root);setup_summary()
-	root.add_child(menu);Style.inlay(menu);menu.anchor_left=0;menu.anchor_top=.5;menu.anchor_right=0;menu.anchor_bottom=.5;menu.offset_left=52;menu.offset_right=445;menu.grow_vertical=Control.GROW_DIRECTION_BOTH;menu.add_theme_stylebox_override("panel",panel_style(PANEL))
-	var col:=VBoxContainer.new();col.add_theme_constant_override("separation",9);menu.add_child(col)
-	var brand:=HBoxContainer.new();col.add_child(brand);brand.add_theme_constant_override("separation",11)
-	var crest:=TextureRect.new();crest.texture=Style.icon("ship");crest.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;crest.custom_minimum_size=Vector2(42,42);brand.add_child(crest)
-	label(brand,"PORT ROYAL   /   ATLANTIC     ·     1691",14,GOLD)
-	title=label(col,"Port Royal",43);title.add_theme_font_override("font",title_font)
-	subtitle=label(col,"",16,SOFT);subtitle.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(HSeparator.new());col.add_child(options)
-	root.add_child(map_panel);Style.inlay(map_panel);map_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER);map_panel.offset_left=-604;map_panel.offset_top=-333;map_panel.offset_right=604;map_panel.offset_bottom=333;map_panel.add_theme_stylebox_override("panel",panel_style(PANEL));map_panel.add_child(chart);map_panel.hide()
+	root.add_child(menu);menu.anchor_top=.5;menu.anchor_bottom=.5
+	menu.offset_left=43;menu.offset_right=405;menu.grow_vertical=Control.GROW_DIRECTION_BOTH
+	menu.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	menu_column.add_theme_constant_override("separation",6);menu.add_child(menu_column)
+	masthead=C.art(menu_column,C.sprite("brand"),348,110)
+	C.rule(menu_column)
+	title=label(menu_column,"Port Royal",32);title.add_theme_font_override("font",title_font)
+	subtitle=label(menu_column,"",16);subtitle.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;subtitle.add_theme_stylebox_override("normal",C.frame("rail",13,7))
+	menu_column.add_child(options);options.add_theme_constant_override("separation",1)
+	wallet=C.stamp(root,get_parent())
+	var pill:Control=wallet.get_parent()
+	pill.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	pill.grow_horizontal=Control.GROW_DIRECTION_BEGIN;pill.offset_right=-15;pill.offset_left=-337;pill.offset_top=18;pill.hide()
+	root.add_child(map_panel);map_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	map_panel.add_theme_stylebox_override("panel",StyleBoxEmpty.new());C.backdrop(map_panel,"deck",Color("#bec0cc"))
+	map_panel.add_child(chart);map_panel.hide()
 
 func show_menu(kind:String,can_resume:bool,heavy:bool,squall:bool,roll:bool,low:bool,muted:bool):
 	menu.show();shade.show();summary.hide();hud.hide();map_panel.hide()
-	if kind=="pause":voyage_summary()
+	var paused:=kind=="pause"
+	wallet.get_parent().visible=paused
+	title.visible=kind not in ["start","pause"];subtitle.visible=not paused
+	menu.offset_left=43;menu.offset_right=428 if paused else 410 if kind!="inspect" else 505
+	menu.offset_top=-347 if paused else -295;menu.offset_bottom=300 if paused else 295
+	menu_column.alignment=BoxContainer.ALIGNMENT_CENTER
+	masthead.custom_minimum_size.y=77 if kind=="inspect" else 110
+	if paused:voyage_summary()
 	for b in options.get_children():options.remove_child(b);b.queue_free()
 	var first:Button
 	if kind=="start":
@@ -222,6 +264,10 @@ func show_menu(kind:String,can_resume:bool,heavy:bool,squall:bool,roll:bool,low:
 		var start:=button(options,"New Game","charter")
 		if first==null:first=start
 		button(options,"Explore a port","inspect");button(options,"Controls & settings","settings");button(options,"Quit to desktop","quit")
+	elif kind=="credits":
+		title.text="Credits"
+		subtitle.text="Music by Scott Buckley\nwww.scottbuckley.com.au\nCreative Commons Attribution 4.0\n\nTextures, HDR skies and scans by Poly Haven.\n\nSee MUSIC_CREDITS.txt and CREDITS.txt in the game folder for full credits and licenses."
+		first=button(options,"Back","back")
 	elif kind=="load_list":
 		title.text="Load Game"
 		subtitle.text="Choose a career, manual save or autosave."
@@ -265,20 +311,40 @@ func show_menu(kind:String,can_resume:bool,heavy:bool,squall:bool,roll:bool,low:
 
 	else:
 		title.text="Ship’s journal";subtitle.text="Voyage paused"
-		first=button(options,"Return to the voyage","resume");
-		if not heavy:button(options,"Save voyage","save")
-		var quick:=HBoxContainer.new();options.add_child(quick)
-		for pair in [["Inventory","inventory"],["Manifest","manifest"],["Chart","chart"]]:
-			var link:=button(quick,pair[0],pair[1]);link.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-			link.remove_theme_constant_override("h_separation");link.add_theme_font_size_override("font_size",14)
-		var reports:=HBoxContainer.new();options.add_child(reports)
-		button(reports,"Reputation","reputation").size_flags_horizontal=Control.SIZE_EXPAND_FILL;button(reports,"Statistics","statistics").size_flags_horizontal=Control.SIZE_EXPAND_FILL
-		button(options,"Fishing Guide","fishing_guide")
-		button(options,"Controls & settings","settings");button(options,"Return to title","title")
+		first=button(options,"Resume Voyage","resume")
+		if not heavy:button(options,"Save Game","save")
+		if can_resume:
+			var load_game:=button(options,"Load Game","load_list");load_game.icon=C.sprite("folder")
+		button(options,"Settings","settings")
+		var controls:=button(options,"Controls","")
+		controls.icon=C.sprite("controls")
+		controls.pressed.connect(func():get_parent().menu("settings");get_parent().preferences.show_section("Controls"))
+		var credits:=button(options,"Credits","");credits.icon=C.sprite("book")
+		credits.pressed.connect(func():get_parent().menu("credits"))
+		button(options,"Exit to Main Menu","title")
+		button(options,"Exit to Desktop","quit").icon=C.sprite("power")
+		var dock:=C.card(options,0,"panel",9,6);dock.add_theme_constant_override("separation",2)
+		var links:=GridContainer.new();links.columns=3;dock.add_child(links)
+		links.add_theme_constant_override("h_separation",3);links.add_theme_constant_override("v_separation",3)
+		for pair in [["Inventory","inventory"],["Manifest","manifest"],["Fishing Guide","fishing_guide"],["Chart","chart"],["Reputation","reputation"],["Statistics","statistics"]]:
+			var link:=button(links,pair[0],pair[1]);link.add_theme_font_size_override("font_size",15)
+			link.add_theme_stylebox_override("normal",C.frame("rail",6.,3.))
+			link.add_theme_stylebox_override("hover",C.frame("selected",6.,3.))
+			link.alignment=HORIZONTAL_ALIGNMENT_CENTER
+			link.add_theme_constant_override("icon_max_width",20);link.add_theme_constant_override("h_separation",5)
+			link.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	for btn in options.get_children():
+		if btn is Button and not btn is OptionButton:
+			btn.custom_minimum_size.y=54 if paused else 37 if kind=="inspect" else 48
+			btn.add_theme_font_size_override("font_size",25 if paused else 21 if kind=="start" else 17)
+			btn.add_theme_constant_override("icon_max_width",32 if paused else 27)
+			btn.add_theme_constant_override("h_separation",20)
+			for state in ["normal","focus","hover","pressed"]:
+				btn.add_theme_stylebox_override(state,C.frame("rail" if state=="normal" else "selected",28.,4.))
 	first.grab_focus()
 
 func play():
-	shade.hide();summary.hide();menu.hide();hud.show()
+	wallet.get_parent().hide();shade.hide();summary.hide();menu.hide();hud.show()
 
 func message(txt:String):
 	toast.text=txt;notice_time=4.0
@@ -298,5 +364,5 @@ func set_navigation(values:Array,ashore:bool,rate:int):
 			item[3].visible=not is_fps
 			if is_fps:continue
 			item[3].texture=Bridge.symbol((["anchor","heading","wind"] if ashore else ["heading","speed","wind","sail","sheet"])[i])
-			var edge:=float((24 if i==0 else 17) if rate>=0 else (33 if i==0 else 23))
+			var edge:=float((24 if i==0 else 17) if rate>=0 else (35 if i==0 else 23))
 			item[3].custom_minimum_size=Vector2.ONE*edge

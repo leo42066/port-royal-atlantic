@@ -19,17 +19,19 @@ func _init():
 	var ink:=Shader.new()
 	ink.code=FileAccess.get_file_as_string("res://ui/depth.gdshader")
 	material.shader=ink
-	var wash:=Shader.new()
-	wash.code="""shader_type canvas_item;
-	void fragment(){
-		vec3 c=texture(TEXTURE,UV).rgb;
-		float shore=smoothstep(.28,.64,c.r);
-		float bank=smoothstep(.25,.39,c.g);
-		vec3 sea=mix(vec3(.033,.139,.236),vec3(.067,.308,.363),bank);
-		vec3 land=mix(vec3(.38,.395,.266),vec3(.77,.665,.425),smoothstep(.40,.79,c.r));
-		COLOR=vec4(mix(sea,land,shore),1.);
-	}"""
-	world_shade.shader=wash
+	world_shade.shader=ink
+	world_shade.set_shader_parameter("distant",true)
+
+func overview(a,focus:Vector2,paper:Vector2,z:float):
+	var t=a.terrain_source
+	world_shade.set_shader_parameter("world",Vector4(a.world.ORIGIN.x,a.world.ORIGIN.y,a.world.SIZE.x,a.world.SIZE.y))
+	world_shade.set_shader_parameter("atlas_rect",Vector4(t.origin.x,t.origin.y,(t.dimensions.x-1)*t.spacing,(t.dimensions.y-1)*t.spacing))
+	world_shade.set_shader_parameter("globe",t.earth_texture)
+	world_shade.set_shader_parameter("horizon",t.world_texture)
+	world_shade.set_shader_parameter("cover",t.cover_texture)
+	world_shade.set_shader_parameter("center",focus)
+	world_shade.set_shader_parameter("span",paper/z)
+	world_shade.set_shader_parameter("paper",paper)
 
 static func depth(a,at:Vector2)->float:
 	return -a.height_at(a.world.wrap(at))
@@ -67,6 +69,7 @@ func prepare(a,focus:Vector2,paper:Vector2,z:float):
 		grades=texture(rows,129,241*t.grades.size())
 		material.set_shader_parameter("grades",grades)
 		material.set_shader_parameter("globe",t.earth_texture)
+		material.set_shader_parameter("cover",t.cover_texture)
 		material.set_shader_parameter("passage",t.passage_texture)
 		material.set_shader_parameter("atlas_rect",Vector4(t.origin.x,t.origin.y,(t.dimensions.x-1)*t.spacing,(t.dimensions.y-1)*t.spacing))
 		material.set_shader_parameter("world",Vector4(a.world.ORIGIN.x,a.world.ORIGIN.y,a.world.SIZE.x,a.world.SIZE.y))

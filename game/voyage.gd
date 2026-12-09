@@ -146,7 +146,7 @@ func _ready():
 	add_child(desk);desk.setup(ui);desk.action.connect(desk_cmd)
 	ui.root.add_child(journal_shade)
 	journal_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	journal_shade.color=Color("#020b19a0");journal_shade.mouse_filter=Control.MOUSE_FILTER_STOP;journal_shade.hide()
+	ui.C.backdrop(journal_shade,"harbor",Color("#dadbe7"));journal_shade.color=Color.BLACK;journal_shade.mouse_filter=Control.MOUSE_FILTER_STOP;journal_shade.hide()
 	inventory.setup(ui)
 	inventory.closed.connect(close_inventory)
 	inventory.hook_requested.connect(func():
@@ -272,27 +272,56 @@ func deck_y()->float:
 	if econ.hull==5 and deck.y>float(Fleet.LENGTH[econ.hull])*.28:cabin=2.82
 	return vessel.deck_height()+cabin
 func setup_chart():
-	var ch=ui.chart;var rect=ui.map_panel;rect.remove_child(ch);var col=VBoxContainer.new();rect.add_child(col)
-	var bar=HBoxContainer.new();col.add_child(bar);chart_info=ui.label(bar,"Pilot’s chart",19,ui.GOLD);chart_info.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	var ch=ui.chart;var rect=ui.map_panel;rect.remove_child(ch)
+	var margin:=MarginContainer.new();rect.add_child(margin)
+	for edge in ["top","bottom","left","right"]:margin.add_theme_constant_override("margin_"+edge,12)
+	var col:=VBoxContainer.new();margin.add_child(col);col.add_theme_constant_override("separation",7)
+	ui.C.header(col,self,"chart")
+	var body:=HBoxContainer.new();col.add_child(body);body.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	var left=ui.C.card(body,223,"panel",12,12)
+	var top:=HBoxContainer.new();left.add_child(top)
+	ui.Bridge.icon(top,"heading",33);ui.label(top,"Navigation Chart",20,ui.GOLD)
+	ui.C.rule(left)
 	ch.game=self
-	chart_info.clip_text=true
-	for name in ["Local","Regional","World"]:
-		var button:=Button.new();button.text=name;button.toggle_mode=true
+	for pair in [["Local","pin"],["Regional","chart"],["World","wheel"]]:
+		var button:=Button.new();button.text=pair[0];button.toggle_mode=true
+		button.alignment=HORIZONTAL_ALIGNMENT_LEFT;button.custom_minimum_size.y=42
+		ui.Style.mark(button,pair[1]);button.add_theme_font_size_override("font_size",18)
 		button.pressed.connect(ch.view.bind(ch.view_buttons.size()))
-		bar.add_child(button);ch.view_buttons.append(button)
-	var center:=Button.new();center.text="Center ship";center.tooltip_text="Center on your ship at this zoom";bar.add_child(center);center.pressed.connect(ch.recenter)
-	for n in [1.45,1./1.45]:
-		var b:=Button.new();b.text="+" if n>1. else "−";b.tooltip_text="Zoom in" if n>1. else "Zoom out";b.pressed.connect(ch.zoom_by.bind(n));bar.add_child(b)
-	chart_selector=OptionButton.new();chart_selector.fit_to_longest_item=false;chart_selector.custom_minimum_size.x=165;chart_selector.clip_text=true;bar.add_child(chart_selector)
+		left.add_child(button);ch.view_buttons.append(button)
+	ui.C.rule(left);ui.label(left,"Active Route",20,ui.GOLD)
+	chart_selector=OptionButton.new();chart_selector.fit_to_longest_item=false;chart_selector.custom_minimum_size.x=170
+	chart_selector.clip_text=true;left.add_child(chart_selector)
 	for port in atlas.ports:chart_selector.add_item(port.name)
-	chart_selector.item_selected.connect(set_dest);col.add_child(ch);ch.size_flags_vertical=Control.SIZE_EXPAND_FILL;ch.custom_minimum_size=Vector2(550,300)
-	ch.atlas=atlas;ch.selected.connect(set_dest)
-	ch.edited.connect(func():set_dest(dest))
-	ch.reading=ui.label(col,"",15,ui.GOLD)
-	ch.legend=ui.label(col,"",13,ui.SOFT)
-	discovery_note=ui.label(col,"",13,ui.SOFT)
-	chart_note=ui.label(col,"",14,ui.GOLD);chart_note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	ui.label(col,"Click port · Shift-click add mark · Drag mark to move · Right-click mark to erase · Drag chart / scroll to pan / zoom",14,ui.SOFT)
+	chart_selector.item_selected.connect(set_dest)
+	chart_info=ui.label(left,"Pilot’s chart",16);chart_info.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	chart_info.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	ui.C.rule(left);ui.label(left,"Your Ship",20,ui.GOLD)
+	ch.vessel_info=ui.label(left,"",15);ch.vessel_info.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	body.add_child(ch);ch.size_flags_horizontal=Control.SIZE_EXPAND_FILL;ch.custom_minimum_size=Vector2(550,300)
+	ch.atlas=atlas;ch.selected.connect(set_dest);ch.edited.connect(func():set_dest(dest))
+	var right=ui.C.card(body,192,"panel",12,12)
+	ui.label(right,"Chart Legend",20,ui.GOLD);ui.C.rule(right)
+	for pair in [["pin","Port of call"],["anchor","Shipyard"],["heading","Your vessel"],["flag","Waypoint"]]:
+		var symbol:=HBoxContainer.new();right.add_child(symbol);symbol.add_theme_constant_override("separation",10)
+		ui.Bridge.icon(symbol,pair[0],20);ui.label(symbol,pair[1],15)
+	ui.C.rule(right)
+	ch.key_row(right,"route","Active route")
+	ch.harbor_key_rows=VBoxContainer.new();right.add_child(ch.harbor_key_rows)
+	for row in [["contour","Depth contour"],["shoal","Shoal < 2 m"],["danger","Grounding ≤ 0.60 m"],["dock","Dock"],["rock","Coastal rock"]]:
+		ch.key_row(ch.harbor_key_rows,row[0],row[1])
+	ch.legend=ui.label(right,"",14);ch.legend.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;ch.legend.add_theme_constant_override("line_spacing",6)
+	var base=ui.C.card(col,0,"rail",13,6)
+	var bar:=HBoxContainer.new();base.add_child(bar)
+	ch.reading=ui.label(bar,"",15,ui.GOLD);ch.reading.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	for n in [1./1.45,1.45]:
+		var b:=Button.new();b.text="+" if n>1. else "−";b.custom_minimum_size.x=44;b.tooltip_text="Zoom in" if n>1. else "Zoom out";b.pressed.connect(ch.zoom_by.bind(n));bar.add_child(b)
+	var center:=Button.new();center.text="Center ship";ui.Style.mark(center,"wheel");bar.add_child(center);center.pressed.connect(ch.recenter)
+	var close:=Button.new();close.text="Close  [M]";bar.add_child(close);close.pressed.connect(resume)
+	var logline:=HBoxContainer.new();base.add_child(logline)
+	discovery_note=ui.label(logline,"",13,ui.SOFT);discovery_note.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	chart_note=ui.label(logline,"",13,ui.GOLD);chart_note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;chart_note.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	ui.label(base,"Click port   ·   Shift-click to add a waypoint   ·   Drag to move   ·   Right-click to erase   ·   Drag chart to pan   ·   Scroll to zoom",14,ui.SOFT)
 var pilot=preload("res://pilot.gd").new()
 var pilot_origin:=Vector2.INF
 var remaining_nm:=0.
@@ -362,7 +391,7 @@ func on_contract_result():
 	if not econ.career.pending_notice.is_empty():career_journal.queue_notice(econ.career.pending_notice)
 
 func menu(id:String):
-	ui.summary.hide();ui.shade.hide()
+	ui.summary.hide();ui.shade.hide();ui.wallet.get_parent().hide()
 	career_journal.close_page()
 	if id=="start":career_journal.reset_receipts()
 	if not active and id != "settings" and voyage_music.engaged:

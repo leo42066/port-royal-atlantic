@@ -97,7 +97,7 @@ def main():
             if not populated.exists():raise RuntimeError("Missing populated 8.2 career fixture")
             run(exe,work/"migration-populated.log",environment,"inventory_migration","MIGRATION_FROM_RELEASE true")
             receipts.append("Populated 8.2 career passed twice through save/load with contract, stowed cargo, catches, voyage, stores and silver.")
-            (stage/"ACCEPTANCE-9.3.txt").write_text("\n".join(receipts)+"\n",encoding="utf-8")
+            (stage/"ACCEPTANCE-9.4.txt").write_text("\n".join(receipts)+"\n",encoding="utf-8")
         else:
             print("Downloaded archive verified",sha(args.location),flush=True)
 

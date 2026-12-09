@@ -1,4 +1,4 @@
-"""Package 9.3 from the verified 9.2 Windows ZIP, retaining the shipped world and engine."""
+"""Package 9.4 from the verified 9.3 Windows ZIP, retaining the shipped world and engine."""
 import argparse
 import hashlib
 from pathlib import Path
@@ -7,9 +7,9 @@ import struct
 from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE_ZIP = "faff3ecca3303d8b3fc6f0269e18f6233076215e688bbe7ca969ecd8bbe0f567"
-BASE_PACK = "6a4e58a268c4553c0122108502d3bb0cc64642bb8faa260f4c5333bdb8669103"
-NAME = "Port-Royal-Atlantic-0.6.4-playtest.9.3"
+BASE_ZIP = "72655e2b5266d3aab86dc86c49666d7a1a3dd2101246b427d5a1d766b8851252"
+BASE_PACK = "5bc4fefd185ea8e3ae657eefad572eede8a548d56570535f8f195ebb05beab71"
+NAME = "Port-Royal-Atlantic-0.6.4-playtest.9.4"
 
 
 def sha(path):
@@ -19,7 +19,7 @@ def sha(path):
 
 def prepare(archive, stage):
     if sha(archive) != BASE_ZIP:
-        raise ValueError("Wrong Playtest 9.2 Windows ZIP")
+        raise ValueError("Wrong Playtest 9.3 Windows ZIP")
     stage.mkdir(parents=True, exist_ok=True)
     with ZipFile(archive) as z:
         for member in z.infolist():
@@ -34,16 +34,16 @@ def prepare(archive, stage):
                 shutil.copyfileobj(source, dest, 1024 * 1024)
     pack = stage / "PortRoyalAtlantic.pck"
     if sha(pack) != BASE_PACK:
-        raise ValueError("Playtest 9.2 pack checksum did not match")
+        raise ValueError("Playtest 9.3 pack checksum did not match")
     patch_pack(pack)
-    previous = stage / "Review/Playtest9.2"
-    (stage / "ACCEPTANCE-9.2.txt").replace(previous / "ACCEPTANCE-9.2.txt")
-    shutil.copy2(ROOT / "PLAYTEST-9.3.md", stage)
+    previous = stage / "Review/Playtest9.3"
+    (stage / "ACCEPTANCE-9.3.txt").replace(previous / "ACCEPTANCE-9.3.txt")
+    shutil.copy2(ROOT / "PLAYTEST-9.4.md", stage)
     (stage / "START-HERE.txt").write_text(
-        "Port Royal Atlantic 0.6.4 Playtest 9.3 | Windows x64 | Atmosphere Forge 1.8.0\n\n"
+        "Port Royal Atlantic 0.6.4 Playtest 9.4 | Windows x64 | Atmosphere Forge 1.8.0\n\n"
         "Extract the full ZIP, launch PortRoyalAtlantic.exe, and choose Continue for your career.\n"
         "Press Esc for the journal, M for the chart or J for the cargo manifest.\n"
-        "Read PLAYTEST-9.3.md and ACCEPTANCE-9.3.txt for changes and native Windows checks.\n", encoding="utf-8")
+        "Read PLAYTEST-9.4.md and ACCEPTANCE-9.4.txt for changes and native Windows checks.\n", encoding="utf-8")
     print("Hotfix game pack", sha(pack), flush=True)
 
 

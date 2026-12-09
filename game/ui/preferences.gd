@@ -10,6 +10,10 @@ const SOUNDS={"Ocean & surf":"assets/sea","Wind":"assets/wind","Rain & thunder":
 var game
 var ui
 var cfg:=ConfigFile.new()
+const C=preload("res://ui/cinematic.gd")
+var helper:VBoxContainer
+var topic:Label
+var artwork:TextureRect
 var section:="Graphics"
 var body:=VBoxContainer.new()
 var side:=VBoxContainer.new()
@@ -67,23 +71,24 @@ func setup(voyage):
 	game.ocean.life.bell_gain=1.
 	game.voyage_music.track_changed.connect(refresh_song)
 	bound=true
-	ui.Style.inlay(self)
-	custom_minimum_size=Vector2(784,486)
-	set_anchors_and_offsets_preset(Control.PRESET_CENTER,Control.PRESET_MODE_MINSIZE)
-	grow_horizontal=Control.GROW_DIRECTION_BOTH;grow_vertical=Control.GROW_DIRECTION_BOTH
-	offset_left=-496;offset_right=496;offset_top=-304;offset_bottom=304
-	add_theme_stylebox_override("panel",ui.panel_style(ui.PANEL))
-	var layout:=VBoxContainer.new();layout.add_theme_constant_override("separation",9);add_child(layout)
-	ui.label(layout,"CAPTAIN’S JOURNAL",12,ui.GOLD)
-	var title:Label=ui.label(layout,"Settings",32);title.add_theme_font_override("font",ui.title_font)
-	layout.add_child(HSeparator.new())
-	var panes:=HBoxContainer.new();panes.add_theme_constant_override("separation",22);panes.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(panes);panes.add_child(side)
-	side.custom_minimum_size.x=180
+	C.screen(self)
+	var layout:=VBoxContainer.new();layout.add_theme_constant_override("separation",18);add_child(layout)
+	C.header(layout,game,"settings")
+	var panes:=HBoxContainer.new();panes.add_theme_constant_override("separation",11);panes.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(panes)
+	var rail:=C.card(panes,225,"rail",13,15)
+	ui.label(rail,"Settings",27,ui.GOLD);C.rule(rail);rail.add_child(side)
 	for name_text in SECTIONS:
 		var btn:Button=ui.button(side,name_text,"");btn.toggle_mode=true;btn.pressed.connect(show_section.bind(name_text))
-	var scroll:=ScrollContainer.new();scroll.follow_focus=true;scroll.size_flags_horizontal=Control.SIZE_EXPAND_FILL;scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
-	panes.add_child(scroll);scroll.add_child(body);body.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	ui.button(layout,"Esc   ·   Back","back")
+		btn.custom_minimum_size.y=45
+		ui.Style.mark(btn,{"Audio":"controls","Controls":"settings","Gameplay":"wheel","Graphics":"chart","HUD":"all"}[name_text])
+	rail.add_spacer(false)
+	ui.button(rail,"Back   [Esc]","back")
+	var settings:=C.card(panes)
+	var scroll:=ScrollContainer.new();scroll.follow_focus=true;scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	settings.add_child(scroll);scroll.add_child(body);body.size_flags_horizontal=Control.SIZE_EXPAND_FILL;body.add_theme_constant_override("separation",8)
+	helper=C.card(panes,325,"panel",14,12)
+	artwork=C.art(helper,C.load_plate("harbor"),230,167);artwork.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	C.rule(helper);topic=ui.label(helper,"",17);topic.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	add_child(thunder_preview)
 	add_child(thunder_timer)
 	thunder_timer.one_shot=true
@@ -108,10 +113,13 @@ func show_section(name_text:String):
 	song_list = null
 	now_playing = null
 	section=name_text
+	helper.get_parent().visible=section!="Controls"
+	artwork.texture=C.load_plate("deck" if section in ["Audio","HUD"] else "harbor")
+	topic.text={"Graphics":"Render scale affects the sailing view. The interface stays at the window’s resolution.\n\nCloud detail and shadow quality affect frame rate, especially in busy harbors.","Audio":"Balance the sea, storms, deck sounds and music. Use the listening position to preview the mix.\n\nMusic by Scott Buckley","HUD":"Choose a clock format and weight units. Compact survival bars keep the icons visible and hide the labels.","Gameplay":"Rain probability applies when the next weather system arrives. It does not change the current conditions.","Controls":""}.get(section,"")
 	body.get_parent().scroll_vertical=0
 	for node in body.get_children():body.remove_child(node);node.queue_free()
 	for btn in side.get_children():btn.set_pressed_no_signal(btn.text==section)
-	var title:Label=ui.label(body,section,25);title.add_theme_font_override("font",ui.title_font)
+	var title:Label=ui.label(body,section+" Settings" if section!="Controls" else section,25,ui.GOLD);title.add_theme_font_override("font",ui.title_font);C.rule(body)
 	match section:
 		"Graphics":
 			choice("Preset",["Low","Balanced","High","Custom"],value("Preset","Balanced"))
@@ -157,7 +165,7 @@ func show_section(name_text:String):
 	show()
 
 func row(caption:String) -> HBoxContainer:
-	var line:=HBoxContainer.new();line.custom_minimum_size.y=32;body.add_child(line)
+	var line:=HBoxContainer.new();line.custom_minimum_size.y=37;body.add_child(line);line.draw.connect(func():line.draw_line(Vector2(0,line.size.y),line.size,Color("#b19e7250")))
 	var lab:Label=ui.label(line,caption,16);lab.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	return line
 func note(text:String):
@@ -168,7 +176,10 @@ func choice(key:String,items:Array,selected:Variant):
 	box.select(maxi(0,items.find(selected)))
 	box.item_selected.connect(func(idx):change(key,items[idx]))
 func check_box(key:String,current:bool):
-	var box:=CheckButton.new();row(key).add_child(box);box.accessibility_name=key;box.button_pressed=current;box.toggled.connect(func(on):change(key,on))
+	var box:=CheckButton.new();row(key).add_child(box);box.accessibility_name=key;box.button_pressed=current
+	box.text="On" if current else "Off";box.custom_minimum_size.x=85
+	box.add_theme_stylebox_override("pressed",C.frame("trade",11,3))
+	box.toggled.connect(func(on):box.text="On" if on else "Off";change(key,on))
 func slider(key:String,current:int,audition:=false) -> HSlider:
 	var line:=row(key);var slide:=HSlider.new();slide.accessibility_name=key;slide.custom_minimum_size=Vector2(166,23);slide.size_flags_vertical=Control.SIZE_SHRINK_CENTER;slide.step=1;slide.max_value=250 if "look" in key else 100;slide.min_value=10 if "look" in key else 0;slide.value=current;line.add_child(slide)
 	var number:Label=ui.label(line,"%d%%"%current,14,ui.SOFT);number.custom_minimum_size.x=46;number.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT

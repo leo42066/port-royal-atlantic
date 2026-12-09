@@ -52,10 +52,13 @@ func test_menus(g):
 		await process_frame;await process_frame
 		var labels:PackedStringArray=[]
 		for label in journal.list.find_children("*","Label",true,false):labels.append(label.text)
+		# The total stays above the scroll area while the species list moves.
+		var total:=journal.plate.get_node_or_null("GuideCount") as Label
+		var fixed_count:=is_instance_valid(total) and total.is_visible_in_tree() and total.text=="Species landed · 1 / 43"
 		var shown:=0
 		for row in Fish.guide_rows():
 			if labels.has(row.name+" · Landed") or labels.has(row.name+" · Still to catch"):shown+=1
-		check(g.page=="fishing_guide" and journal.page_box.visible and shown==43 and labels.has("Species landed · 1 / 43") and labels.has("Bar jack · Landed"),"pause guide shows all 43 fish and the saved catch count")
+		check(g.page=="fishing_guide" and journal.page_box.visible and shown==43 and fixed_count and labels.has("Bar jack · Landed"),"pause guide shows all 43 fish and the saved catch count")
 		var before:float=g.clock;g._physics_process(1.0)
 		check(g.clock==before,"the guide keeps voyage time paused")
 		if not ashore:await capture("Fishing-Guide")

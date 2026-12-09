@@ -26,11 +26,11 @@ func setup(owner_game):
 	var col:=VBoxContainer.new();col.add_theme_constant_override("separation",4);panel.add_child(col)
 	for i in 2:
 		var row:=HBoxContainer.new();row.add_theme_constant_override("separation",10);col.add_child(row)
-		Bridge.icon(row,"hook" if i==0 else "reel",26.)
+		Bridge.icon(row,"hook" if i==0 else "reel",30.)
 		var detail:=VBoxContainer.new();row.add_child(detail);detail.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		detail.add_theme_constant_override("separation",2)
-		var caption:=Bridge.text(detail,"",14)
-		var bar:=Bridge.meter(detail,Color("#4ad622") if i==0 else Color("#16adf2"),9.)
+		var caption:=Bridge.text(detail,"",15)
+		var bar:=Bridge.meter(detail,Color("#4ad622") if i==0 else Color("#16adf2"),10.)
 		if i==0:
 			strain_label=caption;strain_bar=bar;strain_style=strain_bar.get_theme_stylebox("fill")
 		else:distance_label=caption;distance_bar=bar

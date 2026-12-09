@@ -1,4 +1,5 @@
 extends RefCounted
+const C=preload('res://ui/cinematic.gd')
 # A single set of resources is shared by menus, the CanvasLayer desks and HUD.
 const BRASS=Color("#efc686")
 const IVORY=Color("#fff2d9")
@@ -17,22 +18,20 @@ static func box(fill:Color,edge:Color,px:int=1,h:float=10,v:float=5)->StyleBoxFl
 	b.content_margin_top=v;b.content_margin_bottom=v
 	return b
 
-static func panel(alpha:float=.96)->StyleBoxFlat:
-	var c:=NAVY;c.a=alpha
-	var b:=box(c,RULE,1,19,13)
-	b.shadow_size=9;b.shadow_offset=Vector2(0,4);b.shadow_color=Color("#00061366")
-	return b
+static func panel(_alpha:float=.96)->StyleBoxTexture:
+	return C.frame("panel",19,13)
 
 static func build()->Theme:
 	if common:return common
 	var t:=Theme.new()
-	t.default_font_size=15
+	t.default_font_size=16;t.default_font=TYPE
+	t.set_color('font_shadow_color','Label',Color('#00030ad9'));t.set_constant('shadow_offset_y','Label',1)
 	t.set_color("font_color","Label",IVORY)
-	var base:=box(Color("#11253ad9"),Color("#7b807d70"))
-	var hot:=box(Color("#263c4f"),Color("#d2b075"))
-	var on:=box(Color("#564328"),BRASS)
-	var ring:=box(Color.TRANSPARENT,Color("#f9d596"),2)
-	var off:=box(Color("#0d1a28b3"),Color("#46586888"))
+	var base:=C.frame("row",10,5)
+	var hot:=C.frame("selected",10,5)
+	var on:=C.frame("selected",10,5)
+	var ring:=C.frame("selected",10,5)
+	var off:=C.frame("dim",10,5)
 	for k in ["Button","OptionButton","MenuButton"]:
 		for p in [["normal",base],["hover",hot],["pressed",on],["hover_pressed",on],["focus",ring],["disabled",off]]:
 			t.set_stylebox(p[0],k,p[1])
@@ -82,6 +81,8 @@ const PATHS={
 	"anchor":"<circle cx='12' cy='4' r='2'/><path d='M12 6v15M7 9h10M3 14q2 6 9 7 7-1 9-7M2 17l1-4 4 2m10 0 4-2 1 4'/>"
 }
 static func icon(key:String)->Texture2D:
+	var spr:=C.sprite(key)
+	if spr:return spr
 	if not icons.has(key):
 		var img:=Image.new()
 		var svg:="<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 24 24' stroke='#e9c182' stroke-width='1.45' fill='none' stroke-linejoin='round' stroke-linecap='round'>"+str(PATHS[key])+"</svg>"
@@ -89,7 +90,7 @@ static func icon(key:String)->Texture2D:
 	return icons[key]
 
 static func mark(b:Button,key:String):
-	b.icon=icon(key);b.add_theme_constant_override("icon_max_width",20)
+	b.icon=C.sprite(key) if C.sprite(key)!=null else icon(key);b.add_theme_constant_override("icon_max_width",24)
 	b.add_theme_constant_override("h_separation",12)
 
 static func current(b:Button):
@@ -97,26 +98,12 @@ static func current(b:Button):
 	b.add_theme_color_override("font_disabled_color",BRASS)
 
 static func inlay(frame:Control):
-	# Draw directly on the panel behind its children, leaving hit tests untouched.
-	frame.draw.connect(func():
-		var w:=frame.size.x;var h:=frame.size.y
-		for c in [Vector2(5,5),Vector2(w-5,5),Vector2(5,h-5),Vector2(w-5,h-5)]:
-			var a:=Vector2(1 if c.x<10 else -1,0);var b:=Vector2(0,1 if c.y<10 else -1)
-			frame.draw_line(c+a*3,c+a*21,RULE,1.,true)
-			frame.draw_line(c+b*3,c+b*21,RULE,1.,true)
-			frame.draw_colored_polygon(PackedVector2Array([c+a*1.8,c+b*1.8,c-a*1.8,c-b*1.8]),BRASS)
-	)
+	frame.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 static func vignette(parent:Control)->ColorRect:
 	var shade:=ColorRect.new()
 	shade.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	parent.add_child(shade);shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var s:=Shader.new()
-	s.code="""shader_type canvas_item;
-	void fragment(){
-		vec2 q = UV - vec2(.52,.46);
-		float a = .11 + .68 * smoothstep(.06,.69,length(q*vec2(1.13,.91)));
-		COLOR = vec4(.008,.021,.047,a);
-	}"""
-	var mat:=ShaderMaterial.new();mat.shader=s;shade.material=mat
+	shade.color=Color.BLACK
+	C.backdrop(shade,"deck")
 	shade.hide();return shade

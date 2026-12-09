@@ -36,7 +36,8 @@ func walk_across(kind:int,from_far:bool) -> bool:
 		g.walk(1./60.)
 		if path.route==kind:entered=true
 		elif entered:break
-	ev.pressed=false;Input.parse_input_event(ev);Input.flush_buffered_events()
+	var up:=ev.duplicate() as InputEventKey
+	up.pressed=false;Input.parse_input_event(up);Input.flush_buffered_events()
 	g._process(.02)
 	return entered and path.route==path.FREE and (g.ashore!=from_far if kind==path.GANGWAY else g.below!=from_far)
 
@@ -57,7 +58,7 @@ func run():
 	tap(KEY_E);check(walk_across(g.passage.GANGWAY,false),"walk ashore empty-handed");g.foot=g.atlas.service_at(0,"office");tap(KEY_F)
 	var sample:Dictionary=g.econ.board[0]
 	g.desk.list.get_child(0).pressed.emit()
-	for b in g.desk.list.find_children("*","Button",true,false):
+	for b in g.desk.stage.find_children("*","Button",true,false):
 		if b.text.begins_with("Sign for"):b.pressed.emit();break
 	var lot=g.econ.job(sample.id);tap(KEY_ESCAPE);g._process(.1)
 	check(lot.staged==lot.qty and lot.aboard==0 and g.stow.bodies.is_empty() and g.interior.occupied.get_child_count()==0,"signing leaves every piece at Receiving A, including after a draw frame")
@@ -81,7 +82,16 @@ func run():
 	check(walk_across(g.passage.STAIRS,true),"walk back up without toggling hatch")
 	check(walk_across(g.passage.GANGWAY,false),"walk back to the pier")
 	var uid2=fetch_at_warehouse()
-	check(g.passage.hatch_open and walk_across(g.passage.STAIRS,false),"second trip uses the open hatch")
+	# Stop here if the first package obstructs the stair landing. Later checks
+	# require the player and the second package to have reached the hold.
+	var landing:Vector2=g.passage.lower
+	var obstructed:bool=g.stow.blocks_walk(landing+Vector2.DOWN*.45,landing,true)
+	var reached:bool=g.passage.hatch_open and walk_across(g.passage.STAIRS,false)
+	check(reached,"second trip uses the open hatch")
+	if not reached:
+		print("CARGO stair landing ",landing," obstructed=",obstructed," first package ",g.stow.visuals[uid].position)
+		print("CARGO FINISHED ",failed)
+		g.queue_free();await process_frame;quit(1);return
 	g.below_at=Vector2(.10,-.38);g.yaw=.19;g.pitch=-.73;g._process(.016)
 	# The second package occupies the same X/Z as the first, first with
 	# clearance to fall and then with actual contact between the two bodies.
@@ -100,9 +110,12 @@ func run():
 	g._process(.016);tap(KEY_G)
 	check(g.econ.carry_id=="" and lot.aboard==2,"player can release the second package above the first")
 	for i in 140:await physics_frame
-	if g.stow.visuals.has(uid2):
-		var second:Vector3=g.stow.visuals[uid2].position
-		check(second.y>g.stow.visuals[uid].position.y+dim.y*.5,"rigid bodies stack through contact and gravity")
+	if not g.stow.visuals.has(uid2):
+		check(false,"second package present in hold for stack and unloading checks")
+		print("CARGO FINISHED ",failed)
+		g.queue_free();await process_frame;quit(1);return
+	var second:Vector3=g.stow.visuals[uid2].position
+	check(second.y>g.stow.visuals[uid].position.y+dim.y*.5,"rigid bodies stack through contact and gravity")
 	# Play the reported unloading loop in the opposite direction with a real marked box.
 	g.eye.look_at(g.stow.visuals[uid2].global_position)
 	tap(KEY_G)

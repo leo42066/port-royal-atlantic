@@ -66,7 +66,7 @@ static func icon(parent:Control,key:String,width:float)->TextureRect:
 	parent.add_child(view);return view
 
 static func text(parent:Control,value:String,pt:int,tint:=Cream)->Label:
-	var l:=Label.new();l.text=value;l.add_theme_font_override("font",FontFace)
+	var l:=Label.new();l.text=value;l.add_theme_font_override("font",preload("res://ui/cinematic.gd").display() if pt>=14 else FontFace)
 	l.add_theme_font_size_override("font_size",pt);l.add_theme_color_override("font_color",tint)
 	l.add_theme_color_override("font_shadow_color",Color("#000710"));l.add_theme_constant_override("shadow_offset_y",1)
 	l.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
@@ -86,6 +86,6 @@ static func meter(parent:Control,color:Color,height:=10.)->ProgressBar:
 	var fill:=StyleBoxFlat.new();fill.bg_color=color;fill.set_corner_radius_all(4);fill.border_width_top=2;fill.border_width_bottom=2
 	fill.border_color=Color("#ffffff66");fill.border_blend=true
 	bar.add_theme_stylebox_override("fill",fill);parent.add_child(bar)
-	var shine:=ColorRect.new();shine.color=Color("#ffffff42");shine.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	var shine:=ColorRect.new();shine.color=Color("#ffffff5e");shine.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	shine.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE);shine.offset_left=3;shine.offset_top=1;shine.offset_bottom=3;shine.offset_right=-3;bar.add_child(shine)
 	return bar
