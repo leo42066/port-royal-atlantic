@@ -11,6 +11,7 @@ from inventory_hotfix import BASE_PACK, NAME, sha
 
 ROOT = Path(__file__).resolve().parents[1]
 SUITES = {
+    "navigation_hud":"HUD failures=0",
     "career_expansion":"CAREER9 checks=42 failures=0",
     "morant_hotfix":"MORANT failures=0",
     "ground_tackle_inspection":"TACKLE animated=5 failures=0",
@@ -77,14 +78,17 @@ def main():
             shutil.copyfile(max(saves,key=lambda p:p.stat().st_mtime_ns),args.fixture)
             print("Original Windows career saved",sha(args.fixture),flush=True)
             return
+        legacy=work/"legacy-freight.cfg"
+        shutil.copyfile(stage/"Review"/"Career"/"prior-career.cfg",legacy)
+        environment["PRA_HUD_LEGACY"]=legacy.as_posix()
         run(exe,work/"boot.log",environment)
         receipts=["Native Windows x64 game launch passed.", "Pack SHA-256 "+sha(stage/"PortRoyalAtlantic.pck")]
-        cases=SUITES if args.mode=="accept" else {case:SUITES[case] for case in ("career_expansion","inventory_migration","inventory_hotfix","morant_hotfix")}
+        cases=SUITES if args.mode=="accept" else {case:SUITES[case] for case in ("navigation_hud","career_expansion","inventory_migration","inventory_hotfix","morant_hotfix")}
         for case,marker in cases.items():
             report=run(exe,work/(case+".log"),environment,case,marker)
             receipts.append(case+"  "+marker)
-            if case in ("career_expansion","inventory_hotfix","morant_hotfix","ground_tackle_inspection","sea_strike_audio"):
-                receipts.extend(line for line in report.splitlines() if line.startswith(("CAREER9 PASS","INVENTORY PASS","MORANT PASS","ANCHOR ","WEATHER ","SEA STRIKE ")))
+            if case in ("navigation_hud","career_expansion","inventory_hotfix","morant_hotfix","ground_tackle_inspection","sea_strike_audio"):
+                receipts.extend(line for line in report.splitlines() if line.startswith(("HUD PASS","CAREER9 PASS","INVENTORY PASS","MORANT PASS","ANCHOR ","WEATHER ","SEA STRIKE ")))
             print(receipts[-1],flush=True)
         if args.mode=="accept":
             populated=stage/"Review"/"Career"/"prior-career.cfg"
@@ -92,7 +96,7 @@ def main():
             if not populated.exists():raise RuntimeError("Missing populated 8.2 career fixture")
             run(exe,work/"migration-populated.log",environment,"inventory_migration","MIGRATION_FROM_RELEASE true")
             receipts.append("Populated 8.2 career passed twice through save/load with contract, stowed cargo, catches, voyage, stores and silver.")
-            (stage/"ACCEPTANCE-9.1.txt").write_text("\n".join(receipts)+"\n",encoding="utf-8")
+            (stage/"ACCEPTANCE-9.2.txt").write_text("\n".join(receipts)+"\n",encoding="utf-8")
         else:
             print("Downloaded archive verified",sha(args.location),flush=True)
 

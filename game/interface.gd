@@ -54,14 +54,27 @@ func setup():
 	status=label(topcol,"PORT ROYAL   /   1691",12,GOLD)
 	objective=label(topcol,"",19)
 	vitals.setup(self)
-	var lower:=box(hud,Vector2(0,1),Vector2(22,-148))
-	lower.anchor_right=.78;lower.offset_right=-14;lower.anchor_bottom=1;lower.offset_bottom=-58;lower.grow_vertical=Control.GROW_DIRECTION_BEGIN
+	# Keep the lower edge above the hotbar. Wrapped hints can grow up and shrink back.
+	var dock:=VBoxContainer.new()
+	hud.add_child(dock)
+	dock.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	dock.position+=Vector2(22,-58)
+	dock.grow_vertical=Control.GROW_DIRECTION_BEGIN
+	dock.alignment=BoxContainer.ALIGNMENT_END
+	var lower:=PanelContainer.new()
+	dock.add_child(lower)
+	lower.add_theme_stylebox_override("panel",panel_style(PANEL))
 	var lowercol:=VBoxContainer.new();lower.add_child(lowercol)
 	var strip:=HBoxContainer.new();strip.add_theme_constant_override("separation",17);lowercol.add_child(strip)
 	for i in 6:
 		var cell:=VBoxContainer.new();cell.add_theme_constant_override("separation",0);strip.add_child(cell)
 		var legend:=label(cell,"",11,GOLD);var number:=label(cell,"",20);number.add_theme_font_override("font",title_font)
 		navigation.append([cell,legend,number])
+	# Measure headings, number formats and spacing once, before the HUD is shown.
+	# Prompts wrap at this width so different cargo and readings cannot widen the panel.
+	set_navigation(["888°","88.8 kn","888° / 888 kn","100%","100%"],false,888)
+	strip.custom_minimum_size.x=strip.get_combined_minimum_size().x
+	set_navigation([],false,-1)
 	prompt=label(lowercol,"",13,SOFT);prompt.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	needs=label(lowercol,"",12,SOFT);needs.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;needs.hide()
 	toast=label(hud,"",17);toast.anchor_left=.5;toast.anchor_right=.5;toast.anchor_top=.7;toast.anchor_bottom=.7;toast.offset_left=-400;toast.offset_right=400;toast.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER

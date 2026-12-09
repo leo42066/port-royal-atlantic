@@ -1,7 +1,3 @@
-career/fisheries.gd
-career/journal.gd
-desk.gd
-freight_desk.gd
 interface.gd
 project.godot
 voyage.gd
