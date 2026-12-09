@@ -50,6 +50,8 @@ jobs:
       - name: Build the full game and run Windows acceptance
         shell: pwsh
         run: |
+          python -m pip install --only-binary=:all: zstandard==0.25.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python tools/inventory_hotfix.py prepare stage original.zip
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Run native Windows acceptance
@@ -74,6 +76,7 @@ jobs:
           $hash=(Get-FileHash $env:ZIP).Hash.ToLower()
           Set-Content -Encoding ascii SHA256SUMS.txt "$hash  $env:ZIP"
       - name: Publish and verify the downloadable ZIP
+        id: publish
         env:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
@@ -94,6 +97,15 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           if ((Get-FileHash downloaded.zip).Hash -ne (Get-FileHash $env:ZIP).Hash) { throw 'Downloaded asset mismatch' }
           python tools/test_inventory_windows.py verify downloaded.zip fixture.cfg
+      - name: Provide a single private Windows download if release hosting fails
+        if: failure() && steps.publish.conclusion == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Port-Royal-Atlantic-0.6.4-playtest.11-Full-Windows-x64
+          path: stage/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
   visuals:
     runs-on: ubuntu-24.04
     timeout-minutes: 55
@@ -123,7 +135,10 @@ jobs:
           if grep -E '^SCRIPT ERROR:|^ERROR:' import.log; then exit 1; fi
           sha256sum art/fleet-runtime.zip
       - name: Recompress all 48 scenes and compare their uncompressed bytes
-        run: python3 tools/compact_fleet.py art/fleet-runtime.zip
+        run: |
+          python3 -m venv codec
+          codec/bin/python -m pip install --only-binary=:all: zstandard==0.25.0
+          codec/bin/python tools/compact_fleet.py art/fleet-runtime.zip
       - uses: actions/upload-artifact@v4
         with:
           name: fleet-art

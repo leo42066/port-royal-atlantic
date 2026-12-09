@@ -1,4 +1,4 @@
-"""Build the Windows game with Python 3.11+ from the checked-out release assets."""
+"""Build the Windows game with Python 3.11+ and zstandard==0.25.0 from the checked-out release assets."""
 from __future__ import annotations
 
 import argparse

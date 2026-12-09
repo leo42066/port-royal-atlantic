@@ -68,7 +68,7 @@ def merge_ids(previous, current):
     return struct.pack("<I",len(table))+b"".join(struct.pack("<QI",i,len(p))+p for i,p in table.items())
 
 
-def compact_live(f, out, base, entries):
+def compact_live(f, out, base, entries, fleet_scenes=()):
     """Pack only current directory entries and alias exact duplicates.
 
     Use a separate staging file because some paths already share offsets.
@@ -83,6 +83,7 @@ def compact_live(f, out, base, entries):
     write_at = base
     seen = {}
     expected = {}
+    scene_savings = 0
     for path, entry in sorted(entries.items(), key=lambda pair: offset(pair[1])):
         old, length, _, flags = struct.unpack("<QQ16sI", entry)
         if flags or base + old + length > source_end:
@@ -91,6 +92,18 @@ def compact_live(f, out, base, entries):
         data = f.read(length)
         if len(data) != length:
             raise ValueError("Truncated resource " + path)
+        # Reblock older imported scenes too. Never touch recordings, textures
+        # or the already-verified fleet scene hashes. Keep every scene path.
+        if (path.startswith(".godot/imported/") and path.endswith(".scn")
+                and path not in fleet_scenes and length >= 4000
+                and data.startswith(b"RSCC\x02\x00\x00\x00")):
+            from compact_fleet import reblock
+            packed = reblock(data, block=2*1024*1024, level=18)
+            if len(packed) < length:
+                scene_savings += length - len(packed)
+                data = packed
+                length = len(data)
+                entry = struct.pack("<QQ16sI", old, length, hashlib.md5(data).digest(), flags)
         key = (length, hashlib.sha256(data).digest())
         expected[path] = key
         if key not in seen:
@@ -104,6 +117,7 @@ def compact_live(f, out, base, entries):
         out.seek(base + offset(entry))
         if hashlib.sha256(out.read(length)).digest() != digest:
             raise ValueError("Changed resource " + path)
+    print("Lossless block savings on prior scenes", scene_savings, flush=True)
     print("Verified", len(entries), "live resources, saved", source_end-write_at, "bytes", flush=True)
     return write_at
 
@@ -144,7 +158,7 @@ def patch_pack(pack, fleet=None):
             f.write(data)
             f.write(bytes(-len(data) % 16))
         with target.open("w+b") as out:
-            directory = compact_live(f, out, base, entries)
+            directory = compact_live(f, out, base, entries, set(art.namelist()))
             out.seek(directory)
             out.write(struct.pack("<I", len(entries)))
             for name, entry in sorted(entries.items()):
