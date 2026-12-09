@@ -1,0 +1,56 @@
+name: Publish Fishing 2.0 art handoff
+on:
+  push:
+    branches: ["handoff/fishing-2.0-assets"]
+    paths:
+      - ".github/workflows/fishing-2-assets.yml"
+      - "handoffs/fishing-2.0/**"
+permissions:
+  contents: write
+concurrency:
+  group: fishing-2-assets-handoff
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'leo42066/port-royal-atlantic' && github.ref == 'refs/heads/handoff/fishing-2.0-assets'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      GH_REPO: leo42066/port-royal-atlantic
+      TAG: fishing-2.0-assets
+      ARCHIVE: Port-Royal-Atlantic-Fishing-2.0-Complete.zip
+      DATA: handoffs/fishing-2.0
+    steps:
+      - name: Check out the release instructions
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: handoffs/fishing-2.0
+      - name: Fetch staged objects and check every file
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 "$DATA/assemble.py"
+          sha256sum --check --strict "$DATA/SHA256SUMS.txt"
+      - name: Upload the verified bundle as a draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" "$ARCHIVE" "$DATA/SHA256SUMS.txt" \
+            --target "$GITHUB_SHA" --draft --prerelease --latest=false \
+            --title "Fishing 2.0 — Complete developer assets" \
+            --notes-file "$DATA/release-notes.md"
+      - name: Read back both assets and publish this handoff
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/fishing-release"
+          gh release download "$TAG" --dir "$RUNNER_TEMP/fishing-release" \
+            -p "$ARCHIVE" -p SHA256SUMS.txt
+          cmp "$DATA/SHA256SUMS.txt" "$RUNNER_TEMP/fishing-release/SHA256SUMS.txt"
+          (cd "$RUNNER_TEMP/fishing-release" && sha256sum --check --strict SHA256SUMS.txt)
+          gh release edit "$TAG" --draft=false --prerelease --latest=false
+          gh release view "$TAG" --json url,isDraft,isPrerelease,assets
