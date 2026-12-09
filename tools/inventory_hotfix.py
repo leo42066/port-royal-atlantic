@@ -68,9 +68,48 @@ def merge_ids(previous, current):
     return struct.pack("<I",len(table))+b"".join(struct.pack("<QI",i,len(p))+p for i,p in table.items())
 
 
+def compact_live(f, out, base, entries):
+    """Pack only current directory entries and alias exact duplicates.
+
+    Use a separate staging file because some paths already share offsets.
+    Verify every path by SHA-256 before writing the final PCK directory.
+    """
+    def offset(record):
+        return struct.unpack_from("<Q", record)[0]
+
+    source_end = f.tell()
+    f.seek(0)
+    out.write(f.read(base))
+    write_at = base
+    seen = {}
+    expected = {}
+    for path, entry in sorted(entries.items(), key=lambda pair: offset(pair[1])):
+        old, length, _, flags = struct.unpack("<QQ16sI", entry)
+        if flags or base + old + length > source_end:
+            raise ValueError("Unexpected source pack layout for " + path)
+        f.seek(base + old)
+        data = f.read(length)
+        if len(data) != length:
+            raise ValueError("Truncated resource " + path)
+        key = (length, hashlib.sha256(data).digest())
+        expected[path] = key
+        if key not in seen:
+            seen[key] = write_at - base
+            out.write(data)
+            out.write(bytes(-length % 16))
+            write_at = out.tell()
+        entries[path] = struct.pack("<Q", seen[key]) + entry[8:]
+    for path, entry in entries.items():
+        length, digest = expected[path]
+        out.seek(base + offset(entry))
+        if hashlib.sha256(out.read(length)).digest() != digest:
+            raise ValueError("Changed resource " + path)
+    print("Verified", len(entries), "live resources, saved", source_end-write_at, "bytes", flush=True)
+    return write_at
+
+
 def patch_pack(pack, fleet=None):
-    # Unmodified entries continue to reference the same bytes at the same offsets.
-    # Rebuild the directory in the unpublished staging copy before creating a ZIP.
+    target = pack.with_suffix(".compact")
     with pack.open("r+b") as f, ZipFile(fleet or ROOT / "fleet-runtime.zip") as art:
         f.seek(24)
         base, directory = struct.unpack("<QQ", f.read(16))
@@ -104,23 +143,25 @@ def patch_pack(pack, fleet=None):
             entries[name] = struct.pack("<QQ16sI", f.tell()-base, len(data), hashlib.md5(data).digest(), 0)
             f.write(data)
             f.write(bytes(-len(data) % 16))
-        directory = f.tell()
-        f.write(struct.pack("<I", len(entries)))
-        for name, entry in sorted(entries.items()):
-            key = name.encode()
-            key += bytes(-len(key) % 4)
-            f.write(struct.pack("<I", len(key)) + key + entry)
-        f.truncate()
-        f.seek(32)
-        f.write(struct.pack("<Q", directory))
+        with target.open("w+b") as out:
+            directory = compact_live(f, out, base, entries)
+            out.seek(directory)
+            out.write(struct.pack("<I", len(entries)))
+            for name, entry in sorted(entries.items()):
+                key = name.encode()
+                key += bytes(-len(key) % 4)
+                out.write(struct.pack("<I", len(key)) + key + entry)
+            out.seek(32)
+            out.write(struct.pack("<Q", directory))
+    target.replace(pack)
 
 
 def package(stage, archive):
-    with ZipFile(archive, "w", ZIP_DEFLATED, compresslevel=5) as z:
+    with ZipFile(archive, "w", ZIP_DEFLATED, compresslevel=8) as z:
         for p in sorted(stage.rglob("*")):
             if p.is_file():
                 z.write(p, NAME+"/"+p.relative_to(stage).as_posix())
-    print("Windows ZIP",sha(archive),flush=True)
+    print("Windows ZIP",sha(archive),"bytes",archive.stat().st_size,flush=True)
 
 
 if __name__=="__main__":

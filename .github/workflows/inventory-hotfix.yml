@@ -60,6 +60,15 @@ jobs:
         run: |
           python tools/inventory_hotfix.py package stage $env:ZIP
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-Item $env:ZIP).Length -ge 2147483648) {
+            # Use a second standard Deflate encoder if a future build needs it.
+            $folder='Port-Royal-Atlantic-0.6.4-playtest.11'
+            Rename-Item stage $folder
+            7z a -tzip -mm=Deflate -mx=9 -mfb=258 -mpass=3 compact.zip $folder
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            Rename-Item $folder stage
+            if ((Get-Item compact.zip).Length -lt (Get-Item $env:ZIP).Length) { Move-Item -Force compact.zip $env:ZIP }
+          }
           python tools/test_inventory_windows.py verify $env:ZIP fixture.cfg
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $hash=(Get-FileHash $env:ZIP).Hash.ToLower()
@@ -70,14 +79,16 @@ jobs:
         shell: pwsh
         run: |
           $files=@($env:ZIP,'SHA256SUMS.txt','stage/ACCEPTANCE-11.txt','PLAYTEST-11.md','MUSIC-LICENSE.md')
-          gh release view $env:TAG --repo $env:GITHUB_REPOSITORY 2>$null
+          $draft=gh release view $env:TAG --repo $env:GITHUB_REPOSITORY --json isDraft --jq .isDraft 2>$null
           if ($LASTEXITCODE -ne 0) {
             gh release create $env:TAG --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --draft --prerelease --title "Port Royal Atlantic 0.6.4 Playtest 11" --notes-file PLAYTEST-11.md
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          } elseif ($draft -ne 'true') {
+            throw 'A published playtest cannot be overwritten.'
           }
-          gh release upload $env:TAG --repo $env:GITHUB_REPOSITORY @files
+          gh release upload $env:TAG --repo $env:GITHUB_REPOSITORY @files --clobber
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          gh release edit $env:TAG --repo $env:GITHUB_REPOSITORY --draft=false --prerelease
+          gh release edit $env:TAG --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --draft=false --prerelease
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           gh release download $env:TAG --repo $env:GITHUB_REPOSITORY -p $env:ZIP -O downloaded.zip
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -111,6 +122,8 @@ jobs:
           python3 tools/fleet_import.py art > import.log 2>&1 || { tail -80 import.log; exit 1; }
           if grep -E '^SCRIPT ERROR:|^ERROR:' import.log; then exit 1; fi
           sha256sum art/fleet-runtime.zip
+      - name: Recompress all 48 scenes and compare their uncompressed bytes
+        run: python3 tools/compact_fleet.py art/fleet-runtime.zip
       - uses: actions/upload-artifact@v4
         with:
           name: fleet-art
