@@ -14,19 +14,37 @@ var scroll:ScrollContainer
 var list:VBoxContainer
 var tabs:VBoxContainer
 var heading:Label
+var strip:=HBoxContainer.new()
+func summary_stat(label:String,value:String):
+	var tile:=PanelContainer.new();strip.add_child(tile);tile.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	tile.add_theme_stylebox_override("panel",game.ui.Style.box(Color("#15283b"),Color("#aa895566"),1,12,6))
+	var col:=VBoxContainer.new();tile.add_child(col)
+	game.ui.label(col,label,12,game.ui.GOLD)
+	game.ui.label(col,value,20).add_theme_font_override("font",game.ui.title_font)
+func overview(id:String):
+	clear(strip);strip.visible=id=="statistics"
+	if not strip.visible:return
+	var e=game.econ;var total=e.career.totals
+	summary_stat("VOYAGES",str(e.gear.get("voyages",[]).size()))
+	summary_stat("FREIGHT DELIVERED",Weight.pounds(total.get("freight_lb",0)))
+	summary_stat("TOTAL EARNED",silver(total.get("earned",0)))
+	summary_stat("SPECIES LANDED","%d / %d"%[e.gear.get("catch_record",{}).size(),Catalog.SPECIES.size()])
+	summary_stat("PORTS VISITED",str(e.seen.size()))
 
 func setup(g):
 	game=g
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);mouse_filter=Control.MOUSE_FILTER_IGNORE
 	page_box=PanelContainer.new();add_child(page_box)
 	page_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	page_box.offset_left=-520;page_box.offset_right=520;page_box.offset_top=-300;page_box.offset_bottom=300
+	page_box.offset_left=-556;page_box.offset_right=556;page_box.offset_top=-321;page_box.offset_bottom=321
 	page_box.add_theme_stylebox_override("panel",game.ui.panel_style(Color("#162e32f9")))
+	game.ui.Style.inlay(page_box)
 	var column:=VBoxContainer.new();page_box.add_child(column)
 	heading=game.ui.label(column,"",29,game.ui.GOLD)
-	var body:=HBoxContainer.new();column.add_child(body);body.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	column.add_child(strip);column.add_child(HSeparator.new())
+	var body:=HBoxContainer.new();body.add_theme_constant_override("separation",20);column.add_child(body);body.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	tabs=VBoxContainer.new();tabs.custom_minimum_size.x=178;body.add_child(tabs)
-	scroll=ScrollContainer.new();body.add_child(scroll);scroll.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	scroll=ScrollContainer.new();scroll.follow_focus=true;body.add_child(scroll);scroll.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 	list=VBoxContainer.new();scroll.add_child(list);list.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation",5)
@@ -48,9 +66,10 @@ func reset_receipts():
 
 func show_tab(id:String):
 	move_to_front();page_box.show();heading.text={"reputation":"Regional reputation","statistics":"Career statistics","fishing_guide":"Fishing Guide"}[id]
-	clear(tabs);clear(list);scroll.scroll_vertical=0
+	clear(tabs);clear(list);scroll.scroll_vertical=0;overview(id)
 	for item in PAGES:
 		var tab:Button=game.ui.button(tabs,PAGES[item],"");tab.disabled=item==id
+		game.ui.Style.current(tab);game.ui.Style.mark(tab,{"reputation":"flag","statistics":"stats","fishing_guide":"fish"}[item])
 		tab.pressed.connect(game.menu_cmd.bind(item))
 	if id=="reputation":
 		display_reputations()
@@ -59,7 +78,7 @@ func show_tab(id:String):
 	else:
 		tabs.add_child(HSeparator.new())
 		for item in GROUPS:
-			var b:Button=game.ui.button(tabs,item,"");b.disabled=item==category
+			var b:Button=game.ui.button(tabs,item,"");b.custom_minimum_size.y=30;b.disabled=item==category;game.ui.Style.current(b)
 			b.pressed.connect(select_group.bind(item))
 		display_stats()
 	for button in tabs.get_children():
@@ -82,12 +101,12 @@ func display_fishing_guide():
 		var strip:=HBoxContainer.new();list.add_child(strip)
 		var icon:=TextureRect.new();strip.add_child(icon)
 		icon.texture=game.inventory.meal_icon(row.name,false)
-		icon.custom_minimum_size=Vector2(84,44)
+		icon.custom_minimum_size=Vector2(103,53)
 		icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		var details:=VBoxContainer.new();strip.add_child(details);details.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		var status:="Landed" if int(catches.get(row.name,0))>0 else "Still to catch"
-		game.ui.label(details,"%s · %s"%[row.name,status],17,game.ui.INK)
+		game.ui.label(details,"%s   ·   %s"%[row.name,status],17,game.ui.GOLD if status=="Landed" else game.ui.INK)
 		var water:Label=game.ui.label(details,row.regions+"  ·  "+row.tip,15,game.ui.SOFT)
 		water.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		list.add_child(HSeparator.new())
@@ -96,9 +115,10 @@ func select_group(item:String):
 	category=item;show_tab("statistics")
 
 func pair(title:String,value:String):
-	var h:=HBoxContainer.new();list.add_child(h)
+	var h:=HBoxContainer.new();list.add_child(h);h.custom_minimum_size.y=30
+	if h.get_index()%2==0:h.draw.connect(func():h.draw_rect(Rect2(Vector2.ZERO,h.size),Color("#7188a11c")))
 	var left:Label=game.ui.label(h,title,16,game.ui.SOFT);left.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	game.ui.label(h,value,16,game.ui.INK)
+	game.ui.label(h,value,16,game.ui.GOLD)
 
 func display_reputations():
 	var rec=game.econ.career

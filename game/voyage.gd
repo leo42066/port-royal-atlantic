@@ -146,7 +146,7 @@ func _ready():
 	add_child(desk);desk.setup(ui);desk.action.connect(desk_cmd)
 	ui.root.add_child(journal_shade)
 	journal_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	journal_shade.color=Color("#071b1882");journal_shade.mouse_filter=Control.MOUSE_FILTER_STOP;journal_shade.hide()
+	journal_shade.color=Color("#020b19a0");journal_shade.mouse_filter=Control.MOUSE_FILTER_STOP;journal_shade.hide()
 	inventory.setup(ui)
 	inventory.closed.connect(close_inventory)
 	inventory.hook_requested.connect(func():
@@ -194,7 +194,7 @@ func _ready():
 	# Export templates run the same fixed QA scripts through their normal startup scene.
 	var suite:=OS.get_environment("PRA_HOTFIX_QA")
 	if DisplayServer.get_name()=="headless" and not suite.is_empty() and not get_tree().has_meta("inventory_qa"):
-		if suite in ["inventory_hotfix","inventory_migration","angling","fish_market_awards","career_systems","loose_gear","voyage_two","ship_lanterns","morant_hotfix","ground_tackle_inspection","sea_strike_audio","extended_watch","career_expansion","navigation_hud"]:
+		if suite in ["inventory_hotfix","inventory_migration","angling","fish_market_awards","career_systems","loose_gear","voyage_two","ship_lanterns","morant_hotfix","ground_tackle_inspection","sea_strike_audio","extended_watch","career_expansion","navigation_hud","maritime_review"]:
 			get_tree().set_meta("inventory_qa",true)
 			var tree:=get_tree()
 			var runner:Script=load("res://review/hotfix_tests/"+suite+".gd")
@@ -274,14 +274,23 @@ func deck_y()->float:
 func setup_chart():
 	var ch=ui.chart;var rect=ui.map_panel;rect.remove_child(ch);var col=VBoxContainer.new();rect.add_child(col)
 	var bar=HBoxContainer.new();col.add_child(bar);chart_info=ui.label(bar,"Pilot’s chart",19,ui.GOLD);chart_info.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	var center:=Button.new();center.text="⊕ Ship";center.tooltip_text="Center on your ship at this zoom";bar.add_child(center);center.pressed.connect(ch.recenter)
-	var globe=Button.new();globe.text="Full chart";bar.add_child(globe);globe.pressed.connect(ch.show_region)
-	chart_selector=OptionButton.new();bar.add_child(chart_selector)
+	ch.game=self
+	chart_info.clip_text=true
+	for name in ["Local","Regional","World"]:
+		var button:=Button.new();button.text=name;button.toggle_mode=true
+		button.pressed.connect(ch.view.bind(ch.view_buttons.size()))
+		bar.add_child(button);ch.view_buttons.append(button)
+	var center:=Button.new();center.text="Center ship";center.tooltip_text="Center on your ship at this zoom";bar.add_child(center);center.pressed.connect(ch.recenter)
+	for n in [1.45,1./1.45]:
+		var b:=Button.new();b.text="+" if n>1. else "−";b.tooltip_text="Zoom in" if n>1. else "Zoom out";b.pressed.connect(ch.zoom_by.bind(n));bar.add_child(b)
+	chart_selector=OptionButton.new();chart_selector.fit_to_longest_item=false;chart_selector.custom_minimum_size.x=165;chart_selector.clip_text=true;bar.add_child(chart_selector)
 	for port in atlas.ports:chart_selector.add_item(port.name)
 	chart_selector.item_selected.connect(set_dest);col.add_child(ch);ch.size_flags_vertical=Control.SIZE_EXPAND_FILL;ch.custom_minimum_size=Vector2(550,300)
 	ch.atlas=atlas;ch.selected.connect(set_dest)
 	ch.edited.connect(func():set_dest(dest))
-	discovery_note=ui.label(col,"",14,ui.SOFT)
+	ch.reading=ui.label(col,"",15,ui.GOLD)
+	ch.legend=ui.label(col,"",13,ui.SOFT)
+	discovery_note=ui.label(col,"",13,ui.SOFT)
 	chart_note=ui.label(col,"",14,ui.GOLD);chart_note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	ui.label(col,"Click port · Shift-click add mark · Drag mark to move · Right-click mark to erase · Drag chart / scroll to pan / zoom",14,ui.SOFT)
 var pilot=preload("res://pilot.gd").new()
@@ -345,13 +354,15 @@ func refresh_distance():
 	pilot_bearing=fposmod(rad_to_deg(atan2(delta.x,-delta.y)),360.)
 	remaining_nm=0.
 	for i in range(1,route_points.size()):remaining_nm+=route_points[i-1].distance_to(route_points[i])/1852.
-	chart_info.text="Ship → %s  ·  %03d°  ·  %.2f nm remaining"%[atlas.ports[dest].name,roundi(pilot_bearing)%360,remaining_nm]
+	chart_info.text="Ship → %s  ·  %03d°  ·  %.2f NM remaining"%[atlas.ports[dest].name,roundi(pilot_bearing)%360,remaining_nm]
+	chart_info.tooltip_text=chart_info.text
 
 
 func on_contract_result():
 	if not econ.career.pending_notice.is_empty():career_journal.queue_notice(econ.career.pending_notice)
 
 func menu(id:String):
+	ui.summary.hide();ui.shade.hide()
 	career_journal.close_page()
 	if id=="start":career_journal.reset_receipts()
 	if not active and id != "settings" and voyage_music.engaged:
@@ -425,6 +436,12 @@ func resume():
 	inventory.hide()
 	page="";charts=false;desk.frame.hide();ui.map_panel.hide();ui.play();Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 func menu_cmd(cmd:String):
+	if active and page=="pause" and cmd in ["inventory","manifest","chart"]:
+		resume()
+		if cmd=="inventory":open_inventory()
+		elif cmd=="manifest":open_desk("manifest")
+		else:chart()
+		return
 	if active and cmd in career_journal.PAGES:menu(cmd);return
 	if cmd=="load_list":
 		menu("load_list")
@@ -657,7 +674,7 @@ func read_save(selected:="")->bool:
 		ui.chart.home=last_port
 		ui.chart.marks=c.get_value("navigation","marks",PackedVector2Array())
 		ui.chart.focus_point=c.get_value("navigation","focus",p)
-		ui.chart.zoom=clampf(c.get_value("navigation","zoom",.024),.0008,1.4)
+		ui.chart.zoom=clampf(c.get_value("navigation","zoom",.024),.0008,8.)
 		ui.chart.has_view=c.get_value("navigation","viewed",false)
 		vessel.tack=c.get_value("ship","sail_tack",0.);set_dest(dest)
 		ocean.stream_at(p);restore_dock_clearance();dirty_loads=true;town_last=-1
@@ -703,6 +720,7 @@ func migrate_world():
 		for j in range(1,pts.size()):total+=Vector2(pts[j][0],pts[j][1]).distance_to(Vector2(pts[j-1][0],pts[j-1][1]))
 		ship.s=clampf(ship.s/maxf(1,total),0,1)*atlas.length_between(ship.a,ship.b)
 func open_desk(type:String):
+	journal_shade.show()
 	desk.clear_order()
 	if tied:econ.remember(last_port,clock)
 	desk.selling=false;desk.confirm_offer=-1;econ.now=clock
@@ -778,7 +796,7 @@ func chart():
 	var ch=ui.chart;ch.vessel=p;ch.heading=heading
 	if not ch.has_view:
 		ch.focus_point=p
-		ch.zoom=.052 if last_port<3 and p.distance_to(atlas.ports[last_port].p)<2500 else .024
+		ch.zoom=2.5 if tied else .024
 		ch.has_view=true
 	ch.queue_redraw()
 func _input(e:InputEvent):

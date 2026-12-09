@@ -63,6 +63,7 @@ func add_tile(lines:Array,origin:Vector2):
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,attrs)
 	geometry.append(mesh);boxes.append(box.grow(72.))
 func paint_coast():
+	if zoom>=Survey.MIN_ZOOM:return
 	if zoom<=.055 or cached_key.is_empty():return
 	var visible_area:=Rect2(cached_focus-paper_size/(2.*zoom),paper_size/zoom)
 	var t:=Transform2D(Vector2(zoom,0),Vector2(0,zoom),on_sheet(Vector2.ZERO))
@@ -71,6 +72,14 @@ func paint_coast():
 	for j in geometry.size():
 		if visible_area.intersects(boxes[j]):coast_ink.draw_mesh(geometry[j],null)
 
+const Survey=preload("res://ui/survey.gd")
+var survey:=Survey.new()
+var game
+var reading:Label
+var legend:Label
+var view_buttons:=[]
+var cursor_at:=Vector2.INF
+var pointer_inside:=false
 var atlas
 var vessel:=Vector2.ZERO
 var heading=0.
@@ -122,7 +131,37 @@ func _ready():
 	base_ink.draw.connect(paint_base);coast_ink.draw.connect(paint_coast)
 	ink.draw.connect(paint)
 	clip_contents=true;mouse_filter=Control.MOUSE_FILTER_STOP
+	mouse_exited.connect(func():pointer_inside=false;update_reading())
+
+func view_mode()->int:return 0 if zoom>=Survey.MIN_ZOOM else (1 if zoom>.003 else 2)
+func view(id:int):
+	if id==2:show_region()
+	else:
+		zoom=2.5 if id==0 else .012
+		focus_point=vessel;has_view=true;queue_redraw()
+	update_reading()
+
+func zoom_by(factor:float):
+	zoom=clampf(zoom*factor,.0008,8.)
+	queue_redraw();update_reading()
+
+func update_reading():
+	if atlas==null or not reading or not is_visible_in_tree():return
+	var mode:=view_mode()
+	for i in view_buttons.size():view_buttons[i].set_pressed_no_signal(i==mode)
+	var at:Vector2=atlas.world.wrap(focus_point+(cursor_at-size*.5)/zoom) if pointer_inside else vessel
+	var d:=Survey.depth(atlas,at)
+	var sounding:="Land" if d<=0. else "%.2f m"%d
+	if at.y<atlas.world.ORIGIN.y+120. or at.y>atlas.world.ORIGIN.y+atlas.world.SIZE.y-120.:sounding="Chart boundary"
+	var sinkage:float=game.stow.draft_change if game else 0.
+	var text:="%s   %s     /     Load sinkage   %.3f m     /     Full draft and clearance unavailable"%["Cursor depth" if pointer_inside else "Water at ship",sounding,sinkage]
+	if reading.text!=text:reading.text=text
+	legend.text="Depths in metres    /    Contours  2 · 5 · 10 · 20 m    /    Amber stripes  ≤ 0.60 m    /    Pale stripes  < 2 m    /    Ochre  docks    /    ×  coastal rock" if mode==0 else "Gold course    /    White vessel    /    Anchor  shipyard    /    Zoom to Local for depths and harbor limits"
+
 func _gui_input(e):
+	if e is InputEventMouse:
+		pointer_inside=true;cursor_at=e.position
+		update_reading()
 	if e is InputEventMouseButton:
 		var world:Vector2=focus_point+(e.position-size*.5)/zoom
 		var index:=-1
@@ -139,7 +178,7 @@ func _gui_input(e):
 				moving_mark=-1;edited.emit();accept_event();return
 		if e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 			var anchor=focus_point+(e.position-size*.5)/zoom
-			zoom=clampf(zoom*(1.45 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1./1.45),.0008,1.4)
+			zoom=clampf(zoom*(1.45 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1./1.45),.0008,8.)
 			focus_point=anchor-(e.position-size*.5)/zoom;queue_redraw()
 		if e.button_index==MOUSE_BUTTON_LEFT:
 			if e.pressed:dragged=false
@@ -163,7 +202,12 @@ var paper_size:=Vector2.ZERO
 func on_sheet(p:Vector2)->Vector2:return paper_size*.5+(p-cached_focus)*zoom
 func paint_base():
 	if cached_key.is_empty():return
-	base_ink.draw_rect(Rect2(Vector2.ZERO,paper_size),Color("#274448"))
+	if zoom>=Survey.MIN_ZOOM:
+		survey.prepare(atlas,cached_focus,paper_size,zoom)
+		base_ink.material=survey.material
+		base_ink.draw_rect(Rect2(Vector2.ZERO,paper_size),Color.WHITE)
+		return
+	base_ink.material=survey.world_shade
 	if atlas==null:return
 	var area:=Rect2(Vector2.ZERO,paper_size)
 	for dx in [-720000.,0.,720000.]:
@@ -193,7 +237,8 @@ func reserve_label(bands:Dictionary, rect:Rect2):
 
 func paint():
 	if cached_key.is_empty():return
-	var spacing=1000. if zoom>.08 else (5000. if zoom>.007 else 40000.)
+	if zoom>=Survey.MIN_ZOOM:paint_harbor()
+	var spacing=nice_scale(210./zoom)
 	var start=cached_focus-paper_size*.5/zoom
 	var grid=Color("#e4dac326")
 	for i in range(ceili(paper_size.x/zoom/spacing)+2):
@@ -206,6 +251,7 @@ func paint():
 	var label_bands:Dictionary={}
 	var area:=Rect2(Vector2.ZERO,paper_size)
 	var pin_area:=area.grow(12.)
+	reserve_label(label_bands,Rect2(on_sheet(atlas.world.near_to(vessel,cached_focus))-Vector2.ONE*14.,Vector2.ONE*28.))
 	var order=[destination,0,15,16,4,9,7,11,14,13,12,10,8,6,5,3,2,1]
 	order.append_array(range(17,atlas.ports.size()))
 	var marked={}
@@ -215,10 +261,10 @@ func paint():
 		marked[i]=true
 		var q=on_sheet(atlas.world.near_to(atlas.ports[i].p,cached_focus));var active=i==destination
 		if not pin_area.has_point(q):continue
-		if zoom>.012 and preload("res://world/yards.gd").sells(atlas.ports[i].name):
-			var pin=q+Vector2(-10,0)
-			ink.draw_line(pin+Vector2(0,-4),pin+Vector2(0,3),GOLD,1.4)
-			ink.draw_arc(pin,3,0,PI,7,GOLD,1.4)
+		if zoom>.003 and preload("res://world/yards.gd").sells(atlas.ports[i].name):
+			var pin=q+Vector2(-23,0)
+			ink.draw_circle(pin,10.,Color("#0b1b2cec"))
+			ink.draw_texture_rect(preload("res://ui/maritime.gd").icon("anchor"),Rect2(pin-Vector2(8,8),Vector2(16,16)),false)
 		var column := 2 if active else (0 if zoom<.004 else 1)
 		var row := int(discovered.has(i))
 		var pin_rect := Rect2(q-Vector2.ONE*PIN_SIZE*.5, Vector2.ONE*PIN_SIZE)
@@ -237,6 +283,7 @@ func paint():
 				ink.draw_string(font,tx,name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,14,PAPER)
 				reserve_label(label_bands,rect)
 				break
+	if zoom>=Survey.MIN_ZOOM:paint_soundings(label_bands)
 	# Water names yield to port labels at every scale.
 	for item in WATER:
 		if zoom<float(item[3]):continue
@@ -249,12 +296,86 @@ func paint():
 		if area.encloses(r) and label_clear(label_bands,r.grow(4)):
 			ink.draw_string(font,r.position+Vector2(0,16),item[0],HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color("#a4caca"))
 			reserve_label(label_bands,r)
+func paint_harbor():
+	if not game:return
+	var area:=Rect2(cached_focus-paper_size/(2.*zoom),paper_size/zoom).grow(400.)
+	for id in atlas.ports.size():
+		var location:Vector2=atlas.world.near_to(atlas.ports[id].p,cached_focus)
+		if not area.has_point(location):continue
+		var port=game.ocean.harbors.get(id)
+		var shapes:Array=port.dock_shapes if is_instance_valid(port) else Survey.fixed_docks(atlas.ports[id].city,id)
+		for shape in shapes:
+			var poly:=PackedVector2Array()
+			for point in shape.points:poly.append(on_sheet(atlas.world.near_to(atlas.at(id,point),cached_focus)))
+			ink.draw_colored_polygon(poly,Color("#624128"))
+			poly.append(poly[0]);ink.draw_polyline(poly,Color("#f0bf73"),1.4,true)
+	# Only mark modeled rocks at water level, from the same seeded transforms as the coast.
+	var stands=game.ocean.stands
+	for key in stands.cells:
+		var groups:Dictionary=stands.cells[key][2]
+		for pose in groups.get("Rock",[]):
+			var at:Vector2=Vector2(key)*stands.CELL+Vector2(pose.origin.x,pose.origin.z)
+			var q:=on_sheet(atlas.world.near_to(at,cached_focus))
+			if not Rect2(Vector2.ZERO,paper_size).has_point(q) or atlas.height_at(at)>.35:continue
+			ink.draw_circle(q,4.,Color("#162437"))
+			for a in [Vector2(2.5,2.5),Vector2(-2.5,2.5)]:ink.draw_line(q-a,q+a,GOLD,1.3,true)
+
+func paint_soundings(occupied:Dictionary):
+	var step:=nice_scale(94./zoom)
+	var top:Vector2=cached_focus-paper_size*.5/zoom
+	var first:Vector2=(top/step).ceil()*step
+	for y in ceili(paper_size.y/(step*zoom)):
+		for x in ceili(paper_size.x/(step*zoom)):
+			var at:=first+Vector2(x,y)*step
+			var q:=on_sheet(at)
+			var d:=Survey.depth(atlas,at)
+			if d<=0 or d>99. or (d>18. and (x+y)%3!=0):continue
+			var r:=Rect2(q-Vector2(18,9),Vector2(36,18))
+			if not label_clear(occupied,r) or q.distance_to(on_sheet(vessel))<30.:continue
+			var txt:="%.1f"%d
+			ink.draw_string_outline(ThemeDB.fallback_font,q+Vector2(-17,4),txt,HORIZONTAL_ALIGNMENT_CENTER,34,12,3,Color("#05202dca"))
+			ink.draw_string(ThemeDB.fallback_font,q+Vector2(-17,4),txt,HORIZONTAL_ALIGNMENT_CENTER,34,12,GOLD if d<=.6 else Color("#bfe0d9"))
+			reserve_label(occupied,r)
+
+static func nice_scale(value:float)->float:
+	var unit:=pow(10.,floor(log(value)/log(10.)))
+	return unit*(1. if value/unit<1.5 else 2. if value/unit<3.5 else 5. if value/unit<7.5 else 10.)
+
+func furniture():
+	var pt:=Vector2(size.x-50,53)
+	draw_circle(pt,39,Color("#081728dd"))
+	draw_arc(pt,35,0,TAU,64,Color("#dbb578b8"),1.,true)
+	for i in 32:
+		var d:=Vector2.UP.rotated(i*TAU/32.)
+		draw_line(pt+d*31.,pt+d*(25. if i%4==0 else 29.),GOLD,1.,true)
+	for i in 8:
+		var d:=Vector2.UP.rotated(i*TAU/8.)
+		var side:=d.orthogonal()*3.
+		var tip:=pt+d*(20. if i%2==0 else 12.)
+		draw_colored_polygon(PackedVector2Array([pt,pt+side,tip]),GOLD)
+		draw_colored_polygon(PackedVector2Array([pt,pt-side,tip]),Color("#927548"))
+	draw_string_outline(ThemeDB.fallback_font,pt+Vector2(-5,-22),"N",HORIZONTAL_ALIGNMENT_LEFT,-1,13,4,Color("#091728"))
+	draw_string(ThemeDB.fallback_font,pt+Vector2(-5,-22),"N",HORIZONTAL_ALIGNMENT_LEFT,-1,13,PAPER)
+	var length:=nice_scale(95./zoom)
+	var span:float=length*zoom
+	var s:=Vector2(25,size.y-16)
+	draw_rect(Rect2(s-Vector2(11,25),Vector2(span+22,35)),Color("#081728db"))
+	draw_line(s,s+Vector2(span,0),GOLD,2.)
+	for x in [0.,span*.5,span]:draw_line(s+Vector2(x,-3),s+Vector2(x,3),GOLD,1.3)
+	draw_string(ThemeDB.fallback_font,s+Vector2(-7,-7),("%.1f NM"%(length/1852.)) if length>=1852 else "%d m"%roundi(length),HORIZONTAL_ALIGNMENT_CENTER,span+14,12,PAPER)
+	draw_rect(Rect2(Vector2.ZERO,size),Color("#c8a367"),false,2.)
+
 func _draw():
 	if atlas==null:return
 	paper_size=size+Vector2.ONE*2.*BLEED
 	var density:=get_viewport().get_final_transform().get_scale()*get_global_transform().get_scale()
 	var pixels:=Vector2i((paper_size*density.max(Vector2.ONE)).ceil())
-	var key=[atlas,paper_size,pixels,zoom,home,destination,discovered.size()]
+	var harbor_key:=0
+	if game and zoom>=Survey.MIN_ZOOM:
+		for id in game.ocean.harbors:harbor_key=hash([harbor_key,id,game.ocean.harbors[id].dock_shapes.size()])
+	if game and zoom>=Survey.MIN_ZOOM:harbor_key=hash([harbor_key,game.ocean.stands.position_cell])
+	var key=[atlas,paper_size,pixels,zoom,home,destination,discovered.size(),harbor_key]
+	update_reading()
 	var shift:Vector2=(cached_focus-focus_point)*zoom
 	if key!=cached_key or maxf(absf(shift.x),absf(shift.y))>=BLEED:
 		cached_key=key;cached_focus=focus_point;shift=Vector2.ZERO
@@ -270,8 +391,12 @@ func _draw():
 			var offset:=Vector2(wrap_dx,0.)
 			var v:=project(track[i-1]+offset);var u:=project(track[i]+offset)
 			if Rect2(Vector2.ZERO,size).intersects(Rect2(v,Vector2.ONE).expand(u)):
-				if v.distance_to(u)<5000:draw_dashed_line(v,u,GOLD,2.,5.)
+				draw_line(v,u,Color("#102134ae"),4.,true)
+				if v.distance_to(u)<5000:draw_dashed_line(v,u,GOLD,2.,7.)
 				else:draw_line(v,u,GOLD,2.)
 	var arrow=PackedVector2Array()
 	for v in [Vector2(0,-9),Vector2(5,7),Vector2(0,4),Vector2(-5,7)]:arrow.append(project(atlas.world.near_to(vessel,focus_point))+v.rotated(heading))
+	var pos:=project(atlas.world.near_to(vessel,focus_point))
+	draw_circle(pos,11.,Color("#071a2bd9"));draw_arc(pos,12.,0,TAU,40,GOLD,1.5,true)
 	draw_colored_polygon(arrow,Color.WHITE)
+	furniture()

@@ -1,3 +1,12 @@
 interface.gd
 project.godot
 voyage.gd
+ui/maritime.gd
+ui/preferences.gd
+ui/survey.gd
+chart.gd
+desk.gd
+career/journal.gd
+freight_desk.gd
+personal_inventory.gd
+ui/depth.gdshader

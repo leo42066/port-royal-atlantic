@@ -14,7 +14,7 @@ var portrait:=TextureRect.new()
 var scroll:=ScrollContainer.new()
 var ui
 func setup(h):
-	ui=h;add_child(frame);frame.set_anchors_and_offsets_preset(Control.PRESET_CENTER);frame.offset_left=-424;frame.offset_right=424;frame.offset_top=-271;frame.offset_bottom=271
+	ui=h;frame.theme=ui.Style.build();ui.Style.inlay(frame);scroll.follow_focus=true;scroll.focus_mode=Control.FOCUS_ALL;add_child(frame);frame.set_anchors_and_offsets_preset(Control.PRESET_CENTER);frame.offset_left=-424;frame.offset_right=424;frame.offset_top=-271;frame.offset_bottom=271
 	frame.add_theme_stylebox_override("panel",ui.panel_style(Color("#10282af8")));frame.add_child(layout)
 	layout.add_theme_constant_override("separation",9)
 	var bar=HBoxContainer.new();layout.add_child(bar)
@@ -23,18 +23,22 @@ func setup(h):
 	caption.add_theme_color_override("font_color",ui.SOFT);layout.add_child(caption)
 	layout.add_child(tabs);layout.add_child(HSeparator.new());var content=HBoxContainer.new();layout.add_child(content);content.size_flags_vertical=Control.SIZE_EXPAND_FILL;content.add_theme_constant_override("separation",16);content.add_child(portrait);portrait.custom_minimum_size=Vector2(140,0);portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;content.add_child(scroll);scroll.custom_minimum_size.y=292;scroll.size_flags_horizontal=Control.SIZE_EXPAND_FILL;scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	scroll.add_child(list);list.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	control(layout,"Return to the wharf    [Esc]","close",0);frame.hide()
+	control(layout,"Close    [Esc]","close",0);frame.hide()
 func clear(node):
 	for c in node.get_children():node.remove_child(c);c.queue_free()
 func control(parent,text:String,cmd:String,v:Variant,enabled=true):
 	var b=Button.new();b.text=text;b.alignment=HORIZONTAL_ALIGNMENT_LEFT;b.disabled=not enabled;b.custom_minimum_size.y=34;b.add_theme_font_size_override("font_size",15)
-	var style=ui.panel_style(Color("#284348"));style.content_margin_top=4;style.content_margin_bottom=4;b.add_theme_stylebox_override("normal",style)
-	var over=style.duplicate();over.bg_color=Color("#42615c");b.add_theme_stylebox_override("hover",over)
+	if not enabled and cmd in ["tab","market_tab","catalog_hull"]:ui.Style.current(b)
+	var icons={"log":"book","awards":"flag","recovery":"anchor","catalog":"ship","manifest":"book"}
+	if cmd=="book_page" and icons.has(v):ui.Style.mark(b,icons[v])
+	if cmd=="close":ui.Style.mark(b,"back")
+	b.tooltip_text=text
 	parent.add_child(b);b.pressed.connect(func():action.emit(cmd,v));return b
 func line(t:String):ui.label(list,t,16,ui.SOFT)
 func display(type:String,port:int,e,a):
 	portrait.visible=type in ["clerk","shop","yard"]
 	if portrait.visible:portrait.texture=load("res://characters/portraits/"+str({"clerk":"clerk","shop":"merchantwoman","yard":"chandler"}[type])+".jpg")
+	if page!=type:scroll.scroll_vertical=0
 	page=type;frame.show();clear(tabs);clear(list)
 	var name:String=a.ports[port].name
 	title.text={"clerk":"Shipping Office","shop":"Town Merchant","yard":"Shipyard","manifest":"Cargo Manifest","log":"Captain’s logbook","awards":"Achievements","catalog":"Shipbuilder catalog","recovery":"Grounding recovery"}[type]

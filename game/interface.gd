@@ -1,10 +1,11 @@
 extends CanvasLayer
 
 signal command(action:String)
-const INK=Color("#f1ebda")
-const SOFT=Color("#c7cec3")
-const GOLD=Color("#e7c78a")
-const PANEL=Color("#122527ef")
+const Style=preload("res://ui/maritime.gd")
+const INK=Style.IVORY
+const SOFT=Style.MUTED
+const GOLD=Style.BRASS
+const PANEL=Style.NAVY
 var root:=Control.new()
 var menu:=PanelContainer.new()
 var hud:=Control.new()
@@ -25,12 +26,12 @@ var needs:Label
 var notice_time:=0.0
 
 func panel_style(c:Color)->StyleBoxFlat:
-	var s:=StyleBoxFlat.new();s.bg_color=c;s.set_corner_radius_all(3)
-	s.content_margin_left=19;s.content_margin_right=19;s.content_margin_top=13;s.content_margin_bottom=13
-	return s
+	return Style.panel(c.a)
 
 func label(parent:Control,txt:String,pt:int,col:=INK)->Label:
-	var l:=Label.new();l.text=txt;l.add_theme_font_size_override("font_size",pt);l.add_theme_color_override("font_color",col);parent.add_child(l);return l
+	var l:=Label.new();l.text=txt;l.add_theme_font_size_override("font_size",pt);l.add_theme_color_override("font_color",col);parent.add_child(l)
+	if pt>=23:l.add_theme_font_override("font",title_font)
+	return l
 
 func box(parent:Control,anchor:Vector2,offset:Vector2,min_size:=Vector2.ZERO)->PanelContainer:
 	var p:=PanelContainer.new();parent.add_child(p);p.anchor_left=anchor.x;p.anchor_right=anchor.x;p.anchor_top=anchor.y;p.anchor_bottom=anchor.y;p.position=offset+parent.size*anchor;p.custom_minimum_size=min_size;p.add_theme_stylebox_override("panel",panel_style(PANEL));return p
@@ -38,15 +39,57 @@ func box(parent:Control,anchor:Vector2,offset:Vector2,min_size:=Vector2.ZERO)->P
 func button(parent:Control,txt:String,action:String)->Button:
 	var b:=Button.new();b.text=txt;b.alignment=HORIZONTAL_ALIGNMENT_LEFT;b.custom_minimum_size=Vector2(0,36)
 	b.add_theme_font_size_override("font_size",16)
-	b.add_theme_color_override("font_color",INK)
-	for state in ["normal","hover","pressed","focus"]:
-		var sty:=panel_style(Color("#294447") if state=="normal" else Color("#47635f"))
-		sty.content_margin_top=5;sty.content_margin_bottom=5;b.add_theme_stylebox_override(state,sty)
+	var glyphs={"resume":"wheel","save":"save","load_list":"book","continue":"wheel","charter":"ship","inspect":"anchor","inventory":"chest","manifest":"book","chart":"chart","statistics":"stats","reputation":"flag","fishing_guide":"fish","settings":"settings","quit":"back","title":"back","back":"back","environment":"chart","fish_keys":"settings"}
+	if glyphs.has(action):Style.mark(b,glyphs[action])
 	parent.add_child(b)
 	if action!="":b.pressed.connect(func():command.emit(action))
 	return b
 
+var shade:ColorRect
+var summary:=PanelContainer.new()
+var summary_lines:Array=[]
+var gauges:Array=[]
+var ship_location:Label
+func setup_summary():
+	root.add_child(summary)
+	summary.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	summary.grow_vertical=Control.GROW_DIRECTION_BOTH
+	summary.offset_left=-382;summary.offset_right=-52
+	summary.add_theme_stylebox_override("panel",Style.panel(.92));Style.inlay(summary)
+	var col:=VBoxContainer.new();summary.add_child(col);col.add_theme_constant_override("separation",10)
+	ship_location=label(col,"",13,GOLD)
+	label(col,"Voyage summary",28);col.add_child(HSeparator.new())
+	for name in ["Date","Local time","Ship","Silver","Cargo","Destination","Distance"]:
+		var pair:=HBoxContainer.new();col.add_child(pair)
+		label(pair,name,14,SOFT)
+		var value:=label(pair,"",14);value.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+		value.size_flags_horizontal=Control.SIZE_EXPAND_FILL;value.clip_text=true;summary_lines.append(value)
+	col.add_child(HSeparator.new());label(col,"Quick status",23)
+	for i in 3:
+		var row:=HBoxContainer.new();col.add_child(row);row.alignment=BoxContainer.ALIGNMENT_CENTER
+		var name_label:=label(row,vitals.NAMES[i],14,SOFT);name_label.custom_minimum_size.x=58
+		var bar:=ProgressBar.new();bar.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		bar.size_flags_vertical=Control.SIZE_SHRINK_CENTER;bar.custom_minimum_size.y=6
+		bar.show_percentage=false;bar.add_theme_stylebox_override("fill",Style.box(vitals.COLORS[i],Color.TRANSPARENT,0,0,0))
+		row.add_child(bar)
+		var number:=label(row,"",14);number.custom_minimum_size.x=46;number.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+		gauges.append([bar,number])
+	summary.hide()
+
+func voyage_summary():
+	var g=get_parent();var e=g.econ
+	var date:=Time.get_datetime_dict_from_unix_time(floori((g.weather.world.utc(g.clock)-2440587.5)*86400.+g.longitude_seconds()))
+	ship_location.text=("ASHORE" if g.ashore else "ALONGSIDE" if g.tied else "AT ANCHOR" if g.anchored else "UNDER WAY")+"    /    "+(str(g.atlas.ports[g.last_port].name).to_upper() if g.tied or g.ashore else "%03d°"%posmod(roundi(rad_to_deg(g.heading)),360))
+	var values=["%d %s %d"%[date.day,["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][date.month-1],date.year],g.clock_text(date.hour,date.minute),e.Fleet.NAMES[e.hull],preload("res://provisions.gd").silver(roundi(e.money*2.)),"%d  ·  %s"%[e.aboard(),preload("res://ui/weight.gd").pounds(e.loaded_freight_lb())],g.atlas.ports[g.dest].name,"%.2f NM"%g.remaining_nm if g.remaining_nm>=0 else "Unsurveyed"]
+	for i in values.size():
+		summary_lines[i].text=str(values[i]);summary_lines[i].tooltip_text=str(values[i])
+	for i in 3:
+		var value:int=roundi([e.health,e.hunger,e.thirst][i])
+		gauges[i][0].value=value;gauges[i][1].text="%d%%"%value
+	summary.show()
+
 func setup():
+	root.theme=Style.build()
 	add_child(root);root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);root.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	root.add_child(hud);hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);hud.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	var top:=box(hud,Vector2.ZERO,Vector2(22,20))
@@ -79,22 +122,26 @@ func setup():
 	needs=label(lowercol,"",12,SOFT);needs.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;needs.hide()
 	toast=label(hud,"",17);toast.anchor_left=.5;toast.anchor_right=.5;toast.anchor_top=.7;toast.anchor_bottom=.7;toast.offset_left=-400;toast.offset_right=400;toast.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	toast.add_theme_constant_override("outline_size",5);toast.add_theme_color_override("font_outline_color",Color("#152122"))
-	root.add_child(menu);menu.anchor_left=0;menu.anchor_top=.5;menu.anchor_right=0;menu.anchor_bottom=.5;menu.offset_left=48;menu.offset_right=477;menu.grow_vertical=Control.GROW_DIRECTION_BOTH;menu.add_theme_stylebox_override("panel",panel_style(PANEL))
+	shade=Style.vignette(root);setup_summary()
+	root.add_child(menu);Style.inlay(menu);menu.anchor_left=0;menu.anchor_top=.5;menu.anchor_right=0;menu.anchor_bottom=.5;menu.offset_left=52;menu.offset_right=445;menu.grow_vertical=Control.GROW_DIRECTION_BOTH;menu.add_theme_stylebox_override("panel",panel_style(PANEL))
 	var col:=VBoxContainer.new();col.add_theme_constant_override("separation",9);menu.add_child(col)
-	label(col,"ATLANTIC     /     MARITIME ALPHA",13,GOLD)
+	var brand:=HBoxContainer.new();col.add_child(brand);brand.add_theme_constant_override("separation",11)
+	var crest:=TextureRect.new();crest.texture=Style.icon("ship");crest.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;crest.custom_minimum_size=Vector2(42,42);brand.add_child(crest)
+	label(brand,"PORT ROYAL   /   ATLANTIC     ·     1691",14,GOLD)
 	title=label(col,"Port Royal",43);title.add_theme_font_override("font",title_font)
 	subtitle=label(col,"",16,SOFT);subtitle.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(HSeparator.new());col.add_child(options)
-	root.add_child(map_panel);map_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER);map_panel.offset_left=-490;map_panel.offset_top=-300;map_panel.offset_right=490;map_panel.offset_bottom=300;map_panel.add_theme_stylebox_override("panel",panel_style(PANEL));map_panel.add_child(chart);map_panel.hide()
+	root.add_child(map_panel);Style.inlay(map_panel);map_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER);map_panel.offset_left=-604;map_panel.offset_top=-333;map_panel.offset_right=604;map_panel.offset_bottom=333;map_panel.add_theme_stylebox_override("panel",panel_style(PANEL));map_panel.add_child(chart);map_panel.hide()
 
 func show_menu(kind:String,can_resume:bool,heavy:bool,squall:bool,roll:bool,low:bool,muted:bool):
-	menu.show();hud.hide();map_panel.hide()
+	menu.show();shade.show();summary.hide();hud.hide();map_panel.hide()
+	if kind=="pause":voyage_summary()
 	for b in options.get_children():options.remove_child(b);b.queue_free()
 	var first:Button
 	if kind=="start":
 		var version := str(ProjectSettings.get_setting("application/config/version"))
 		var build_label := version.replace("-playtest.", " Playtest ").replace("-forge.", " · Forge ")
-		title.text = "Port Royal"
+		title.text = "Port Royal Atlantic"
 		subtitle.text = "A worldwide sailing life     •     %s\nChoose your first wharf from the world chart." % build_label
 		if can_resume:
 			first=button(options,"Continue","continue")
@@ -147,14 +194,18 @@ func show_menu(kind:String,can_resume:bool,heavy:bool,squall:bool,roll:bool,low:
 		title.text="Ship’s journal";subtitle.text="Voyage paused"
 		first=button(options,"Return to the voyage","resume");
 		if not heavy:button(options,"Save voyage","save")
+		var quick:=HBoxContainer.new();options.add_child(quick)
+		for pair in [["Inventory","inventory"],["Manifest","manifest"],["Chart","chart"]]:
+			var link:=button(quick,pair[0],pair[1]);link.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			link.remove_theme_constant_override("h_separation");link.add_theme_font_size_override("font_size",14)
 		var reports:=HBoxContainer.new();options.add_child(reports)
-		button(reports,"Reputation","reputation");button(reports,"Statistics","statistics")
+		button(reports,"Reputation","reputation").size_flags_horizontal=Control.SIZE_EXPAND_FILL;button(reports,"Statistics","statistics").size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		button(options,"Fishing Guide","fishing_guide")
 		button(options,"Controls & settings","settings");button(options,"Return to title","title")
 	first.grab_focus()
 
 func play():
-	menu.hide();hud.show()
+	shade.hide();summary.hide();menu.hide();hud.show()
 
 func message(txt:String):
 	toast.text=txt;notice_time=4.0

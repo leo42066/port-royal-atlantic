@@ -67,20 +67,21 @@ func setup(voyage):
 	game.ocean.life.bell_gain=1.
 	game.voyage_music.track_changed.connect(refresh_song)
 	bound=true
+	ui.Style.inlay(self)
 	custom_minimum_size=Vector2(784,486)
 	set_anchors_and_offsets_preset(Control.PRESET_CENTER,Control.PRESET_MODE_MINSIZE)
 	grow_horizontal=Control.GROW_DIRECTION_BOTH;grow_vertical=Control.GROW_DIRECTION_BOTH
-	offset_left=-396;offset_right=396;offset_top=-250;offset_bottom=250
+	offset_left=-496;offset_right=496;offset_top=-304;offset_bottom=304
 	add_theme_stylebox_override("panel",ui.panel_style(ui.PANEL))
 	var layout:=VBoxContainer.new();layout.add_theme_constant_override("separation",9);add_child(layout)
 	ui.label(layout,"CAPTAIN’S JOURNAL",12,ui.GOLD)
 	var title:Label=ui.label(layout,"Settings",32);title.add_theme_font_override("font",ui.title_font)
 	layout.add_child(HSeparator.new())
 	var panes:=HBoxContainer.new();panes.add_theme_constant_override("separation",22);panes.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(panes);panes.add_child(side)
-	side.custom_minimum_size.x=133
+	side.custom_minimum_size.x=180
 	for name_text in SECTIONS:
 		var btn:Button=ui.button(side,name_text,"");btn.toggle_mode=true;btn.pressed.connect(show_section.bind(name_text))
-	var scroll:=ScrollContainer.new();scroll.size_flags_horizontal=Control.SIZE_EXPAND_FILL;scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	var scroll:=ScrollContainer.new();scroll.follow_focus=true;scroll.size_flags_horizontal=Control.SIZE_EXPAND_FILL;scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 	panes.add_child(scroll);scroll.add_child(body);body.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	ui.button(layout,"Esc   ·   Back","back")
 	add_child(thunder_preview)
@@ -107,6 +108,7 @@ func show_section(name_text:String):
 	song_list = null
 	now_playing = null
 	section=name_text
+	body.get_parent().scroll_vertical=0
 	for node in body.get_children():body.remove_child(node);node.queue_free()
 	for btn in side.get_children():btn.set_pressed_no_signal(btn.text==section)
 	var title:Label=ui.label(body,section,25);title.add_theme_font_override("font",ui.title_font)
@@ -217,7 +219,7 @@ func fill_controls():
 		["Fishing","Equip / put away pole",keys.label(keys.EQUIP)],["Fishing","Cast / hold to pull / release to ease",keys.label(keys.PULL)],["Fishing","Cancel fishing",keys.label(keys.CANCEL)],
 		["General","Personal inventory","I"],["General","Eat / drink","1 / 2"],["General","Settings","H"],["General","Pause / close","Esc"],["General","Save voyage","F5"],["General","Frame rate","F3"],["General","Fullscreen","F11"],["General","Screenshot","F12"]]
 	for line in lines:
-		if group!="All" and group!=line[0] or not controls_query.to_lower() in " ".join(line).to_lower():continue
+		if group!="All" and group!=line[0] or (not controls_query.is_empty() and not controls_query.to_lower() in " ".join(line).to_lower()):continue
 		var pair:=HBoxContainer.new();controls_box.add_child(pair);var name_text:Label=ui.label(pair,line[1],15);name_text.size_flags_horizontal=Control.SIZE_EXPAND_FILL;ui.label(pair,hint_keys(line[2]) if line[0]!="Fishing" else line[2],14,ui.GOLD)
 	if controls_box.get_child_count()==0:ui.label(controls_box,"No matching control.",14,ui.SOFT)
 
@@ -352,7 +354,7 @@ func fill_bindings():
 	for k:int in BIND:
 		var item:Array=BIND[k]
 		if group!="All" and group!=item[0]:continue
-		if not controls_query.to_lower() in str(item[1]).to_lower():continue
+		if (not controls_query.is_empty() and not controls_query.to_lower() in str(item[1]).to_lower()):continue
 		var line=HBoxContainer.new();controls_box.add_child(line)
 		var label:Label=ui.label(line,item[1],14);label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		for idx in 2:

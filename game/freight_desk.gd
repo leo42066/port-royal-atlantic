@@ -14,15 +14,16 @@ var bill:Label
 var check:Button
 var confirm_offer:=-1
 var abandon_choice:=-1
+var last_view:=[]
 
 func display(type:String,port:int,e,a):
 	if is_instance_valid(footer):layout.remove_child(footer);footer.queue_free();footer=null;bill=null;check=null
 	super.display(type,port,e,a)
 	var office:bool=type=="clerk" and clerk_tab=="Freight"
 	portrait.visible=not office and type in ["shop","clerk"]
-	frame.offset_left=-555 if office or type=="manifest" else -424
+	frame.offset_left=-565 if office or type=="manifest" else -485
 	frame.offset_right=-frame.offset_left
-	frame.offset_top=-324 if office else -271
+	frame.offset_top=-324 if office else -304
 	frame.offset_bottom=-frame.offset_top
 	balance.text="%s silver · %d packages aboard" % [Market.silver(roundi(e.money*2.)),e.aboard()]
 	if office:
@@ -149,7 +150,18 @@ func display(type:String,port:int,e,a):
 		if e.transit_count()>0:line("%d packages from the old hold will be set on the pier at your next berth." % e.transit_count())
 		for lot in e.lots:
 			var label:String="%s → %s   ·   %d staged, %d aboard, %d carried, %d delivered"%[lot.good.capitalize(), "Private trade" if lot.private else a.ports[lot.dest].name,lot.staged,lot.aboard,lot.hand,lot.done]
-			control(list,label,"choose",lot.id)
+			var choose=control(list,label,"choose",lot.id)
+			ui.Style.mark(choose,"chest" if lot.private else "book")
+			if e.chosen==lot.id:choose.add_theme_stylebox_override("normal",ui.Style.build().get_stylebox("pressed","Button"))
+			var aboard_lb:=0.
+			for box in e.packages.values():
+				if box.get("lot",-1)==lot.id and box.where in ["hold","deck","transit"]:aboard_lb+=box.lb
+			var terms:="Aboard   "+Weight.pounds(aboard_lb)
+			if not lot.private:
+				terms+="     /     Agreed payout   %d silver     /     Paid   %d silver"%[lot.fee,lot.get("paid",0)]
+				if lot.get("deadline",-1.)>=0.:terms+="     /     Due   "+Ledger.timestamp(get_parent(),lot.deadline)
+				else:terms+="     /     No deadline"
+			ui.label(list,terms,14,ui.GOLD)
 			var detail:="Lost %d · Overboard %d · On the pier %d"%[lot.get("lost",0),lot.get("water",0),lot.get("shore",0)]
 			if lot.get("bonus",0)>0:
 				detail+="   ·   All %d due in %s · %d silver"%[lot.qty,time_left(lot.deadline-e.now),lot.fee] if e.now<=lot.deadline else "   ·   Expired · warehouse delivery still required · 0 silver"
@@ -165,6 +177,11 @@ func display(type:String,port:int,e,a):
 		for b in list.get_children():
 			if b is Button:
 				b.text=b.text.replace("Jamaican coast","sail handling and supplies").replace("Atlantic freight","extra provisions")
+
+	if type in ["shop","clerk"]:
+		var view:=[type,clerk_tab,selling,confirm_offer]
+		if view!=last_view:scroll.scroll_vertical=0
+		last_view=view
 
 func time_left(seconds:float) -> String:
 	var minutes:=ceili(maxf(0,seconds)/60.)

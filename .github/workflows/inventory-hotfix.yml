@@ -1,4 +1,4 @@
-name: Package and verify the Playtest 9.2 navigation HUD hotfix
+name: Package and verify the Playtest 9.3 interface and navigation charts
 on:
   workflow_dispatch:
   workflow_call:
@@ -16,8 +16,8 @@ jobs:
     env:
       GAME: leo42066/port-royal-atlantic
       INPUTS: leo42066/port-royal-build-inputs
-      TAG: v0.6.4-playtest.9.2
-      ZIP: Port-Royal-Atlantic-0.6.4-playtest.9.2-Full-Windows-x64.zip
+      TAG: v0.6.4-playtest.9.3
+      ZIP: Port-Royal-Atlantic-0.6.4-playtest.9.3-Full-Windows-x64.zip
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,15 +33,15 @@ jobs:
         shell: pwsh
         run: |
           if (!$env:GH_TOKEN) { throw "This runner cannot read the previous private Windows release." }
-          gh release download v0.6.4-playtest.9.1 --repo $env:INPUTS -p Port-Royal-Atlantic-0.6.4-playtest.9.1-Full-Windows-x64.zip -O original.zip
+          gh release download v0.6.4-playtest.9.2 --repo $env:INPUTS -p Port-Royal-Atlantic-0.6.4-playtest.9.2-Full-Windows-x64.zip -O original.zip
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          if ((Get-FileHash original.zip).Hash -ne 'c3c8a8d424549c564051d7a190a52719c8e3474f9636c03804ba3509cd553f43') { throw 'Original release checksum mismatch' }
+          if ((Get-FileHash original.zip).Hash -ne 'faff3ecca3303d8b3fc6f0269e18f6233076215e688bbe7ca969ecd8bbe0f567') { throw 'Original release checksum mismatch' }
       - name: Preserve a career from the original Windows executable
         shell: pwsh
         run: |
           python -m zipfile -e original.zip original
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python tools/test_inventory_windows.py baseline original/Port-Royal-Atlantic-0.6.4-playtest.9.1 fixture.cfg
+          python tools/test_inventory_windows.py baseline original/Port-Royal-Atlantic-0.6.4-playtest.9.2 fixture.cfg
       - name: Build the full game and run Windows acceptance
         shell: pwsh
         run: |
@@ -49,8 +49,8 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - uses: actions/download-artifact@v4
         with:
-          name: navigation-hud-checks
-          path: stage/Review/Playtest9.2
+          name: maritime-checks
+          path: stage/Review/Playtest9.3
       - name: Run native Windows acceptance
         shell: pwsh
         run: python tools/test_inventory_windows.py accept stage fixture.cfg
@@ -58,7 +58,7 @@ jobs:
         shell: pwsh
         run: |
           $actual=(Get-FileHash stage/PortRoyalAtlantic.pck).Hash.ToLower()
-          if ((Get-Content stage/Review/Playtest9.2/pack.sha256).Trim() -ne $actual) { throw "Visual checks used a different game pack" }
+          if ((Get-Content stage/Review/Playtest9.3/pack.sha256).Trim() -ne $actual) { throw "Visual checks used a different game pack" }
           python tools/inventory_hotfix.py package stage $env:ZIP
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python tools/test_inventory_windows.py verify $env:ZIP fixture.cfg
@@ -70,10 +70,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
-          $files=@($env:ZIP,'SHA256SUMS.txt','stage/ACCEPTANCE-9.2.txt','PLAYTEST-9.2.md','stage/Review/Playtest9.2/Before-9.1.png','stage/Review/Playtest9.2/After-9.2.png','stage/Review/Playtest9.2/Resolutions.txt')
+          $files=@($env:ZIP,'SHA256SUMS.txt','stage/ACCEPTANCE-9.3.txt','PLAYTEST-9.3.md','stage/Review/Playtest9.3/Before-9.2.png','stage/Review/Playtest9.3/After-9.3.png','stage/Review/Playtest9.3/Chart-9.2.png','stage/Review/Playtest9.3/Chart-9.3.png','stage/Review/Playtest9.3/Royal-9.3.png','stage/Review/Playtest9.3/Regional-9.3.png','stage/Review/Playtest9.3/World-9.3.png','stage/Review/Playtest9.3/Resolutions.txt')
           gh release view $env:TAG --repo $env:GITHUB_REPOSITORY 2>$null
           if ($LASTEXITCODE -ne 0) {
-            gh release create $env:TAG --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --draft --prerelease --title "Port Royal Atlantic 0.6.4 Playtest 9.2" --notes-file PLAYTEST-9.2.md
+            gh release create $env:TAG --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --draft --prerelease --title "Port Royal Atlantic 0.6.4 Playtest 9.3" --notes-file PLAYTEST-9.3.md
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
           gh release upload $env:TAG --repo $env:GITHUB_REPOSITORY @files --clobber
@@ -97,11 +97,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.repository == 'leo42066/port-royal-build-inputs' && github.token || secrets.PRA_FORGE_INPUTS_READ }}
         run: |
-          gh release download v0.6.4-playtest.9.1 --repo leo42066/port-royal-build-inputs -p Port-Royal-Atlantic-0.6.4-playtest.9.1-Full-Windows-x64.zip -O previous.zip
+          gh release download v0.6.4-playtest.9.2 --repo leo42066/port-royal-build-inputs -p Port-Royal-Atlantic-0.6.4-playtest.9.2-Full-Windows-x64.zip -O previous.zip
           python3 tools/inventory_hotfix.py prepare stage previous.zip
           curl -fLsS --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip -o editor.zip
           unzip -q editor.zip -d editor
-      - name: Reproduce the 9.1 navigation panel and verify 9.2 window sizes
+      - name: Compare 9.2 and 9.3 menus and charts and verify terrain and window sizes
         env:
           LP_NUM_THREADS: '3'
         run: |
@@ -111,20 +111,21 @@ jobs:
           pack=$(realpath stage/PortRoyalAtlantic.pck)
           sha256sum "$pack" | cut -d' ' -f1 > evidence/pack.sha256
           unzip -q previous.zip '*/PortRoyalAtlantic.pck' -d original
-          export PRA_HUD_REVIEW="$PWD/evidence"
+          export PRA_UI_REVIEW="$PWD/evidence"
           for version in before after; do
             game="$pack"
             if [ "$version" = before ]; then game=$(realpath original/*/PortRoyalAtlantic.pck); fi
             log="evidence/$version.log"
             export XDG_DATA_HOME="$RUNNER_TEMP/hud-$version"
-            timeout 600 xvfb-run -a -s '-screen 0 3840x2160x24' "$engine" --rendering-method gl_compatibility --audio-driver Dummy --resolution 1920x986 --fixed-fps 24 --main-pack "$game" --script "$PWD/qa/navigation_hud.gd" > "$log" 2>&1 || { tail -80 "$log"; exit 1; }
-            grep -q 'HUD failures=0' "$log"
+            timeout 600 xvfb-run -a -s '-screen 0 3840x2160x24' "$engine" --rendering-method gl_compatibility --audio-driver Dummy --resolution 1920x1080 --fixed-fps 24 --main-pack "$game" --script "$PWD/qa/maritime_review.gd" > "$log" 2>&1 || { tail -80 "$log"; exit 1; }
+            grep -q 'MARITIME failures=0' "$log"
             if grep -E '^SCRIPT ERROR:|^ERROR:' "$log"; then exit 1; fi
           done
-          test -s evidence/Before-9.1.png
-          test -s evidence/After-9.2.png
-          grep -h '^HUD ' evidence/before.log evidence/after.log > evidence/Resolutions.txt
+          test -s evidence/Before-9.2.png
+          test -s evidence/After-9.3.png
+          for screen in Chart-9.2 Chart-9.3 Royal-9.3 Regional-9.3 World-9.3; do test -s "evidence/$screen.png"; done
+          grep -h '^MARITIME ' evidence/before.log evidence/after.log > evidence/Resolutions.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: navigation-hud-checks
+          name: maritime-checks
           path: evidence/
