@@ -6,6 +6,10 @@ const CHEST := 27
 const STACK := 64
 const SUPPLIES := ["food","water","bait","candles","charcoal","hook","pole","coat","mallet"]
 const TOOLS := ["hook","pole","coat","mallet"]
+static var supplies:Array=SUPPLIES.duplicate()
+static func _static_init():
+	for id in preload("res://fishing/tackle_data.json").data.baits.slice(0,18):
+		if id!="ShrimpPieces":supplies.append("bait/"+id)
 var personal:Array = []
 var recovery_port := 0
 var recovery_count := 0
@@ -55,7 +59,7 @@ func grid(e,box:Dictionary={})->Array:
 			if amount(e,box,k)>0:rows[PERSONAL+j]={"key":k,"n":mini(STACK,amount(e,box,k))}
 	var counts:={}
 	var ids:={}
-	for k:String in SUPPLIES:counts[k]=amount(e,box,k)
+	for k:String in supplies:counts[k]=amount(e,box,k)
 	var loc:String=box.get("uid","")
 	for i in e.gear.get("lamps",[]).size():
 		var lamp:Dictionary=e.gear.lamps[i]
@@ -111,6 +115,9 @@ func transfer(e,source:Dictionary,from:int,dest:Dictionary,to:int,n:int)->bool:
 	var s:Dictionary=a[from];var t:Dictionary=b[to]
 	if s.is_empty() or n>int(s.n):return false
 	var key:String=s.key
+	if key=="pole" and not is_same(a,b) and e.gear.has("angler"):
+		for rod in e.gear.angler.rods:
+			if rod.starter and (rod.holder>=0 or not rod.cast.is_empty()):return false
 	if t.get("key",key)!=key or int(t.get("n",0))+n>limit(key):return false
 	var moved:Array=s.get("ids",[]).slice(0,n)
 	relocate(e,source,dest,key,n,moved)
@@ -140,7 +147,7 @@ func overflow(e,source:Dictionary={}):
 		used[s.key]=used.get(s.key,0)+int(s.n)
 		for id in s.get("ids",[]):assigned[id]=true
 	var pending:={}
-	for k:String in SUPPLIES:
+	for k:String in supplies:
 		var extra:=amount(e,source,k)-int(used.get(k,0))
 		if extra>0:pending[k]={"n":extra,"ids":[]}
 	for i in e.gear.get("lamps",[]).size():

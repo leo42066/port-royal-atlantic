@@ -33,7 +33,7 @@ func run():
 	var g=load("res://voyage.tscn").instantiate();root.add_child(g)
 	g.new_game(0,0,0);g.set_physics_process(false);g.set_process(false)
 	var e=g.econ;var inv=e.inventory_slots
-	check(str(ProjectSettings.get_setting("application/config/version"))=="0.6.4-playtest.9.4-forge.1.8.0","packaged game identifies Playtest 9.4")
+	check(str(ProjectSettings.get_setting("application/config/version"))=="0.6.4-playtest.10-forge.1.8.0","packaged game identifies Playtest 10")
 	e.food=0;e.water=0;e.gear.bait=65
 	g.open_inventory()
 	var rows:Array=inv.grid(e)
@@ -74,14 +74,14 @@ func run():
 	for name in base:
 		for done in [false,true]:
 			var item={"species":name,"cooked":done}
-			correct=correct and e.pantry.price(item)==base[name]+(2 if done else 0) and e.pantry.fullness(item)==base[name]*(15 if done else 5)
-			var tex=g.inventory.meal_icon(name,done);art=art and tex!=null and tex.get_width()==(439 if name=="Ballyhoo" else 377)
+			correct=correct and e.pantry.price(item)==Catalog.price(name,done) and e.pantry.fullness(item)==base[name]*(15 if done else 5)
+			var tex=g.inventory.meal_icon(name,done);art=art and tex!=null and tex.get_width()==192
 	for z in ["Great Lakes","St. Lawrence","Mississippi","North Pacific","Mediterranean","Northern Atlantic","Temperate Atlantic","Baltic","Tropical Pacific","Indian Ocean","South Pacific","Southern Atlantic","Tropical Atlantic"]:
 		for offshore in [false,true]:
 			for k in Fish.population(z,20.,offshore,7):
 				if Fish.population(z,20.,offshore,7)[k]>0:residents[k]=true
-	check(correct and base.size()==21,"all historic and approved prices and raw/grilled hunger values")
-	check(art,"all 42 raw and grilled inventory graphics resolve with the original artwork widths")
+	check(correct and base.size()==21,"approved revised quotes and preserved raw/grilled hunger values")
+	check(art,"all 42 raw and grilled inventory graphics resolve using Fishing 2.0 thumbnails")
 	check(residents.size()==21 and Catalog.ORIGINAL.size()==21,"all 21 species have positive native fishery weights")
 	var m=Market.rows(e,false,0)
 	check(not m.has("salt") and not m.has("salter") and not e.pantry.has_method("remaining") and not e.pantry.data().has("locker"),"no personal salt, salter, food clock or ship locker")

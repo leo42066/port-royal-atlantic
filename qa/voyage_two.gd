@@ -27,15 +27,15 @@ func run():
 	g.foot=g.atlas.service_at(12,"shop")
 	g._process(.016)
 	g.open_desk("shop")
-	g.desk.quantities.bait.value=200
+	preload("res://fishing/gear.gd").purchase(e,12,"ShrimpPieces",2,2)
 	g.desk.quantities.water.value=1
 	g.desk.quantities.charcoal.value=2
 	g.desk.quantities.chest.value=1
 	g.desk.quantities.cask.value=1
-	check("179.5" in g.desk.bill.text,"200 bait + single water + 2 charcoal + a chest + a full cask = 179.5 silver")
+	check("79.5" in g.desk.bill.text,"After buying 2 bulk bait packs, single water + 2 charcoal + a chest + a full cask = 79.5 silver")
 	await capture("provisions-order")
 	g.desk.check.pressed.emit()
-	check(e.money==320.5 and e.gear.bait==200 and e.packages.size()==2,"Multi-item order debited exactly, two physical items await pickup")
+	check(e.money==368.5 and e.gear.bait==200 and e.packages.size()==2,"Multi-item order debited exactly, two physical items await pickup")
 	var snapshot:Dictionary=e.state().duplicate(true)
 	Shop.checkout(e,12,false,{"bait":900,"water":5})
 	check(snapshot==e.state(),"Rejected purchase leaves entire economy intact")
@@ -49,7 +49,7 @@ func run():
 	g.desk.quantities["Grilled mahi-mahi"].value=1
 	g.desk.quantities["Raw atlantic herring"].value=1
 	g.desk.check.pressed.emit()
-	check(e.money==328.5 and pantry.bag.size()==1 and pantry.bag.has(mahi),"One sale moves two species/preparations and keeps the unsold raw fish")
+	check(e.money==377.5 and pantry.bag.size()==1 and pantry.bag.has(mahi),"One sale moves two species/preparations and keeps the unsold raw fish")
 	pantry.fuel_seconds=18.
 	pantry.stack(0,"Mahi-mahi",1)
 	pantry.advance(60.)
@@ -106,7 +106,7 @@ func run():
 	g.write_save()
 	g.read_save()
 	e=g.econ
-	check(e.packages[chest_id].contents.bait==34 and absf(e.packages[cask_id].drinks-91.)<.02 and e.pantry.fuel_seconds==pantry.MEASURE_SECONDS-90. and e.money==328.5,"Real save/reload retains chest, spilled water, exact silver, fuel and cooked fish")
+	check(e.packages[chest_id].contents.bait==34 and absf(e.packages[cask_id].drinks-91.)<.02 and e.pantry.fuel_seconds==pantry.MEASURE_SECONDS-90. and e.money==377.5,"Real save/reload retains chest, spilled water, exact silver, fuel and cooked fish")
 	var empty_cask:Dictionary=e.packages[cask_id]
 	Shop.spill(empty_cask,0.,40.)
 	g.stow.grab(empty_cask)

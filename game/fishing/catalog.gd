@@ -36,7 +36,23 @@ static func build_catalog()->Dictionary:
 
 const LEGACY = {"Sprat":1,"Herring":2,"Mackerel":3,"Bonito":4,"Tuna":5,"Anchovy":1,"Sardine":2,"Snapper":3,"Grouper":4,"Wahoo":5}
 
-static func price(species:String) -> int:
+const Terms=preload("res://fishing/tackle_data.json")
+static func price(species:String,cooked:=false)->int:
+	var info:Dictionary=Terms.data.species.get(species,{})
+	if not info.is_empty():return int(info.grilled if cooked else info.raw)
+	return int(LEGACY.get(species,1))+(2 if cooked else 0)
+
+# Only for a compatible fishery counter. A general merchant never calls this path.
+static func specialist(e,port:int,item:Dictionary,stock:int,capacity:int)->int:
+	if item.get("cooked",true) or stock<0 or stock>=capacity:return 0
+	if item.species not in Terms.data.specialists.get(e.atlas.ports[port].name,[]):return 0
+	for band in Terms.data.bands:
+		if stock*100<capacity*band[0]:
+			return e.merchant_price(maxi(1,roundi(Terms.data.species[item.species].special*band[1])),port,false)
+	return 0
+
+# Legacy food units are deliberately independent of market quotes.
+static func food_units(species:String) -> int:
 	if Expansion.data.species.has(species):return int(Expansion.data.species[species].silver)
 	return int(preload("res://career/trial_balance.json").data.fish_base_silver.get(species,LEGACY.get(species,1)))
 

@@ -60,7 +60,7 @@ static func coastal_population(lat:float,lon:float,depth:float,offshore:bool,mon
 		if depth<row.depth[0] or depth>row.depth[1]:continue
 		for ground in row.grounds:
 			if grounds.has(ground):
-				var seasonal:=1.0 if row.peak.is_empty() or month in row.peak else .35
+				var seasonal:=1.0 if row.peak.is_empty() or float(month) in row.peak else .35
 				table[name]=float(row.weights[int(offshore)])*seasonal
 				break
 	return table

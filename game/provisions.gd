@@ -1,9 +1,9 @@
 extends RefCounted
 const Stores=preload("res://career/stores.gd")
-# Prices are expressed in half-silver units so an odd number of drinks or bait is exact.
+# Prices are expressed in half-silver units so an odd number of drinks is exact.
 const STOCK={
-	"hook":["Rope hook · K on deck",16],"water":["Drinking water",1],"food":["Ship’s biscuit",4],"bait":["Fishing bait",1],
-	"candles":["Spare candle",2],"charcoal":["Charcoal measure",4],"pole":["Fishing pole",24],
+	"hook":["Rope hook · K on deck",16],"water":["Drinking water",1],"food":["Ship’s biscuit",4],
+	"candles":["Spare candle",2],"charcoal":["Charcoal measure",4],
 	"lantern":["Ship lantern with candle",12],"chest":["Wooden storage chest",50],"cask":["Water barrel · 100 drinks",100]}
 const PICKUP_LIMIT=40
 const WATER_DRINKS=100.
@@ -29,7 +29,7 @@ static func rows(e,selling:bool,port:int)->Dictionary:
 		result[key]={"title":Stores.EXTRA[key],"half":roundi(price*2.),"limit":0 if e.gear.get(key,false) else 1}
 	for key in STOCK:
 		var cap:=9999
-		if key in ["pole","hook"]:cap=0 if e.gear[key] else 1
+		if key=="hook":cap=0 if e.gear[key] else 1
 		if key in ["chest","cask"]:cap=PICKUP_LIMIT
 		result[key]={"title":STOCK[key][0],"half":STOCK[key][1],"limit":cap}
 	for key in e.pantry.MARKETS:
@@ -79,9 +79,9 @@ static func checkout(e,port:int,selling:bool,basket:Dictionary)->String:
 			match key:
 				"water":e.water+=n
 				"food":e.food+=n
-				"charcoal","bait","candles","coat":e.gear[key]=int(e.gear.get(key,0))+n
+				"charcoal","candles","coat":e.gear[key]=int(e.gear.get(key,0))+n
 				"mallet":e.gear.mallet=true
-				"pole","hook":e.gear[key]=true
+				"hook":e.gear[key]=true
 				"lantern":
 					for i in n:e.gear.lamps.append(e.new_lantern())
 				"cask","chest":

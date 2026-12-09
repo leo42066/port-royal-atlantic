@@ -227,8 +227,9 @@ func fill_controls():
 		["Sailing","Steer to port / starboard","A / D"],["Sailing","Hoist / reef sail","W / S"],["Sailing","Adjust sheet","Q / R"],["Sailing","Cast off / make fast","F"],["Sailing","Set / weigh anchor","X"],["Sailing","Leave / take helm","E"],["Sailing","Pilot’s chart","M"],["Sailing","Look closer","Hold RMB"],
 		["On foot","Walk / run","WASD / Shift"],["On foot","Interact / use grill","F"],["On foot","Cross moored gangplank / cargo steps","WASD"],["On foot","Open / close cargo hatch nearby","V / Left click on door"],["On foot","Hang ship lantern","Inventory → Hang aboard · LMB place / RMB cancel"],["On foot","Take down portable lantern","F while looking at lantern"],["On foot","Light / snuff lantern","L"],["On foot","Replace spent candle at lantern","R"],
 		["Cargo","Lift / release one package","G"],["Cargo","Turn / pitch / roll package","Q/R · Shift+Q/R · Ctrl+Q/R"],["Cargo","Move held item nearer / farther","Mouse wheel"],["Cargo","Tip barrel","T"],["Cargo","Freight manifest","J"],
-		["Fishing","Equip / put away pole",keys.label(keys.EQUIP)],["Fishing","Cast / hold to pull / release to ease",keys.label(keys.PULL)],["Fishing","Cancel fishing",keys.label(keys.CANCEL)],
 		["General","Personal inventory","I"],["General","Eat / drink","1 / 2"],["General","Settings","H"],["General","Pause / close","Esc"],["General","Save voyage","F5"],["General","Frame rate","F3"],["General","Fullscreen","F11"],["General","Screenshot","F12"]]
+	for action in keys.TITLES:lines.append(["Fishing",keys.TITLES[action],keys.label(action)])
+	lines.append(["Fishing","Carried rod","1 – 5"])
 	for line in lines:
 		if group!="All" and group!=line[0] or (not controls_query.is_empty() and not controls_query.to_lower() in " ".join(line).to_lower()):continue
 		var pair:=HBoxContainer.new();controls_box.add_child(pair);var name_text:Label=ui.label(pair,line[1],15);name_text.size_flags_horizontal=Control.SIZE_EXPAND_FILL;ui.label(pair,hint_keys(line[2]) if line[0]!="Fishing" else line[2],14,ui.GOLD)

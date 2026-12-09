@@ -46,8 +46,8 @@ func run():
 	for name in Fish.Expansion.data.species:
 		var s:Dictionary=Fish.Expansion.data.species[name]
 		var art:Texture2D=g.inventory.meal_icon(name,false);var done:Texture2D=g.inventory.meal_icon(name,true)
-		var model=preload("res://fishing/fish_model.gd").new();model.configure(name,s.cm[1])
-		check(fishery(g,name,s) and art!=done and art.get_width()==376 and done.get_width()==376 and model.get_child_count()>3,"mapped pole catch, raw/grilled art and model · "+name)
+		var model=preload("res://fishing/display.gd").object(preload("res://fishing/gear.gd").D.data.species[name].id,2)
+		check(fishery(g,name,s) and art!=done and art.get_width()==192 and done.get_width()==192 and not model.find_children("*","Skeleton3D",true,false).is_empty(),"mapped pole catch, raw/grilled art and model · "+name)
 		model.free()
 	var origin:int=Ledger.yard_index(g.atlas,"Port Royal");var dest:int=Ledger.yard_index(g.atlas,"Boston")
 	var all_ports:bool=g.atlas.ports.all(func(port):return rec.Geography.data.ports.has(port.name) and rec.Geography.data.regions.has(rec.region(port)))

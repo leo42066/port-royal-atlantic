@@ -157,6 +157,8 @@ func update_menu():
 		widgets.one.icon=game.inventory.meal_icon(selected,false) if selected!="" else null
 		widgets.collect.icon=game.inventory.meal_icon(slot.output[0].species,true) if not slot.output.is_empty() else null
 		for button in [widgets.one,widgets.collect]:button.add_theme_constant_override("icon_max_width",34)
+		widgets.one.tooltip_text="Base value  ·  Raw %d  ·  Grilled %d silver"%[p.Catalog.price(selected),p.Catalog.price(selected,true)] if p.Catalog.SPECIES.has(selected) else ""
+		widgets.collect.tooltip_text="Base value  ·  %d silver each"%p.price(slot.output[0]) if not slot.output.is_empty() and p.fish(slot.output[0]) else ""
 		widgets.one.disabled=not permit;widgets.stack.disabled=not permit
 		widgets.remove.disabled=not waiting;widgets.collect.disabled=slot.output.is_empty()
 

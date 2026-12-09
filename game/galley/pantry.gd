@@ -53,10 +53,10 @@ func add(species:String,grams:=0,cm:=0.) -> String:
 func fish(item:Dictionary) -> bool:return not MARKETS.has(item.species)
 
 func price(item:Dictionary) -> int:
-	return Catalog.price(item.species)+(PREMIUM if item.cooked else 0) if fish(item) else 0
+	return Catalog.price(item.species,item.cooked) if fish(item) else 0
 
 func fullness(item:Dictionary) -> int:
-	if fish(item):return Catalog.price(item.species)*(15 if item.cooked else 5)
+	if fish(item):return Catalog.food_units(item.species)*(15 if item.cooked else 5)
 	var raw:int=RAW_FULLNESS[item.species]
 	return roundi(raw*1.5) if item.cooked else raw
 
@@ -67,7 +67,7 @@ func duration(item:Dictionary) -> float:
 	var key:String=item.species
 	if fish(item):
 		var grams:int=item.grams
-		if grams<=0:grams=Catalog.price(key)*125
+		if grams<=0:grams=Catalog.food_units(key)*125
 		key="small_fish" if grams<=200 else "medium_fish" if grams<=600 else "large_fish"
 	return maxf(.1,rules.get_value("time",key,60.))
 

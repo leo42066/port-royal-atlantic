@@ -12,8 +12,9 @@ var serial=0
 var money=40.0:
 	set(value):
 		var previous:float=money
-		money=value
+		money=net_balance(previous,value)
 		on_balance(previous,money)
+func net_balance(_previous:float,value:float)->float:return value
 func on_balance(_previous:float,_current:float):pass
 var hull=0
 var commission:Dictionary={}
@@ -112,7 +113,6 @@ func make_board(id:int):
 func accept(index:int)->String:
 	if index<0 or index>=board.size():return "Select an available order."
 	var o=board[index]
-	if occupied()+int(o.qty)>Fleet.SLOTS[hull]:return "This booking needs %d free slots."%o.qty
 	if not o.service:
 		if int(stocks[o.origin][o.good])<int(o.qty) or need(o.dest,o.good)<int(o.qty):return "This order has filled. Choose another shipment."
 		stocks[o.origin][o.good]-=int(o.qty)
@@ -120,7 +120,6 @@ func accept(index:int)->String:
 	lots.append(l);chosen=int(l.id);board.remove_at(index)
 	return "Signed. Collect %d packages inside Receiving A."%o.qty
 func buy(id:int,g:String)->String:
-	if occupied()>=Fleet.SLOTS[hull]:return "Your hold is fully booked."
 	if int(stocks[id].get(g,0))<=0:return "The merchant has sold this lot."
 	var cost=price(id,g,true)
 	if money<cost:return "You need %d silver."%cost

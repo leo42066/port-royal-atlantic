@@ -18,6 +18,9 @@ var strain_style:StyleBoxFlat
 const Bridge=preload("res://ui/bridge.gd")
 func setup(owner_game):
 	game=owner_game;keys.setup(game)
+	Gear.mount()
+	game.ui.hud.add_child(catch_icon);catch_icon.hide();catch_icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	catch_icon.set_anchors_preset(Control.PRESET_CENTER);catch_icon.size=Vector2(170,91);catch_icon.offset_left=-85;catch_icon.offset_right=85;catch_icon.offset_top=-166;catch_icon.offset_bottom=-75;catch_icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	add_child(tackle);tackle.setup()
 	panel=Bridge.rail(game.ui.hud,13.,8.)
 	panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -38,7 +41,7 @@ func setup(owner_game):
 
 func blocker() -> String:
 	if game.passage.route!=game.passage.FREE:return "Finish crossing before fishing."
-	if not game.econ.gear.pole:return "Buy a fishing pole at Provisions."
+	if carried().is_empty():return "No carried rod. Visit the fishing shop or approach a mounted rod."
 	if game.econ.carry_id!="":return "Set down the package before fishing."
 	if game.ashore:
 		var port=game.ocean.harbors.get(game.last_port)
@@ -47,62 +50,147 @@ func blocker() -> String:
 	elif game.station!="":return "Secure the sail line before fishing."
 	return ""
 
+const Gear=preload("res://fishing/gear.gd")
+const Rail=preload("res://fishing/rail.gd")
+const Method=preload("res://fishing/presentation.gd")
+var bag:Dictionary={}
+var mode:=false
+var charging:=-1.
+var lifting:=false
+var fast:=false
+var direction:=0.
+var twitch:=false
+var current_target:Dictionary={}
+var views:Dictionary={}
+var mounts:Dictionary={}
+var next_check:=0.
+var catch_icon:=TextureRect.new()
+
 func saved_equipment():
-	pulling=false;panel.hide();tackle.clear_water()
-	equipped=game.econ.gear.get("pole_out",false) and game.econ.gear.pole
-	tackle.visible=equipped and game.active
+	for view in views.values():view.queue_free()
+	views.clear()
+	for m in mounts.values():m.queue_free()
+	mounts.clear()
+	bag=Gear.inventory(game.econ)
+	mode=bag.mode
+	reset_input()
+	select(bag.selected)
+	panel.hide();catch_icon.hide()
+	current_target={};next_check=0.
+
+func reset_input():
+	pulling=false;lifting=false;fast=false;suppress_zoom=false;charging=-1.;direction=0.;twitch=false
+
+func carried()->Array:
+	var ids:=[]
+	for i in bag.get("rods",[]).size():
+		var s:Dictionary=bag.rods[i]
+		if s.holder<0 and (not s.starter or game.econ.gear.pole):ids.append(i)
+	return ids
+
+func hand()->Dictionary:
+	return bag.rods[bag.selected] if equipped else {}
+
+func select(i:int):
+	reset_input()
+	bag.selected=i if i in carried() else -1
+	equipped=bag.selected>=0
+	if equipped:
+		game.frost.put_away();game.mount_lamps.cancel();game.sea_work.hook.reset()
+	game.econ.gear.pole_out=equipped
+	game.econ.rod=hand().cast if equipped else {}
+	game.inventory.next_hud_ms=0
+
+func busy()->bool:
+	return equipped and not hand().cast.is_empty()
 
 func put_away(persist:=true):
-	var rod:Dictionary=game.econ.rod
-	if rod.get("phase","")=="fight":game.econ.career.add("lost")
-	if rod.get("phase","") in ["cast","waiting"]:
-		game.econ.gear.bait+=1
-		game.econ.inventory_slots.overflow(game.econ)
-	if rod.get("phase","") in ["landing","landed"]:rod.phase="landed"
-	else:rod.clear()
-	equipped=false;pulling=false;game.econ.gear["pole_out"]=false
-	tackle.clear_water();tackle.hide();panel.hide()
+	if busy():
+		game.ui.message("Reel in or mount the rod before switching.");return
+	select(-1)
 	if persist:game.write_save()
 
 func toggle():
-	if equipped:
-		put_away();game.ui.message("Fishing pole put away.");return
-	var reason:=blocker()
-	if reason!="":game.ui.message(reason);return
-	game.frost.put_away()
-	game.mount_lamps.cancel()
-	game.sea_work.hook.reset()
-	equipped=true;game.econ.gear["pole_out"]=true;game.write_save()
-	game.ui.message("%s to cast toward open water. The hook baits automatically."%keys.label(keys.PULL))
+	if busy():put_away();return
+	if mode:
+		select(-1);mode=false
+	else:
+		mode=true
+		if blocker()=="":select(carried()[0])
+	bag.mode=mode
+	game.inventory.next_hud_ms=0
+	game.ui.message("Fishing mode · 1–5 choose rod · E at rail" if mode else "Normal mode")
+	game.write_save()
 
-func input(e:InputEvent) -> bool:
+func rail_use(target:Dictionary):
+	if target.has("point"):
+		if Gear.count(game.econ,"RailHolder")<=0:game.ui.message("Purchase a rod holder at Provisions.");return
+		Gear.adjust(game.econ,"RailHolder",-1)
+		bag.mounts.append(target.point);target={"index":bag.mounts.size()-1}
+	var i:int=target.index
+	var other:=Rail.occupant(bag,i)
+	if other>=0:
+		if busy():game.ui.message("Mount or retrieve your current line first.");return
+		bag.rods[other].holder=-1;select(other)
+	elif equipped:
+		hand().holder=i;select(-1)
+	else:
+		bag.mounts.remove_at(i)
+		for s in bag.rods:
+			if s.holder>i:s.holder-=1
+		Gear.adjust(game.econ,"RailHolder",1)
+		for m in mounts.values():m.queue_free()
+		mounts.clear()
+	current_target={};next_check=0.
+	game.write_save()
+
+func input(e:InputEvent)->bool:
+	if game.page=="fish_keys":return keys.capture(e)
+	if not game.active or game.page!="":reset_input();return false
 	if e is InputEventKey and e.echo:return false
-	if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_RIGHT and not e.pressed:suppress_zoom=false
-	if game.page=="fish_keys" and keys.capture(e):return true
-	if not game.active or game.page!="":
-		pulling=false
-		return false
+	if e.is_action_pressed(keys.MODE):toggle();return true
 	if e.is_action_pressed(keys.EQUIP):
-		toggle();return true
-	if not equipped:return false
-	if e.is_action_pressed(keys.CANCEL):
-		suppress_zoom=e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_RIGHT
-		put_away();game.ui.message("Line brought in. Pole put away.");return true
-	if e.is_action_pressed(keys.PULL):
-		var rod:Dictionary=game.econ.rod
-		match rod.get("phase",""):
-			"":cast()
-			"fight":pulling=true
-			"landed":
-				var species:String=rod.species
-				if game.econ.land_fish(rod,not game.ashore):
-					game.write_save()
-					game.ui.message("Collected "+species+". Press "+keys.label(keys.PULL)+" to cast again.")
-				else:game.ui.message("Inventory full. Make room to collect "+species+" from the line.")
-			"cast","waiting":game.ui.message("Your line is out. Wait for a bite, or use "+keys.label(keys.CANCEL)+" to bring it in.")
-			"landing":game.ui.message("Bringing the catch aboard.")
+		if equipped:put_away()
+		elif mode and blocker()=="":select(carried()[0])
+		else:toggle()
 		return true
-	if e.is_action_released(keys.PULL):pulling=false;return true
+	if not mode:return false
+	if e is InputEventKey and e.pressed and e.physical_keycode>=KEY_1 and e.physical_keycode<=KEY_9:
+		var i:int=e.physical_keycode-KEY_1
+		if busy():game.ui.message("Retrieve or mount the current rod.")
+		elif blocker()!="":game.ui.message(blocker())
+		elif i<carried().size():select(carried()[i])
+		return true
+	if e.is_action_pressed(keys.MOUNT):
+		var target:=Rail.nearby(game,bag)
+		if not target.is_empty():rail_use(target);return true
+	if not equipped:return false
+	var s:=hand()
+	var phase:String=s.cast.get("phase","")
+	if e is InputEventMouseMotion:
+		direction=clampf(direction+e.relative.x*.015,-1.,1.)
+		if e.relative.length()>12.:twitch=true
+		return false
+	if e.is_action(keys.FAST):fast=e.is_pressed();return false
+	if e.is_action(keys.LIFT):
+		lifting=e.is_pressed();suppress_zoom=lifting
+		if lifting and phase=="bite":strike(s)
+		elif lifting and phase=="nibble":lost(s,"Too soon · bait taken.")
+		return true
+	if e.is_action(keys.PULL):
+		pulling=e.is_pressed()
+		if phase=="":
+			if pulling:charging=0.
+			elif charging>=0.:cast();charging=-1.
+		elif phase=="landed" and pulling:collect(s)
+		return true
+	for action in [keys.FASTER,keys.SLOWER,keys.PLUS,keys.MINUS,keys.DEEP,keys.SHALLOW]:
+		if not e.is_action_pressed(action):continue
+		var signum:=1 if action in [keys.FASTER,keys.PLUS,keys.DEEP] else -1
+		if action in [keys.FASTER,keys.SLOWER]:s.speed=clampi(s.speed+signum,1,4)
+		elif action in [keys.PLUS,keys.MINUS]:s.drag=clampf(s.drag+signum*.05,.08,.98)
+		else:s.depth=clampf(s.depth+signum*.5,.5,30.)
+		return true
 	return false
 
 func water(at:Vector2) -> bool:
@@ -138,147 +226,167 @@ func cast_point() -> Vector2:
 	return Vector2.INF
 
 func cast():
+	if not equipped or busy():return
+	var s:=hand()
 	var why:=blocker()
+	if why=="":why=Gear.problem(s,game.econ)
 	if why!="":game.ui.message(why);return
-	if game.econ.gear.bait<=0:game.ui.message("Out of bait. Provisions sells it in port.");return
+	sim.far_cast=lerpf(7.,Gear.CAST[Gear.rank(s.rod)-1],clampf(charging/1.4 if charging>=0. else .6,0.,1.))
 	var at:=cast_point()
 	if not at.is_finite():game.ui.message("Face open water within casting distance.");return
-	var book=game.econ
-	var port:int=game.atlas.nearest(at)
-	var depth:float=-game.atlas.height_at(at)
-	var offshore:bool=at.distance_to(game.atlas.ports[port].p)>950. and depth>12.
+	var e=game.econ
 	var area:Vector2=game.geographic(at)
-	var lat:=area.x
-	var lon:=area.y
-	var fisheries=preload("res://career/fisheries.gd")
-	var zone:String=fisheries.region(lat,lon)
-	var date:=Time.get_date_dict_from_unix_time(floori((game.weather.world.utc(game.clock)-2440587.5)*86400.))
-	var table:Dictionary=fisheries.coastal_population(lat,lon,depth,offshore,date.month)
-	var catch_data:=Catalog.sample_table(book.dice,table)
-	catch_data.merge({"origin_zone":zone,"catch_lat":lat,"catch_lon":lon,"origin_port":port})
-	var base:=Vector2(game.eye.global_position.x+game.chart_origin.x,game.eye.global_position.z+game.chart_origin.z)
-	var close_at:=at
-	for i in range(1,10):
-		var spot:=at.lerp(base,i*.1)
-		if not water(spot):break
-		close_at=spot
-	var rng:=RandomNumberGenerator.new();rng.seed=book.dice.randi()
-	book.rod=catch_data
-	book.rod.merge({"phase":"cast","age":0.,"wait":book.dice.randf_range(sim.min_wait,sim.max_wait)*(1.+.12*game.storm+.09*(catch_data.power-1.)),
-		"random_state":rng.state,"float_at":at,"anchor_at":at,"close_at":close_at,"base":base,
-		"ashore":bool(game.ashore),"port":int(game.last_port),"world_ship":game.p,"tension":0.,"progress":0.,"splash_next":3.,"creak_at":0.,"move_clock":0.})
-	book.career.add("casts")
-	book.gear.bait-=1;pulling=false
+	var base:Vector2=Vector2(game.eye.global_position.x,game.eye.global_position.z)+Vector2(game.chart_origin.x,game.chart_origin.z)
+	s.cast.merge({"origin_zone":Method.Waters.region(area.x,area.y),"phase":"cast","age":0.,"wait":24.,"float_at":at,"anchor_at":at,"base":base,"world_ship":game.p,
+		"length":base.distance_to(at),"ashore":game.ashore,"port":game.last_port,"tension":0.,"progress":0.,"move_clock":0.,
+		"random_state":e.dice.randi(),"bottom":-game.atlas.height_at(at),"depth":.04})
+	e.career.add("casts")
+	if not Gear.fitted("bait",s.bait):
+		Gear.adjust(e,s.bait,-1);e.career.add("bait")
 	tackle.sound("cast",game.eye.global_position,game.muted)
 	game.write_save()
 
-func world_float(r:Dictionary) -> Vector3:
-	var p:Vector2=r.float_at
-	return Vector3(p.x,game.ocean.wave(p,game.clock,game.storm)+.04,p.y)
+func strike(s:Dictionary):
+	var r:Dictionary=s.cast
+	if r.get("phase","")!="bite":return
+	r.tracked_hook=true
+	game.econ.career.add("hooked")
+	var progress:float=r.progress
+	sim.begin(r);r.progress=progress*.45;pulling=false
+	game.ui.message("Fish on! Reel and ease the drag.")
+	game.write_save()
 
-func touch_water(r:Dictionary,cue:String,amount:float):
-	var p:Vector3=world_float(r)-game.chart_origin;tackle.splash(p,game.clock,amount);tackle.sound(cue,p,game.muted)
+func lost(s:Dictionary,msg:String,snap:=false):
+	if s.cast.get("phase","")=="fight":game.econ.career.add("lost")
+	if snap:
+		s.hook="";s.leader=""
+		if Gear.fitted("bait",s.bait):s.bait=""
+	s.cast.clear()
+	if s.holder<0:reset_input()
+	game.ui.message(msg);game.write_save()
 
-func move_float(r:Dictionary,dt:float):
-	# The cast point initially stays in the water. A moving boat begins towing
-	# the float only as it takes the slack out of the line.
-	var position:Vector2=r.float_at
-	var anchor:Vector2=r.anchor_at
-	var close:Vector2=r.close_at
-	var viewer:=Vector2(game.eye.global_position.x+game.chart_origin.x,game.eye.global_position.z+game.chart_origin.z)
-	if not r.ashore:
-		var shift:Vector2=game.p-r.world_ship
-		var delta:=viewer-anchor
-		if delta.length()>sim.far_cast:
-			anchor+=delta.normalized()*(delta.length()-sim.far_cast)
-		close+=shift
-		r.world_ship=game.p
-	r.move_clock+=dt
-	var prog:float=r.progress*.01
-	var target:=anchor.lerp(close,prog*.94)
-	var tangent:Vector2=(anchor-viewer).normalized().orthogonal()
-	if r.phase=="fight":target+=tangent*sin(r.age*1.35)*(.75-.48*prog)
-	# Validate a short path periodically rather than resampling the chart every frame.
-	if r.move_clock>=.12:
-		r.move_clock=fmod(r.move_clock,.12)
-		if water(target):r["wet_target"]=target
-		elif not water(position):
-			var found:=cast_point()
-			if found.is_finite():r["wet_target"]=found;anchor=found;close=found
-			else:r["stranded"]=true;return
-	r.float_at=position.lerp(r.get("wet_target",position),1.-exp(-dt*7.))
-	r.anchor_at=anchor;r.close_at=close
+func collect(s:Dictionary):
+	var name_text:String=s.cast.species
+	var grams:int=s.cast.grams
+	if game.econ.land_fish(s.cast,not game.ashore):
+		game.ui.message("Landed %s · %s"%[name_text,Weight.grams(grams)])
+		catch_icon.texture=Gear.icon(Gear.D.data.species[name_text].id)
+		catch_icon.show();catch_icon.set_meta("until",game.clock+3.)
+	else:
+		s.cast.phase="landed";game.ui.message("Inventory full · catch secure. Free a slot and click to collect.")
+	game.write_save()
 
 func step(dt:float):
-	if not equipped:return
-	var r:Dictionary=game.econ.rod
-	var why:=blocker()
-	if why!="" or (not r.is_empty() and r.get("phase","")!="landed" and (r.ashore!=game.ashore or (r.ashore and (r.port!=game.last_port or r.base.distance_to(game.atlas.at(game.last_port,game.foot))>15.)))):
-		put_away()
-		game.ui.message(why if why!="" else "You moved away from the cast. Bring the pole out again at the water.")
-		return
-	if r.is_empty() or r.get("phase","")=="landed":return
-	if r.phase!="landing":move_float(r,dt)
-	if r.get("stranded",false):put_away();game.ui.message("Line recovered at the water’s edge.");return
+	if bag.is_empty():return
+	if catch_icon.visible and game.clock>catch_icon.get_meta("until",0.):catch_icon.hide()
+	if charging>=0.:charging=minf(1.4,charging+dt)
+	if mode and (game.clock>=next_check or next_check>game.clock+.2):
+		current_target=Rail.nearby(game,bag);next_check=game.clock+.09
+	for i in bag.rods.size():
+		var s:Dictionary=bag.rods[i]
+		if s.cast.is_empty():continue
+		if s.holder>=0 and bag.mounts[s.holder].hull!=game.econ.hull:continue
+		advance(s,dt,bag.selected==i)
+	twitch=false;direction=move_toward(direction,0.,dt*2.)
+
+func advance(s:Dictionary,dt:float,held:bool):
+	var r:Dictionary=s.cast
+	if r.phase=="landed":return
+	var reel:=held and pulling
+	var lift:=held and lifting
+	var loc:Vector3=game.eye.global_position
+	if s.holder>=0:loc=game.vessel.to_global(bag.mounts[s.holder].at)
+	loc+=game.chart_origin
+	var base:=Vector2(loc.x,loc.z)
+	var at:Vector2=r.float_at
+	if not r.has("length"):r.length=base.distance_to(at);r.bottom=-game.atlas.height_at(at);r.depth=.2
+	var range_m:float=r.length*(1.-.92*r.progress*.01)
+	if base.distance_to(at)>range_m:at=base+(at-base).limit_length(range_m)
+	r.move_clock=r.get("move_clock",0.)+dt
+	if r.move_clock>=.25:
+		r.move_clock=0.
+		if not water(at) and r.phase not in ["landing","fight"]:
+			if not water(r.float_at):lost(s,"Line brought in at the water’s edge.");return
+			at=r.float_at
+		r.bottom=-game.atlas.height_at(at)
+	r.float_at=at
+	var p:Vector3=Vector3(at.x,game.ocean.wave(at,game.clock,game.storm),at.y)-game.chart_origin
+	if r.phase!="fight":r.age+=dt
 	match r.phase:
 		"cast":
-			r.age+=dt
-			if r.age>=sim.flight:r.phase="waiting";r.age=0.;touch_water(r,"plip",.3)
+			if r.age>=sim.flight:
+				r.phase="waiting";r.age=0.;r.wait=1. if s.method==2 else 24.;tackle.splash(p,game.clock,.4);tackle.sound("plip",p,game.muted)
 		"waiting":
-			r.age+=dt;r.wait-=dt
+			Method.present(s,r.bottom,dt,reel,lift,held and twitch,0. if r.ashore else game.speed*1.94384)
+			if reel:
+				r.progress+=dt*(2.1 if s.method==2 else 6.)*s.speed*(2. if fast else 1.)*18./maxf(r.length,6.)
+				if r.progress>=100.:r.clear();reset_input();return
+			r.wait-=dt
 			if r.wait<=0.:
-				game.econ.career.add("hooked");game.econ.career.add("bait");r.tracked_hook=true
-				sim.begin(r);pulling=false;touch_water(r,"splash",.6)
-				game.ui.message("Fish on! Hold %s to pull. Release to ease."%keys.label(keys.PULL))
-				game.write_save()
+				r.wait=1. if s.method==2 else 24.
+				if r.has("species") or Method.roll(game,s,r.wait):
+					r.phase="nibble";r.age=0.;tackle.sound("plip",p,game.muted)
+		"nibble":
+			if r.age>=1.25:r.phase="bite";r.age=0.;tackle.splash(p,game.clock,.73);tackle.sound("splash",p,game.muted)
+		"bite":
+			if r.age>=clampf(7.5-r.power,3.5,7.):lost(s,"Missed strike · the fish got away.")
 		"fight":
-			var result:String=sim.advance(r,dt,pulling,game.storm)
-			if result=="land":
-				r.phase="landing";r.age=0.;pulling=false
-				touch_water(r,"splash",.86);game.write_save()
-			elif result!="":
-				game.econ.career.add("lost")
-				game.econ.rod.clear();pulling=false;tackle.clear_water();panel.hide()
-				game.ui.message("The line broke." if result=="break" else "The hook came free in the slack.")
-				game.write_save()
-			else:
-				if r.age>=r.splash_next and r.force>1.:
-					touch_water(r,"splash",.55+r.power*.18);r.splash_next=r.age+3.8+r.power
-				if r.tension>sim.high and r.age>=r.creak_at:
-					tackle.sound("creak" if r.tension<sim.critical else "strain",game.eye.global_position,game.muted)
-					r.creak_at=r.age+2.9
+			var result:String=sim.advance(r,dt,reel,game.storm,s,lift,held and fast,direction if held else 0.)
+			if result=="land":r.phase="landing";r.age=0.;pulling=false;tackle.sound("land",p,game.muted)
+			elif result=="break":lost(s,"Line snapped · replace hook, leader and any lure.",true)
+			elif result=="escape":lost(s,"The hook came free in the slack.")
 		"landing":
-			r.age+=dt
-			if r.age>=sim.landing:
-				var species:String=r.species;var grams:int=r.grams
-				var kept:bool=game.econ.land_fish(r,not game.ashore)
-				tackle.clear_water();tackle.sound("land",game.eye.global_position,game.muted)
-				if not kept:r.phase="landed"
-				game.ui.message(("Landed %s · %s · added to inventory."%[species,Weight.grams(grams)]) if kept else "Inventory full. Your catch is held on the line. Open inventory to collect it after making room.")
-				game.write_save()
+			if r.age>2. and held:collect(s)
 
+const View=preload("res://fishing/display.gd")
 func draw(t:float):
-	tackle.visible=equipped and game.active and not game.below
+	if bag.is_empty():return
+	tackle.draw(game,t)
+	for i in bag.mounts.size():
+		var m:Dictionary=bag.mounts[i]
+		if m.hull!=game.econ.hull:
+			if mounts.has(i):mounts[i].hide()
+			continue
+		if not mounts.has(i):
+			var node:=View.object("RailHolder",1);add_child(node);mounts[i]=node
+			load("res://MarineGear/RailGauge.gd").set_span(node,m.width)
+		mounts[i].visible=game.active
+		mounts[i].global_transform=game.vessel.global_transform*Transform3D(Basis(Vector3.UP,m.angle),m.at)
+	for i in bag.rods.size():
+		var s:Dictionary=bag.rods[i]
+		var held:bool=bag.selected==i
+		var socket=null
+		if s.holder>=0 and mounts.has(s.holder) and mounts[s.holder].visible:
+			socket=mounts[s.holder].find_child("RodSeat",true,false)
+		if not game.active or (not held and socket==null):
+			if views.has(i):views[i].hide()
+			continue
+		if not views.has(i):views[i]=View.new();add_child(views[i])
+		views[i].paint(game,s,socket,t,held)
 	var r:Dictionary=game.econ.rod
-	panel.visible=tackle.visible and game.page=="" and r.get("phase","")=="fight"
-	game.ui.catch_card.visible=panel.visible
-	if panel.visible:game.ui.catch_help.text="Hold %s to pull. Release to ease."%keys.label(keys.PULL)
-	if not tackle.visible:return
-	tackle.draw(game,r,t,sim.flight,sim.landing)
+	var phase:String=r.get("phase","")
+	panel.visible=equipped and game.page=="" and (phase!="" or charging>=0.)
+	game.ui.catch_card.visible=panel.visible and phase in ["fight","bite","landed"]
 	if panel.visible:
-		var n:float=r.tension
-		strain_bar.value=n;distance_bar.value=r.progress
-		strain_label.text="Line tension   %d%%   ·   %s"%[floori(n),sim.band(n)]
-		distance_label.text="Retrieval   %d%%"%floori(r.progress)
-		strain_style.bg_color=Color("#57d41a") if n>=sim.low and n<sim.high else Color("#ef3826") if n>=sim.critical else Color("#f3ad28")
+		var s:=hand()
+		var n:float=r.get("tension",0.)
+		strain_bar.value=n if charging<0. else charging*100./1.4
+		distance_bar.value=r.get("progress",0.)
+		strain_label.text="Cast power   %d%%"%strain_bar.value if charging>=0. else "Line tension   %d%%   ·   Drag %d%%"%[n,s.drag*100]
+		distance_label.text="Retrieval   %d%%   ·   Speed %d"%[distance_bar.value,s.speed]
+		strain_style.bg_color=Color("#ef3826") if n>sim.high else Color("#57d41a")
+		game.ui.catch_help.text=keys.label(keys.LIFT)+" to strike!" if phase=="bite" else "Collect with "+keys.label(keys.PULL) if phase=="landed" else "Reel in bursts. Ease off on red."
 
-func hint() -> String:
-	if game.econ.rod.get("phase","")=="landed":return keys.label(keys.PULL)+" or [I] to collect the catch" if equipped else "[I] Collect the catch from your line"
-	if not equipped:return "[%s] Fishing pole"%keys.label(keys.EQUIP)
-	var cancel:String=keys.label(keys.CANCEL)
-	match game.econ.rod.get("phase",""):
-		"waiting":return "Line out   ·   %s cancel"%cancel
-		"fight":return "Hold %s to pull   ·   Release to ease"%keys.label(keys.PULL)
-		"landing":return "Landing fish"
-		"cast":return "Casting"
-	return "%s cast   ·   %s put away"%[keys.label(keys.PULL),cancel]
+func hint()->String:
+	if not mode:return "[%s] Fishing mode"%keys.label(keys.MODE)
+	if not current_target.is_empty():
+		var use:="Fit holder"
+		if current_target.has("index"):use="Take rod" if Rail.occupant(bag,current_target.index)>=0 else "Mount rod" if equipped else "Remove holder"
+		return "[%s] %s"%[keys.label(keys.MOUNT),use]
+	if not equipped:return "1–5 Rods   ·   [%s] Normal"%keys.label(keys.MODE)
+	var s:=hand()
+	var r:Dictionary=s.cast
+	var mode_text:String=Gear.TYPES[s.method]
+	if s.method==0:mode_text+="  %.1f m"%s.depth
+	if r.is_empty():return "%s  ·  %s cast  ·  Drag %d%%  ·  Speed %d"%[mode_text,keys.label(keys.PULL),s.drag*100,s.speed]
+	return mode_text+"  ·  "+str({"cast":"Casting","waiting":r.get("style","") if s.method==2 else "Line out","nibble":"Nibble · wait","bite":keys.label(keys.LIFT)+" strike!","fight":"Reel and ease","landing":"Landing","landed":"Click to collect"}.get(r.phase,""))

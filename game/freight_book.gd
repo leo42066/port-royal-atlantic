@@ -28,14 +28,63 @@ func outcome(lot:Dictionary,status:String):
 	career.settle(lot,status,atlas)
 	contract_resolved.emit()
 
+static func ordinary_window(nm:float,intermediate:int)->float:
+	return 86400.*(7+ceili(maxf(0.,nm-168.)/72.)+maxi(0,intermediate))
+
+func freight_window(lot:Dictionary)->float:
+	if lot.get("bonus",0)>0 and lot.get("window",0.)>0.:return float(lot.window)
+	var legs:Array=lot.get("stops",[]).duplicate()
+	var previous:int=lot.origin
+	var nm:=0.
+	var extra:=0
+	for leg in legs:
+		var next:int=leg.get("port",leg.get("dest",-1)) if leg is Dictionary else int(leg)
+		if next<0 or next>=atlas.ports.size() or next==previous:continue
+		nm+=atlas.length_between(previous,next)/1852.
+		previous=next;extra+=1
+	if previous!=lot.dest:nm+=atlas.length_between(previous,lot.dest)/1852.
+	else:extra-=1
+	return ordinary_window(maxf(nm,lot.get("contract_nm",0.)),maxi(extra,lot.get("remaining_stops",0)))
+
+func signed(lot:Dictionary)->bool:
+	return not lot.get("private",true) and lot.get("actor","player")=="player"
+
 func check_deadlines()->bool:
-	var previous:int=career.outcomes.size()
-	for lot in lots:
-		if not lot.get("private",true) and lot.get("deadline",-1.)>=0. and now>lot.deadline:
+	var expired:=false
+	for lot in lots.duplicate():
+		if not signed(lot) or lot.get("deadline",-1.)<0. or now<=lot.deadline:continue
+		expired=true
+		if not career.outcomes.has(str(lot.id)):
+			var reversal:int=lot.get("paid",0)
+			var bill:float=lot.fee+reversal
+			var paid_now:=minf(bill,money)
+			money-=paid_now
+			gear.freight_debt=gear.get("freight_debt",0.)+bill-paid_now
+			career.add("freight_income",-reversal)
+			lot.paid=0
 			outcome(lot,"failed")
-	return career.outcomes.size()>previous
+			cargo_notice="Expired · %s · fine %d · reversed %d · due %.1f silver"%[lot.good,lot.fee,reversal,gear.freight_debt]
+		# Remove the complete lot, including marked goods on deck, ashore, in hand or afloat.
+		for uid in packages.keys():
+			var box:Dictionary=packages[uid]
+			if box.get("lot",-1)!=lot.id:continue
+			if not lot.service and box.where=="staged":stocks[lot.origin][lot.good]=int(stocks[lot.origin].get(lot.good,0))+1
+			if carry_id==uid:carry_id=""
+			packages.erase(uid)
+		lots.erase(lot)
+		if chosen==lot.id:chosen=-1
+	return expired
+
+func net_balance(previous:float,value:float)->float:
+	if not career or not career.active or value<=previous:return value
+	var owed:float=gear.get("freight_debt",0.)
+	if owed<=0.:return value
+	var held:=minf(value-previous,owed)
+	gear.freight_debt=owed-held
+	return value-held
 
 func abandon(id:int)->String:
+	if check_deadlines() and job(id)==null:return cargo_notice
 	var lot=job(id)
 	if lot==null or lot.get("private",true):return "Select a signed freight contract."
 	outcome(lot,"abandoned")
@@ -121,9 +170,10 @@ func restore(snapshot: Dictionary):
 		inventory_slots.migrate(self,extension.get("pantry",{}))
 		if inventory_slots.recovery_count>0:cargo_notice="Collect %d inventory recovery chest(s) at %s Provisions."%[inventory_slots.recovery_count,atlas.ports[inventory_slots.recovery_port].name]
 	gear.erase("fish")
-	if not rod.is_empty() and not rod.has("random_state"):
+	if not rod.is_empty() and not rod.has("random_state") and not gear.has("angler") and not rod.has("species"):
 		gear.bait+=1
 		rod.clear()
+	if rod.has("species") and not rod.has("random_state"):rod.random_state=1691
 	if extension.has("dice"): dice.state = extension.dice
 	carry_id = extension.get("carry_id", "")
 	cargo_turn = extension.get("cargo_turn", 0.0)
@@ -144,6 +194,9 @@ func restore(snapshot: Dictionary):
 		board = []
 
 	career.restore(snapshot.get("career_record",{}),self)
+	for lot in lots:
+		if signed(lot) and lot.get("deadline",-1.)<0.:
+			lot.deadline=now+freight_window(lot)
 	pantry.recorder=career
 
 func candidates(id: int) -> Array:
@@ -214,9 +267,9 @@ func accept(index: int) -> String:
 	if not offer_available(lot):
 		return "Another merchant filled this order."
 	if not lot.service: stocks[lot.origin][lot.good] -= lot.qty
-	lot.merge({"staged":lot.qty,"aboard":0,"hand":0,"done":0,"private":false,"paid":0,"lost":0,"deadline":now+lot.window if lot.bonus>0 else -1.0})
+	lot.merge({"staged":lot.qty,"aboard":0,"hand":0,"done":0,"private":false,"paid":0,"lost":0,"deadline":now+freight_window(lot)})
 	lot.origin_region=career.region(atlas.ports[lot.origin])
-	lot.contract_nm=atlas.length_between(lot.origin,lot.dest)/1852.
+	lot.contract_nm=lot.get("contract_nm",atlas.length_between(lot.origin,lot.dest)/1852.)
 	lot.actor="player"
 	career.add("accepted")
 	lots.append(lot)
@@ -267,7 +320,7 @@ func move_piece(box: Dictionary, location: String):
 	if not box.has("equipment"):recount(job(box.lot))
 
 func retire_if_complete(lot: Dictionary):
-	if lot.done+lot.get("lost",0)<lot.qty: return
+	if lot.done+lot.get("lost",0)<lot.qty or lot.get("remaining_stops",0)>0: return
 	for uid in packages.keys():
 		if packages[uid].lot==lot.id: packages.erase(uid)
 	lots.erase(lot)
@@ -282,6 +335,7 @@ func lose_piece(box: Dictionary):
 	retire_if_complete(lot)
 
 func deliver(box: Dictionary, port: int) -> String:
+	if check_deadlines() and not packages.has(box.get("uid","")):return cargo_notice
 	if not packages.has(box.get("uid","")) or box.where!="hand":return "Bring the marked package to Receiving A."
 	var lot: Dictionary = job(box.lot)
 	if not lot.private and lot.dest!=port:
@@ -351,6 +405,12 @@ func new_lantern()->Dictionary:
 	return {"hull":-1,"wax":100.0,"lit":false}
 
 func stow_for_exchange(port:int):
+	if gear.has("angler"):
+		var bag:Dictionary=gear.angler
+		for s in bag.rods:s.holder=-1
+		if not bag.mounts.is_empty():
+			bag.owned.RailHolder=bag.owned.get("RailHolder",0)+bag.mounts.size()
+			bag.mounts.clear()
 	inventory_slots.recovery_port=port
 	pack_lanterns()
 	pantry.exchange_ship()
@@ -363,20 +423,16 @@ func pack_lanterns():
 		lamp.lit=false
 
 func trade_gear(item: String) -> String:
-	var prices = {"pole":12,"bait":2,"candles":1,"lantern":LANTERN_PRICE}
+	if item in ["pole","bait"]:return "Visit the Fishing Shop inside Provisions."
+	var prices = {"candles":1,"lantern":LANTERN_PRICE}
 	if not prices.has(item) or money<prices[item]: return "Insufficient silver."
-	if item=="pole" and gear.pole: return "You already own a pole."
-	if not inventory_slots.accepts(self,{item:4 if item=="bait" else 1}):return "Inventory full. Free a slot before buying."
+	if not inventory_slots.accepts(self,{item:1}):return "Inventory full. Free a slot before buying."
 	career.add("provision_spent",prices[item])
 	money-=prices[item]
 	match item:
 		"lantern":
 			gear.lamps.append(new_lantern())
 			return "Ship lantern purchased. Open Inventory aboard to hang it."
-		"pole":
-			gear.pole=true
-			return "Pole purchased. Equip it in Inventory and face open water."
-		"bait": gear.bait+=4
 		"candles": gear.candles+=1
 	return "Purchased and added to your supplies."
 

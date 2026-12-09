@@ -29,6 +29,7 @@ var inventory_from_desk := false
 var inventory = preload("res://personal_inventory.gd").new()
 var desk=preload("res://freight_desk.gd").new()
 var eye:=Camera3D.new()
+var outfitter=preload("res://fishing/outfitter.gd").new()
 var vessel
 var passage = preload("res://deck_passage.gd").new()
 var stow=preload("res://stowage.gd").new()
@@ -140,7 +141,7 @@ func _ready():
 	player_frame.add_child(eye);eye.current=true;eye.near=.065;eye.far=15500;eye.fov=73
 	for port in atlas.ports:ui.port_names.append(port.name)
 	add_child(ui);ui.setup();ui.command.connect(menu_cmd)
-	add_child(angling);angling.setup(self)
+	add_child(angling);angling.setup(self);outfitter.setup(self)
 	add_child(galley);galley.setup(self)
 	supply_chest.setup(self)
 	add_child(desk);desk.setup(ui);desk.action.connect(desk_cmd)
@@ -194,7 +195,7 @@ func _ready():
 	# Export templates run the same fixed QA scripts through their normal startup scene.
 	var suite:=OS.get_environment("PRA_HOTFIX_QA")
 	if DisplayServer.get_name()=="headless" and not suite.is_empty() and not get_tree().has_meta("inventory_qa"):
-		if suite in ["inventory_hotfix","inventory_migration","angling","fish_market_awards","career_systems","loose_gear","voyage_two","ship_lanterns","morant_hotfix","ground_tackle_inspection","sea_strike_audio","extended_watch","career_expansion","navigation_hud","maritime_review"]:
+		if suite in ["fishing2","inventory_hotfix","inventory_migration","angling","fish_market_awards","career_systems","loose_gear","voyage_two","ship_lanterns","morant_hotfix","ground_tackle_inspection","sea_strike_audio","extended_watch","career_expansion","navigation_hud","maritime_review"]:
 			get_tree().set_meta("inventory_qa",true)
 			var tree:=get_tree()
 			var runner:Script=load("res://review/hotfix_tests/"+suite+".gd")
@@ -465,6 +466,7 @@ func resume():
 	inventory.hide()
 	page="";charts=false;desk.frame.hide();ui.map_panel.hide();ui.play();Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 func menu_cmd(cmd:String):
+	if active and cmd=="tackle" and page=="pause":outfitter.open(false);return
 	if active and page=="pause" and cmd in ["inventory","manifest","chart"]:
 		resume()
 		if cmd=="inventory":open_inventory()
@@ -652,7 +654,7 @@ func read_save(selected:="")->bool:
 				var outpath:=ProjectSettings.globalize_path(original)
 				if DirAccess.copy_absolute(ProjectSettings.globalize_path(path),outpath+".tmp")!=OK or FileAccess.get_sha256(path)!=FileAccess.get_sha256(original+".tmp") or DirAccess.rename_absolute(outpath+".tmp",outpath)!=OK:
 					push_warning("Could not preserve pre-1.4 weather backup. The normal rolling save is still in use.")
-		if not inspecting and not c.get_value("world","trade",{}).has("inventory_slots") and not profiles.backup_inventory(path):
+		if not inspecting and not c.get_value("world","trade",{}).get("seafaring",{}).get("gear",{}).has("angler") and not profiles.backup_inventory(path):
 			ui.message("Could not back up this career. Its original save is intact.")
 			return false
 		career_journal.reset_receipts()
@@ -756,7 +758,10 @@ func open_desk(type:String):
 	journal_page=type;page="desk";Input.mouse_mode=Input.MOUSE_MODE_VISIBLE;ui.hud.hide();desk.display(type,last_port,econ,atlas)
 	write_save()
 func desk_cmd(cmd:String,val:Variant):
+	if cmd=="tackle" and page=="desk" and journal_page=="shop":outfitter.open(true);return
 	var msg=""
+	if cmd in ["confirm_order","return_ship","collect_import"] and angling.bag.get("rods",[]).any(func(r):return not r.cast.is_empty()):
+		ui.message("Bring in your fishing lines before exchanging ships.");return
 	if cmd in ["refit","hull","return_ship","service"]:return
 	if cmd in ["quote","cancel_order","confirm_order"]:
 		if page!="desk" or journal_page!="yard" or not tied:return
@@ -858,7 +863,8 @@ func _input(e:InputEvent):
 			fps=not fps;preferences.put("Show frame rate",fps);preferences.persist()
 			if page=="settings" and preferences.section=="Graphics":preferences.show_section("Graphics")
 		if k==KEY_ESCAPE:
-			if page == "inventory":close_inventory()
+			if page=="tackle":outfitter.close()
+			elif page == "inventory":close_inventory()
 			elif page in career_journal.PAGES:menu("pause")
 			elif page=="fish_keys":menu("settings")
 			elif page in ["desk","chart","pause","grill","chest"]:resume()
@@ -1393,7 +1399,7 @@ func write_hud():
 	ui.set_navigation(base_values,ashore,Engine.get_frames_per_second() if fps else -1)
 	inventory.update_hotbar(econ)
 	ui.vitals.update_values(econ.health,econ.hunger,econ.thirst)
-	ui.needs.text=angling.hint()+"  ·  %d bait"%econ.gear.bait if econ.gear.pole and angling.blocker()=="" else ""
+	ui.needs.text=angling.hint() if angling.mode or not angling.carried().is_empty() else ""
 	if is_instance_valid(frost) and frost.exposure>.1:ui.needs.text+="  Cold exposure · %d%%"%roundi(frost.exposure*100.)
 	ui.needs.visible=ui.needs.text!=""
 	if below:
@@ -1458,7 +1464,7 @@ func _exit_tree():
 	for uniform_name in ["voyage_rain_grid","voyage_roof_map"]:
 		RenderingServer.global_shader_parameter_set(uniform_name,null)
 func _notification(what):
-	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and angling:angling.pulling=false
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and angling:angling.reset_input()
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and active:write_save()
 
 func region_for(town:Dictionary)->String:

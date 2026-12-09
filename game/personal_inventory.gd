@@ -1,7 +1,7 @@
 extends PanelContainer
 const Slots=preload("res://inventory/slots.gd")
 const Symbols=preload("res://ui/symbols.gd")
-const TITLES={"food":"Ship’s biscuit","water":"Drinking water","bait":"Fishing bait","candles":"Spare candle","charcoal":"Charcoal","hook":"Rope hook","pole":"Fishing pole","coat":"Wool sea coat","mallet":"Ice mallet"}
+const TITLES={"food":"Ship’s biscuit","water":"Drinking water","bait":"Shrimp pieces","candles":"Spare candle","charcoal":"Charcoal","hook":"Rope hook","pole":"Light fishing pole","coat":"Wool sea coat","mallet":"Ice mallet"}
 const GRAPHICS={"food":"ration","candles":"candle"}
 const SYMBOL={"coat":"coat","hook":"gear","mallet":"mallet","water":"thirst","food":"hunger","charcoal":"charcoal"}
 signal provision_requested(is_food:bool)
@@ -209,7 +209,13 @@ func make_grid(parent:Control,caption:String,count:int,columns:int,is_chest:bool
 func meal_icon(species:String,cooked:bool)->Texture2D:
 	return art_for("",{"item":{"species":species,"cooked":cooked},"icon":"fish"})
 
+const AnglerGear=preload("res://fishing/gear.gd")
 func art_for(id:String,entry:Dictionary)->Texture2D:
+	if id.begins_with("bait/"):return AnglerGear.icon(id.get_slice("/",1))
+	if id in ["pole","bait"]:return AnglerGear.icon("LightPole" if id=="pole" else "ShrimpPieces")
+	var food:Dictionary=entry.get("item",{})
+	if AnglerGear.D.data.species.has(food.get("species","")):
+		return AnglerGear.icon(AnglerGear.D.data.species[food.species].id,food.get("cooked",false))
 	var item:Dictionary=entry.get("item",{})
 	var key:String=GRAPHICS.get(id,id)
 	if id.begins_with("lamp/") or id.begins_with("lantern/"):key="lantern"
@@ -231,6 +237,7 @@ func graphic(key:String)->Texture2D:
 	return art_for(key,{"icon":SYMBOL.get(key,key if key in ["bait","lantern"] else "gear")})
 
 func caption(key:String)->String:
+	if key.begins_with("bait/"):return AnglerGear.D.data.stock[key.get_slice("/",1)].name
 	if key.begins_with("raw/") or key.begins_with("grill/"):
 		return ("Grilled " if key.begins_with("grill/") else "Raw ")+key.get_slice("/",1)
 	if key.begins_with("lamp/"):
@@ -262,7 +269,7 @@ func apply_filter():
 		for i in grid.size():
 			var s:Dictionary=grid[i]
 			var key:String=s.get("key","")
-			var group:=5 if key.begins_with("raw/") else 6 if key.begins_with("grill/") else 1 if key in ["food","water","charcoal"] else 2 if key in ["pole","bait"] else 3 if key in ["hook","mallet"] else 4
+			var group:=5 if key.begins_with("raw/") else 6 if key.begins_with("grill/") else 1 if key in ["food","water","charcoal"] else 2 if key in ["pole","bait"] or key.begins_with("bait/") else 3 if key in ["hook","mallet"] else 4
 			if key!="":counts[group]+=1;counts[0]+=1
 			var matches:bool=key=="" or ((category==0 or category==group) and (search.text.is_empty() or search.text.to_lower() in caption(key).to_lower()))
 			var b:Button=chest_buttons[i] if side else personal_buttons[i]
@@ -314,7 +321,7 @@ func refresh(economy,message:String=""):
 		action_button.text="Eat" if s.has("ids") or s.key=="food" else "Drink" if s.key=="water" else ("Remove" if book.gear.get("coat_worn",false) else "Wear") if s.key=="coat" else "Carry" if s.key=="candles" or selected_key.begins_with("lamp/") else "Equip"
 		action_button.icon=C.sprite("hunger" if action_button.text=="Eat" else "thirst" if action_button.text=="Drink" else "bag")
 	hang.visible=personal and aboard and selected_key.begins_with("lamp/")
-	discard.visible=personal and (s.has("ids") or selected_key in ["food","water","bait","candles","charcoal"])
+	discard.visible=personal and (s.has("ids") or selected_key in ["food","water","bait","candles","charcoal"] or selected_key.begins_with("bait/"))
 	discard.text="Confirm discard" if armed else "Discard one"
 	catch_button.visible=book.rod.get("phase","")=="landed"
 	note.text=message if message!="" else "Choose a quantity, then click a compatible or empty destination. Click the selected slot to cancel."
@@ -388,6 +395,22 @@ func update_hotbar(e):
 	if Time.get_ticks_msec()<next_hud_ms:return
 	next_hud_ms=Time.get_ticks_msec()+350
 	book=e
+	var fish:bool=game.angling.mode
+	var ids:Array=game.angling.carried() if fish else []
+	hud_strip.offset_right=117 if fish else 353
+	for i in Slots.HOTBAR:
+		hud_cells[i].visible=not fish or i<5
+		if not fish or i>=5:continue
+		var setup_id:int=ids[i] if i<ids.size() else -1
+		var active:bool=setup_id>=0 and game.angling.bag.selected==setup_id
+		var asset:String=game.angling.bag.rods[setup_id].rod if setup_id>=0 else ""
+		var mark:String="rod/"+asset+str(active)
+		if hud_keys[i]==mark:continue
+		hud_keys[i]=mark
+		hud_cells[i].add_theme_stylebox_override("normal",ui.Bridge.plate(active,3.,3.))
+		hud_cells[i].icon=AnglerGear.icon(asset) if setup_id>=0 else null
+		hud_cells[i].get_node("Quantity").text=""
+	if fish:return
 	var cells:Array=e.inventory_slots.grid(e)
 	for i in Slots.HOTBAR:
 		var s:Dictionary=cells[i+Slots.PERSONAL]

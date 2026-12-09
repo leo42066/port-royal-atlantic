@@ -20,6 +20,8 @@ func run():
 	var digest:=FileAccess.get_sha256(target)
 	var loaded:bool=g.read_save(target)
 	var e=g.econ
+	for lot in prior.lots:
+		if e.signed(lot) and lot.get("deadline",-1.)<0.:lot.deadline=g.clock+e.freight_window(lot)
 	var gear:Dictionary=prior.seafaring.gear
 	var refund:int=int(gear.get("salt",0))
 	var expected:Dictionary=prior.seafaring.pantry.get("bag",{}).duplicate(true)

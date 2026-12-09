@@ -55,9 +55,22 @@ func begin(r:Dictionary):
 	r.goal_force=0.
 	r.remainder=0.
 
-func advance(r:Dictionary,dt:float,pull:bool,roughness:float) -> String:
+const Gear=preload("res://fishing/gear.gd")
+func advance(r:Dictionary,dt:float,pull:bool,roughness:float,s:Dictionary={},lift:=false,fast:=false,direction:=0.) -> String:
 	r.remainder+=dt
 	rng.state=r.random_state
+	var spool:=1.
+	var load:=1.
+	var spring:=1.
+	var drag:=.48
+	var mismatch:=0
+	if not s.is_empty():
+		spool=s.speed*.45+.1
+		if fast:spool*=1.65
+		load=clampf(float(r.grams)*.001/Gear.TEST[Gear.rank(s.line)-1],.08,4.)
+		spring=1.3-Gear.rank(s.rod)*.12
+		drag=s.drag
+		mismatch=absi(int(Gear.D.data.species[r.species].hook)-Gear.rank(s.hook))
 	while r.remainder+0.00000001>=STEP:
 		r.remainder-=STEP
 		r.age+=STEP
@@ -67,18 +80,21 @@ func advance(r:Dictionary,dt:float,pull:bool,roughness:float) -> String:
 			r.goal_force=rng.randf_range(-6.,11.)*r.power
 			r.random_state=rng.state
 		r.force=lerpf(r.force,r.goal_force,1.-exp(-STEP*3.))
-		var rate:float=(pull_rate if pull else -ease_rate)+r.force+sin(r.age*2.5)*clampf(roughness,0.,1.)*2.7
+		var stamina:float=maxf(.26,1.-r.age/(16.+r.power*11.+load*7.))
+		var counter:float=clampf(-direction*sin(r.age*1.35),-1.,1.)
+		var surge:float=r.force*stamina*(.7+load)*spring-counter*3.
+		var rate:float=(pull_rate*spool if pull else -ease_rate)+(drag-.48)*27.+(6. if lift else 0.)+surge+load*6.+sin(r.age*2.5)*clampf(roughness,0.,1.)*2.7
 		if not pull and r.age<reaction: rate*=.26
 		r.tension=clampf(r.tension+rate*STEP,0.,limit)
 		if r.tension>=limit: return "break"
 		if r.tension<low:
 			r.slack+=STEP*(.35+.65*(1.-r.tension/low))
-			if r.slack>=slack_grace: return "escape"
+			if r.slack>=slack_grace/(1.+mismatch*.65): return "escape"
 		else:
 			r.slack=maxf(0.,r.slack-STEP*1.7)
 		if pull:
 			var efficiency:=1.0 if r.tension>=low and r.tension<high else .23 if r.tension<critical else .025
-			r.progress=minf(100.,r.progress+STEP*retrieval_rate*efficiency/r.power)
+			r.progress=minf(100.,r.progress+STEP*retrieval_rate*efficiency*spool*(.38+drag)*(1.15 if lift else 1.)*(1.+.12*counter)/(r.power*(.84+.32*load)))
 		elif r.tension<low:
 			r.progress=maxf(0.,r.progress-STEP*1.3)
 		if r.progress>=100.: return "land"

@@ -326,6 +326,7 @@ func show_menu(kind:String,can_resume:bool,heavy:bool,squall:bool,roll:bool,low:
 		var dock:=C.card(options,0,"panel",9,6);dock.add_theme_constant_override("separation",2)
 		var links:=GridContainer.new();links.columns=3;dock.add_child(links)
 		links.add_theme_constant_override("h_separation",3);links.add_theme_constant_override("v_separation",3)
+		var tackle_link:=button(dock,"Fishing Equipment","tackle");tackle_link.icon=C.sprite("fish");tackle_link.custom_minimum_size.y=29;tackle_link.add_theme_stylebox_override("normal",C.frame("rail",7,3))
 		for pair in [["Inventory","inventory"],["Manifest","manifest"],["Fishing Guide","fishing_guide"],["Chart","chart"],["Reputation","reputation"],["Statistics","statistics"]]:
 			var link:=button(links,pair[0],pair[1]);link.add_theme_font_size_override("font_size",15)
 			link.add_theme_stylebox_override("normal",C.frame("rail",6.,3.))
@@ -335,7 +336,7 @@ func show_menu(kind:String,can_resume:bool,heavy:bool,squall:bool,roll:bool,low:
 			link.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	for btn in options.get_children():
 		if btn is Button and not btn is OptionButton:
-			btn.custom_minimum_size.y=54 if paused else 37 if kind=="inspect" else 48
+			btn.custom_minimum_size.y=50 if paused else 37 if kind=="inspect" else 48
 			btn.add_theme_font_size_override("font_size",25 if paused else 21 if kind=="start" else 17)
 			btn.add_theme_constant_override("icon_max_width",32 if paused else 27)
 			btn.add_theme_constant_override("h_separation",20)

@@ -1,4 +1,4 @@
-name: Package and verify the Playtest 9.4 interface and navigation charts
+name: Package and verify the Playtest 10 fishing and freight playtest
 on:
   workflow_dispatch:
   workflow_call:
@@ -16,8 +16,8 @@ jobs:
     env:
       GAME: leo42066/port-royal-atlantic
       INPUTS: leo42066/port-royal-build-inputs
-      TAG: v0.6.4-playtest.9.4
-      ZIP: Port-Royal-Atlantic-0.6.4-playtest.9.4-Full-Windows-x64.zip
+      TAG: v0.6.4-playtest.10
+      ZIP: Port-Royal-Atlantic-0.6.4-playtest.10-Full-Windows-x64.zip
     steps:
       - uses: actions/checkout@v4
         with:
@@ -49,16 +49,14 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - uses: actions/download-artifact@v4
         with:
-          name: maritime-checks
-          path: stage/Review/Playtest9.4
+          name: fishing-art
+          path: stage
       - name: Run native Windows acceptance
         shell: pwsh
         run: python tools/test_inventory_windows.py accept stage fixture.cfg
       - name: Package and recheck the exact ZIP
         shell: pwsh
         run: |
-          $actual=(Get-FileHash stage/PortRoyalAtlantic.pck).Hash.ToLower()
-          if ((Get-Content stage/Review/Playtest9.4/pack.sha256).Trim() -ne $actual) { throw "Visual checks used a different game pack" }
           python tools/inventory_hotfix.py package stage $env:ZIP
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python tools/test_inventory_windows.py verify $env:ZIP fixture.cfg
@@ -70,13 +68,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
-          $files=@($env:ZIP,'SHA256SUMS.txt','stage/ACCEPTANCE-9.4.txt','PLAYTEST-9.4.md','stage/Review/Playtest9.4/Deck-9.3.png','stage/Review/Playtest9.4/Deck-9.4.png','stage/Review/Playtest9.4/Before-9.3.png','stage/Review/Playtest9.4/After-9.4.png','stage/Review/Playtest9.4/Chart-9.3.png','stage/Review/Playtest9.4/Chart-9.4.png','stage/Review/Playtest9.4/Royal-9.4.png','stage/Review/Playtest9.4/Regional-9.4.png','stage/Review/Playtest9.4/World-9.4.png','stage/Review/Playtest9.4/Resolutions.txt')
+          $files=@($env:ZIP,'SHA256SUMS.txt','stage/ACCEPTANCE-10.txt','PLAYTEST-10.md','MUSIC-LICENSE.md')
           gh release view $env:TAG --repo $env:GITHUB_REPOSITORY 2>$null
           if ($LASTEXITCODE -ne 0) {
-            gh release create $env:TAG --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --draft --prerelease --title "Port Royal Atlantic 0.6.4 Playtest 9.4" --notes-file PLAYTEST-9.4.md
+            gh release create $env:TAG --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --draft --prerelease --title "Port Royal Atlantic 0.6.4 Playtest 10" --notes-file PLAYTEST-10.md
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
-          gh release upload $env:TAG --repo $env:GITHUB_REPOSITORY @files --clobber
+          gh release upload $env:TAG --repo $env:GITHUB_REPOSITORY @files
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           gh release edit $env:TAG --repo $env:GITHUB_REPOSITORY --draft=false --prerelease
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -86,46 +84,28 @@ jobs:
           python tools/test_inventory_windows.py verify downloaded.zip fixture.cfg
   visuals:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
         with:
           repository: leo42066/port-royal-atlantic
           ref: ${{ inputs.game_ref || github.sha }}
           persist-credentials: false
-      - name: Prepare the identical release for visual checks
-        env:
-          GH_TOKEN: ${{ github.repository == 'leo42066/port-royal-build-inputs' && github.token || secrets.PRA_FORGE_INPUTS_READ }}
-        run: |
-          gh release download v0.6.4-playtest.9.3 --repo leo42066/port-royal-build-inputs -p Port-Royal-Atlantic-0.6.4-playtest.9.3-Full-Windows-x64.zip -O previous.zip
-          python3 tools/inventory_hotfix.py prepare stage previous.zip
-          curl -fLsS --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip -o editor.zip
-          unzip -q editor.zip -d editor
-      - name: Compare 9.3 and 9.4 menus and charts and verify terrain and window sizes
-        env:
-          LP_NUM_THREADS: '3'
+      - name: Verify and import approved artwork in bounded batches
         run: |
           set -euo pipefail
-          mkdir evidence
-          engine=$(realpath editor/Godot*)
-          pack=$(realpath stage/PortRoyalAtlantic.pck)
-          sha256sum "$pack" | cut -d' ' -f1 > evidence/pack.sha256
-          unzip -q previous.zip '*/PortRoyalAtlantic.pck' -d original
-          export PRA_UI_REVIEW="$PWD/evidence"
-          for version in before after; do
-            game="$pack"
-            if [ "$version" = before ]; then game=$(realpath original/*/PortRoyalAtlantic.pck); fi
-            log="evidence/$version.log"
-            export XDG_DATA_HOME="$RUNNER_TEMP/hud-$version"
-            timeout 600 xvfb-run -a -s '-screen 0 3840x2160x24' "$engine" --rendering-method gl_compatibility --audio-driver Dummy --resolution 1920x1080 --fixed-fps 24 --main-pack "$game" --script "$PWD/qa/maritime_review.gd" > "$log" 2>&1 || { tail -80 "$log"; exit 1; }
-            grep -q 'MARITIME failures=0' "$log"
-            if grep -E '^SCRIPT ERROR:|^ERROR:' "$log"; then exit 1; fi
-          done
-          test -s evidence/Before-9.3.png
-          test -s evidence/After-9.4.png
-          for screen in Deck-9.3 Deck-9.4 Chart-9.3 Chart-9.4 Royal-9.4 Regional-9.4 World-9.4; do test -s "evidence/$screen.png"; done
-          grep -h '^MARITIME ' evidence/before.log evidence/after.log > evidence/Resolutions.txt
+          curl -fLsS --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip -o editor.zip
+          unzip -q editor.zip -d editor
+          mv editor/Godot* editor/godot
+          chmod +x editor/godot
+          export PATH="$PWD/editor:$PATH"
+          curl -fLsS --retry 3 https://github.com/leo42066/port-royal-atlantic/releases/download/fishing-2.0-assets/Port-Royal-Atlantic-Fishing-2.0-Complete.zip -o approved.zip
+          python3 tools/marine_pack.py art MarineGear.zip approved.zip > import.log 2>&1 || { tail -80 import.log; exit 1; }
+          if grep -E '^SCRIPT ERROR:|^ERROR:' import.log; then exit 1; fi
+          sha256sum MarineGear.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: maritime-checks
-          path: evidence/
+          name: fishing-art
+          path: MarineGear.zip
+          compression-level: 0
+          retention-days: 2

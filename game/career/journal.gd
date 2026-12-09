@@ -344,13 +344,25 @@ func show_species(row:Dictionary,info:VBoxContainer):
 	panel.size_flags_vertical=SIZE_EXPAND_FILL
 	var sea:=ColorRect.new();panel.add_child(sea);sea.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	sea.material=specimen_light()
-	var center:=CenterContainer.new();panel.add_child(center)
-	# Keep the existing low-resolution plate at an appropriate display size.
-	C.art(center,game.inventory.meal_icon(row.name,false),222,120)
+	var center:=Control.new();panel.add_child(center);center.clip_contents=true
+	var gear=preload("res://fishing/gear.gd")
+	var species_data:Dictionary=gear.D.data.species[row.name]
+	var picture:=C.art(center,gear.icon(species_data.id,false,true),0,0)
+	picture.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	picture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.size_flags_vertical=SIZE_EXPAND_FILL
 	var ground:=HBoxContainer.new();hero.add_child(ground)
 	C.art(ground,C.sprite("pin"),24,23);game.ui.label(ground,"Fishing Grounds",21,C.GOLD)
-	flow(hero,row.regions);C.rule(hero);flow(hero,row.tip)
+	flow(hero,row.regions);C.rule(hero)
+	var suggested:=PackedStringArray()
+	for i in species_data.preferences.size():
+		if species_data.preferences[i]==2:suggested.append(gear.D.data.stock[gear.D.data.baits[i]].name)
+	flow(hero,"Hook %d  ·  %s  ·  %s"%[species_data.hook,species_data.layer,", ".join(suggested)])
+	var months:=PackedStringArray()
+	for j in species_data.peak:months.append(["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][int(j)-1])
+	flow(hero,"Year-round" if months.is_empty() else ("Available  " if species_data.off==0 else "Peak  ")+" · ".join(months))
 	game.ui.label(info,"Species Information",21,C.GOLD);C.rule(info)
+	flow(info,"Base silver   ·   Raw %d    Grilled %d"%[Catalog.price(row.name),Catalog.price(row.name,true)])
 	var waters:="Freshwater" if "Great Lakes" in row.regions or "St. Lawrence" in row.regions or "Mississippi" in row.regions else "Saltwater"
 	var number:int=e.gear.get("catch_record",{}).get(row.name,0)
 	for data in [["Length","%d – %d cm"%[spec[1],spec[2]],"fish"],["Weight",Weight.grams(spec[3])+" – "+Weight.grams(spec[4]),"crate"],["Habitat",waters,"pin"],["Caught",str(number),"hook"],["Heaviest",Weight.grams(e.career.heaviest[row.name]) if e.career.heaviest.has(row.name) else "No record","career"]]:

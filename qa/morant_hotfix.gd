@@ -73,28 +73,30 @@ func run():
 	g.new_game(morant,0,2);g.ashore=false;g.helm=false;g.tied=false;g.deck=Vector2.ZERO;g.muted=true
 	g.set_process(false);g.set_physics_process(false)
 	g.econ.gear.pole=true;g.econ.gear.mallet=true;g.econ.gear.bait=291;g.pitch=-.16
+	g.econ.gear.erase("angler");g.angling.saved_equipment()
 	g._process(.02);g.frost.equip();g.angling.toggle();click()
 	check(not g.frost.armed and g.econ.rod.get("phase")=="cast" and g.econ.gear.bait==290,"Port Morant deck, mallet to pole, one left click uses one of 291 bait")
 	if g.econ.rod.get("phase")=="cast":
-		g.angling.draw(g.clock);var first:Vector3=g.angling.tackle.cork.global_position
+		g.angling.draw(g.clock);var first:Vector3=g.angling.views[0].parts["float"].global_position
 		g.angling.step(.16);g.angling.draw(g.clock+.16)
-		check(g.angling.tackle.cork.visible and first.distance_to(g.angling.tackle.cork.global_position)>.1,"visible cast moves the float away from the pole")
-	g.angling.put_away(false)
+		check(g.angling.views[0].parts["float"].visible and first.distance_to(g.angling.views[0].parts["float"].global_position)>.1,"visible cast moves the float away from the pole")
+	g.econ.rod.clear();g.angling.toggle()
 	for radius in [140,1600]:
 		g.p=g.atlas.at(morant,Vector2(radius,0.));g.last_p=g.p;g.history_valid=false;g.pitch=-.16;g._process(.02)
+		var prior:int=g.econ.gear.bait
 		g.angling.toggle();click()
 		var r:Dictionary=g.econ.rod
-		check(r.get("phase")=="cast" and r.get("origin_zone")=="Tropical Atlantic" and g.angling.water(r.float_at) and g.econ.gear.bait==290,"ship casts into mapped water at "+str(radius)+" m off Port Morant")
-		g.angling.put_away(false)
+		check(r.get("phase")=="cast" and r.get("origin_zone")=="Tropical Atlantic" and g.angling.water(r.float_at) and g.econ.gear.bait==prior-1,"ship casts into mapped water at "+str(radius)+" m off Port Morant")
+		g.econ.rod.clear();g.angling.toggle()
 	g.angling.toggle();g.pitch=1.3;g._process(.02);click()
-	check(g.econ.rod.is_empty() and g.econ.gear.bait==291 and g.ui.toast.text.contains("open water"),"invalid aim gives visible feedback and preserves bait")
-	g.econ.rod={"phase":"landed","species":"Bar jack","grams":300,"cm":22.,"ashore":false,"origin_zone":"Tropical Atlantic"}
+	check(g.econ.rod.is_empty() and g.econ.gear.bait==288 and g.ui.toast.text.contains("open water"),"invalid aim gives visible feedback and preserves bait")
+	g.econ.rod.merge({"phase":"landed","species":"Bar jack","grams":300,"cm":22.,"ashore":false,"origin_zone":"Tropical Atlantic"})
 	g.econ.food=0;g.econ.water=0;g.econ.gear.bait=19*64
 	click();check(g.econ.rod.get("phase")=="landed" and g.ui.toast.text.contains("Inventory full"),"full inventory explains retained catch and keeps it")
 	g.econ.gear.bait=291;click()
-	check(g.econ.rod.is_empty() and g.econ.gear.bait==291 and g.econ.pantry.bag.size()==1 and g.ui.toast.text.contains("Collected"),"next click collects retained catch only once without using bait")
+	check(g.econ.rod.is_empty() and g.econ.gear.bait==291 and g.econ.pantry.bag.size()==1 and g.ui.toast.text.contains("Landed"),"next click collects retained catch only once without using bait")
 	g.pitch=-.16;g._process(.02);click();check(g.econ.rod.get("phase")=="cast","can cast again after collecting")
-	g.angling.put_away(false)
+	g.econ.rod.clear();g.angling.toggle()
 	await test_menus(g)
 	g.ashore=false
 	var guide_path:=OS.get_environment("PRA_GUIDE_PATH")

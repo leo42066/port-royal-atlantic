@@ -31,7 +31,7 @@ func display(type:String,port:int,e,a):
 			var o:Dictionary=e.board[index]
 			var trip:float=a.length_between(port,o.dest)
 			var tag:String="Local" if trip<12000 else "Coastal" if trip<38000 else "Long haul"
-			var urgent:String="   ·   Urgent +%d each"%o.bonus if o.bonus else ""
+			var urgent:String=("   ·   Urgent" if o.bonus else "")+"   ·   Due in "+time_left(e.freight_window(o))
 			var b:Button=control(list,"","review_offer",o.id)
 			b.custom_minimum_size.y=105
 			var body:=HBoxContainer.new();b.add_child(body)
@@ -65,11 +65,13 @@ func display(type:String,port:int,e,a):
 			else:
 				var terms:String=("%d silver each including +%d urgent · all %d due within %s · late or incomplete pays 0."%[offer.rate+offer.bonus,offer.bonus,offer.qty,time_left(offer.window)]) if offer.bonus>0 else "%d silver per package delivered."%offer.rate
 				describe(stage,terms if e.terms_at(port)[0]==0 else "Regional contract total · %d silver. %s"%[offer.fee,"Due within "+time_left(offer.window)+" · late urgent freight pays 0." if offer.bonus>0 else "Paid as packages arrive."],15)
+				describe(stage,"Due "+Ledger.timestamp(get_parent(),e.now+e.freight_window(offer))+"  ·  On expiry, return payments and pay %d silver."%offer.fee,15,C.GOLD)
 				control(stage,"Sign for %d silver"%offer.fee,"sign",idx)
 				control(stage,"Back to offers","cancel_offer",0)
 	elif type=="shop":
 		clear(list)
 		control(tabs,"Buy","market_tab",false,selling)
+		control(tabs,"Fishing Shop","tackle",0)
 		control(tabs,"Sell","market_tab",true,not selling)
 		portrait.hide()
 		var supply_rows:Dictionary=Market.rows(e,selling,port)
@@ -183,7 +185,7 @@ func display(type:String,port:int,e,a):
 		var top:=HBoxContainer.new();list.add_child(top);top.add_theme_constant_override("separation",10)
 		C.art(top,C.sprite("crate"),33,33)
 		var section:Label=ui.label(top,"Active Contracts   ·   %d"%e.lots.size(),23,C.WHITE);section.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-		var limit:Label=ui.label(top,"%d slots"%e.Fleet.SLOTS[e.hull],17,C.GOLD);limit.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+		var limit:Label=ui.label(top,"Outstanding fines   %.1f silver"%e.gear.get("freight_debt",0.),17,C.GOLD);limit.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
 		describe(list,"Aboard   %s      /      Rated payload   %s"%[Weight.pounds(e.loaded_freight_lb()),Weight.grams(e.Fleet.SLOTS[e.hull]*30000.)],16,ui.SOFT)
 		C.rule(list)
 		if e.lots.is_empty():line("No freight booked.")
@@ -229,7 +231,7 @@ func display(type:String,port:int,e,a):
 			describe(list,terms,15,C.GOLD)
 			var detail:="Lost %d   ·   Overboard %d   ·   On the pier %d"%[lot.get("lost",0),lot.get("water",0),lot.get("shore",0)]
 			if lot.get("bonus",0)>0:
-				detail+="   ·   All %d due in %s · %d silver"%[lot.qty,time_left(lot.deadline-e.now),lot.fee] if e.now<=lot.deadline else "   ·   Expired · warehouse delivery still required · 0 silver"
+				detail+="   ·   All %d due in %s · %d silver"%[lot.qty,time_left(lot.deadline-e.now),lot.fee] if e.now<=lot.deadline else "   ·   Expired · cargo recalled"
 			var actions:=HBoxContainer.new();list.add_child(actions)
 			var numbers:=describe(actions,detail,14,ui.SOFT);numbers.size_flags_horizontal=Control.SIZE_EXPAND_FILL;numbers.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
 			if not lot.private:
@@ -250,7 +252,7 @@ func display(type:String,port:int,e,a):
 		describe(stage,a.ports[port].name,23,C.GOLD);C.rule(stage)
 		describe(stage,e.Fleet.NAMES[e.hull],20)
 		side_by_side(stage,"On board",Weight.pounds(e.loaded_freight_lb()))
-		side_by_side(stage,"Booked","%d / %d slots"%[e.occupied(),e.Fleet.SLOTS[e.hull]])
+		side_by_side(stage,"Booked","%d packages"%e.occupied())
 		side_by_side(stage,"Voyages",str(e.gear.get("voyages",[]).size()))
 		side_by_side(stage,"Balance",Market.silver(roundi(e.money*2.))+" silver")
 	if type in ["shop","clerk"]:
@@ -260,6 +262,7 @@ func display(type:String,port:int,e,a):
 
 func time_left(seconds:float) -> String:
 	var minutes:=ceili(maxf(0,seconds)/60.)
+	if minutes>=1440:return "%dd %dh"%[minutes/1440,(minutes%1440)/60]
 	if minutes<60:return "%d min"%minutes
 	return "%dh %02dm"%[floori(float(minutes)/60.),minutes%60]
 

@@ -1,0 +1,2480 @@
+{
+ "stock": {
+  "LightPole": {
+   "name": "Light fishing pole",
+   "group": "Rod & reel",
+   "price": 18,
+   "spec": "2 kg · 18 m",
+   "rank": 1
+  },
+  "MediumRod": {
+   "name": "Medium fishing rod",
+   "group": "Rod & reel",
+   "price": 64,
+   "spec": "5 kg · 28 m",
+   "rank": 2
+  },
+  "HeavySeaRod": {
+   "name": "Heavy sea fishing rod",
+   "group": "Rod & reel",
+   "price": 145,
+   "spec": "9 kg · 38 m",
+   "rank": 3
+  },
+  "OffshoreRod": {
+   "name": "Heavy offshore fishing rod",
+   "group": "Rod & reel",
+   "price": 285,
+   "spec": "15 kg · 46 m",
+   "rank": 4
+  },
+  "RailHolder": {
+   "name": "Adjustable rail holder",
+   "group": "Holders",
+   "price": 22,
+   "spec": "120–236 mm rail",
+   "rank": 1
+  },
+  "Earthworm": {
+   "name": "Earthworms",
+   "group": "Bait",
+   "rank": 1,
+   "packages": [
+    {
+     "units": 12,
+     "price": 4
+    },
+    {
+     "units": 36,
+     "price": 11
+    },
+    {
+     "units": 120,
+     "price": 34
+    }
+   ]
+  },
+  "InsectLarva": {
+   "name": "Insect larvae",
+   "group": "Bait",
+   "rank": 2,
+   "packages": [
+    {
+     "units": 25,
+     "price": 3
+    },
+    {
+     "units": 50,
+     "price": 6
+    },
+    {
+     "units": 250,
+     "price": 26
+    }
+   ]
+  },
+  "SmallMinnow": {
+   "name": "Small minnows",
+   "group": "Bait",
+   "rank": 3,
+   "packages": [
+    {
+     "units": 12,
+     "price": 5
+    },
+    {
+     "units": 36,
+     "price": 14
+    },
+    {
+     "units": 120,
+     "price": 52
+    }
+   ]
+  },
+  "LargeMinnow": {
+   "name": "Large minnows",
+   "group": "Bait",
+   "rank": 4,
+   "packages": [
+    {
+     "units": 6,
+     "price": 6
+    },
+    {
+     "units": 12,
+     "price": 11
+    },
+    {
+     "units": 36,
+     "price": 30
+    }
+   ]
+  },
+  "BreadDough": {
+   "name": "Bread dough",
+   "group": "Bait",
+   "rank": 5,
+   "packages": [
+    {
+     "units": 25,
+     "price": 2
+    },
+    {
+     "units": 50,
+     "price": 4
+    },
+    {
+     "units": 100,
+     "price": 7
+    }
+   ]
+  },
+  "ChickenLiver": {
+   "name": "Chicken liver",
+   "group": "Bait",
+   "rank": 6,
+   "packages": [
+    {
+     "units": 20,
+     "price": 4
+    },
+    {
+     "units": 40,
+     "price": 7
+    },
+    {
+     "units": 100,
+     "price": 17
+    }
+   ]
+  },
+  "SalmonRoe": {
+   "name": "Salmon roe",
+   "group": "Bait",
+   "rank": 7,
+   "packages": [
+    {
+     "units": 12,
+     "price": 6
+    },
+    {
+     "units": 36,
+     "price": 17
+    },
+    {
+     "units": 120,
+     "price": 51
+    }
+   ]
+  },
+  "SeaWorm": {
+   "name": "Sea worms",
+   "group": "Bait",
+   "rank": 8,
+   "packages": [
+    {
+     "units": 12,
+     "price": 12
+    },
+    {
+     "units": 36,
+     "price": 33
+    },
+    {
+     "units": 120,
+     "price": 102
+    }
+   ]
+  },
+  "ShrimpPieces": {
+   "name": "Shrimp pieces",
+   "group": "Bait",
+   "rank": 9,
+   "packages": [
+    {
+     "units": 20,
+     "price": 6
+    },
+    {
+     "units": 40,
+     "price": 11
+    },
+    {
+     "units": 100,
+     "price": 26
+    }
+   ]
+  },
+  "WholeShrimp": {
+   "name": "Whole shrimp",
+   "group": "Bait",
+   "rank": 10,
+   "packages": [
+    {
+     "units": 12,
+     "price": 5
+    },
+    {
+     "units": 36,
+     "price": 14
+    },
+    {
+     "units": 120,
+     "price": 51
+    }
+   ]
+  },
+  "CrabPieces": {
+   "name": "Crab pieces",
+   "group": "Bait",
+   "rank": 11,
+   "packages": [
+    {
+     "units": 20,
+     "price": 5
+    },
+    {
+     "units": 40,
+     "price": 9
+    },
+    {
+     "units": 100,
+     "price": 22
+    }
+   ]
+  },
+  "SquidStrips": {
+   "name": "Squid strips",
+   "group": "Bait",
+   "rank": 12,
+   "packages": [
+    {
+     "units": 20,
+     "price": 5
+    },
+    {
+     "units": 40,
+     "price": 9
+    },
+    {
+     "units": 100,
+     "price": 22
+    }
+   ]
+  },
+  "WholeSquid": {
+   "name": "Whole squid",
+   "group": "Bait",
+   "rank": 13,
+   "packages": [
+    {
+     "units": 6,
+     "price": 8
+    },
+    {
+     "units": 12,
+     "price": 15
+    },
+    {
+     "units": 36,
+     "price": 41
+    }
+   ]
+  },
+  "CutHerring": {
+   "name": "Cut herring",
+   "group": "Bait",
+   "rank": 14,
+   "packages": [
+    {
+     "units": 20,
+     "price": 5
+    },
+    {
+     "units": 40,
+     "price": 9
+    },
+    {
+     "units": 100,
+     "price": 22
+    }
+   ]
+  },
+  "AtlanticHerring": {
+   "name": "Whole herring",
+   "group": "Bait",
+   "rank": 15,
+   "packages": [
+    {
+     "units": 6,
+     "price": 9
+    },
+    {
+     "units": 12,
+     "price": 17
+    },
+    {
+     "units": 36,
+     "price": 47
+    }
+   ]
+  },
+  "EuropeanPilchard": {
+   "name": "Sardines",
+   "group": "Bait",
+   "rank": 16,
+   "packages": [
+    {
+     "units": 12,
+     "price": 6
+    },
+    {
+     "units": 36,
+     "price": 17
+    },
+    {
+     "units": 120,
+     "price": 51
+    }
+   ]
+  },
+  "Ballyhoo": {
+   "name": "Ballyhoo",
+   "group": "Bait",
+   "rank": 17,
+   "packages": [
+    {
+     "units": 6,
+     "price": 10
+    },
+    {
+     "units": 12,
+     "price": 19
+    },
+    {
+     "units": 36,
+     "price": 52
+    }
+   ]
+  },
+  "FlyingFish": {
+   "name": "Flying fish",
+   "group": "Bait",
+   "rank": 18,
+   "packages": [
+    {
+     "units": 3,
+     "price": 9
+    },
+    {
+     "units": 6,
+     "price": 17
+    },
+    {
+     "units": 24,
+     "price": 62
+    }
+   ]
+  },
+  "FeatherJig": {
+   "name": "Feather Jig",
+   "group": "Lures",
+   "price": 6,
+   "spec": "Schooling fish",
+   "rank": 1
+  },
+  "MetalSpoon": {
+   "name": "Metal Spoon",
+   "group": "Lures",
+   "price": 9,
+   "spec": "Flash on retrieve",
+   "rank": 2
+  },
+  "HeavyJig": {
+   "name": "Heavy Jig",
+   "group": "Lures",
+   "price": 13,
+   "spec": "Sink & lift",
+   "rank": 3
+  },
+  "WoodenMinnow": {
+   "name": "Wooden Minnow",
+   "group": "Lures",
+   "price": 14,
+   "spec": "Twitch or troll",
+   "rank": 4
+  },
+  "WetFly": {
+   "name": "Wet Fly",
+   "group": "Lures",
+   "price": 5,
+   "spec": "Light presentation",
+   "rank": 5
+  },
+  "TrollingFeather": {
+   "name": "Trolling Feather",
+   "group": "Lures",
+   "price": 19,
+   "spec": "Fast tow",
+   "rank": 6
+  },
+  "SmallHook": {
+   "name": "Small Hook",
+   "group": "Hooks",
+   "price": 1,
+   "spec": "No. 1 · small",
+   "rank": 1
+  },
+  "FloatHook": {
+   "name": "Medium float hook",
+   "group": "Hooks",
+   "price": 1,
+   "spec": "No. 2 · medium",
+   "rank": 2
+  },
+  "SeaHook": {
+   "name": "Sea Hook",
+   "group": "Hooks",
+   "price": 2,
+   "spec": "No. 3 · sea",
+   "rank": 3
+  },
+  "OffshoreHook": {
+   "name": "Offshore Hook",
+   "group": "Hooks",
+   "price": 3,
+   "spec": "No. 4 · offshore",
+   "rank": 4
+  },
+  "FineLineSpool": {
+   "name": "Fine Line Spool",
+   "group": "Line",
+   "price": 3,
+   "spec": "2 kg",
+   "rank": 1
+  },
+  "HempSpool": {
+   "name": "Braided hemp spool",
+   "group": "Line",
+   "price": 7,
+   "spec": "5 kg",
+   "rank": 2
+  },
+  "TarredSeaSpool": {
+   "name": "Tarred Sea Spool",
+   "group": "Line",
+   "price": 14,
+   "spec": "12 kg",
+   "rank": 3
+  },
+  "CorkButton": {
+   "name": "Button cork float",
+   "group": "Floats",
+   "price": 2,
+   "spec": "1 g",
+   "rank": 1
+  },
+  "CorkFloat": {
+   "name": "Cork Float",
+   "group": "Floats",
+   "price": 3,
+   "spec": "3 g",
+   "rank": 2
+  },
+  "CorkSeaFloat": {
+   "name": "Large sea cork float",
+   "group": "Floats",
+   "price": 5,
+   "spec": "12 g",
+   "rank": 3
+  },
+  "WoodPencil": {
+   "name": "Wooden pencil float",
+   "group": "Floats",
+   "price": 3,
+   "spec": "2 g",
+   "rank": 4
+  },
+  "WoodPear": {
+   "name": "Wooden pear float",
+   "group": "Floats",
+   "price": 4,
+   "spec": "6 g",
+   "rank": 5
+  },
+  "SplitShot": {
+   "name": "Split Shot",
+   "group": "Sinkers",
+   "price": 1,
+   "spec": "2 g",
+   "rank": 1
+  },
+  "Olive": {
+   "name": "Olive sinker",
+   "group": "Sinkers",
+   "price": 1,
+   "spec": "8 g",
+   "rank": 2
+  },
+  "PearSinker": {
+   "name": "Pear Sinker",
+   "group": "Sinkers",
+   "price": 2,
+   "spec": "25 g",
+   "rank": 3
+  },
+  "PyramidSinker": {
+   "name": "Pyramid Sinker",
+   "group": "Sinkers",
+   "price": 3,
+   "spec": "55 g",
+   "rank": 4
+  },
+  "BankSinker": {
+   "name": "Bank Sinker",
+   "group": "Sinkers",
+   "price": 4,
+   "spec": "90 g",
+   "rank": 5
+  },
+  "BarrelSwivel": {
+   "name": "Barrel Swivel",
+   "group": "Swivels",
+   "price": 2,
+   "spec": "All methods",
+   "rank": 1
+  },
+  "SplitRing": {
+   "name": "Split Ring",
+   "group": "Swivels",
+   "price": 1,
+   "spec": "Lure & trolling",
+   "rank": 2
+  },
+  "SnapLink": {
+   "name": "Snap Link",
+   "group": "Swivels",
+   "price": 2,
+   "spec": "Float & lure",
+   "rank": 3
+  },
+  "ThreeWay": {
+   "name": "Three-way swivel",
+   "group": "Swivels",
+   "price": 3,
+   "spec": "Bottom",
+   "rank": 4
+  },
+  "FloatLeader": {
+   "name": "Float Leader",
+   "group": "Leaders",
+   "price": 2,
+   "spec": "Float",
+   "rank": 1
+  },
+  "BottomLeader": {
+   "name": "Bottom Leader",
+   "group": "Leaders",
+   "price": 3,
+   "spec": "Bottom",
+   "rank": 2
+  },
+  "CastLeader": {
+   "name": "Active lure leader",
+   "group": "Leaders",
+   "price": 3,
+   "spec": "Active lure",
+   "rank": 3
+  },
+  "TrollLeader": {
+   "name": "Trolling leader",
+   "group": "Leaders",
+   "price": 5,
+   "spec": "Trolling",
+   "rank": 4
+  }
+ },
+ "species": {
+  "Lake trout": {
+   "id": "LakeTrout",
+   "length": 0.448628,
+   "layer": "deep",
+   "hook": 2,
+   "chance": 13,
+   "peak": [
+    4,
+    5,
+    6,
+    9
+   ],
+   "off": 0.55,
+   "preferences": [
+    1,
+    0,
+    2,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    0,
+    0,
+    1,
+    2,
+    1,
+    0,
+    1,
+    0
+   ],
+   "source": "LA1",
+   "raw": 6,
+   "grilled": 7,
+   "special": 9
+  },
+  "Yellow perch": {
+   "id": "YellowPerch",
+   "length": 0.251298,
+   "layer": "shoal",
+   "hook": 1,
+   "chance": 19,
+   "peak": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "off": 0.55,
+   "preferences": [
+    2,
+    1,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "source": "LA1",
+   "raw": 3,
+   "grilled": 4,
+   "special": 5
+  },
+  "Walleye": {
+   "id": "Walleye",
+   "length": 0.418566,
+   "layer": "deep",
+   "hook": 2,
+   "chance": 15,
+   "peak": [
+    4,
+    5,
+    6,
+    9
+   ],
+   "off": 0.55,
+   "preferences": [
+    1,
+    0,
+    2,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2,
+    2,
+    1,
+    0,
+    0,
+    0
+   ],
+   "source": "LA1",
+   "raw": 5,
+   "grilled": 6,
+   "special": 8
+  },
+  "Channel catfish": {
+   "id": "ChannelCatfish",
+   "length": 0.440481,
+   "layer": "bed",
+   "hook": 2,
+   "chance": 17,
+   "peak": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "off": 0.55,
+   "preferences": [
+    2,
+    0,
+    1,
+    1,
+    1,
+    2,
+    0,
+    0,
+    1,
+    1,
+    0,
+    0,
+    0,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "source": "CH2",
+   "raw": 4,
+   "grilled": 5,
+   "special": 6
+  },
+  "Pacific herring": {
+   "id": "PacificHerring",
+   "length": 0.231449,
+   "layer": "surface",
+   "hook": 1,
+   "chance": 19,
+   "peak": [
+    3,
+    4,
+    5
+   ],
+   "off": 0.55,
+   "preferences": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   "source": "PL2",
+   "raw": 2,
+   "grilled": 3,
+   "special": 3
+  },
+  "Pacific cod": {
+   "id": "PacificCod",
+   "length": 0.460253,
+   "layer": "bed",
+   "hook": 3,
+   "chance": 13,
+   "peak": [
+    1,
+    2,
+    3
+   ],
+   "off": 0.55,
+   "preferences": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    2,
+    2,
+    1,
+    2,
+    1,
+    0,
+    1,
+    0,
+    0,
+    1,
+    2,
+    0,
+    0,
+    0
+   ],
+   "source": "SK2",
+   "raw": 5,
+   "grilled": 6,
+   "special": 9
+  },
+  "Atlantic cod": {
+   "id": "AtlanticCod",
+   "length": 0.435352,
+   "layer": "bed",
+   "hook": 3,
+   "chance": 13,
+   "peak": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "off": 0.55,
+   "preferences": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    2,
+    2,
+    1,
+    2,
+    1,
+    0,
+    1,
+    0,
+    0,
+    1,
+    2,
+    0,
+    0,
+    0
+   ],
+   "source": "NE31",
+   "raw": 5,
+   "grilled": 6,
+   "special": 9
+  },
+  "Atlantic bluefin tuna": {
+   "id": "AtlanticBluefinTuna",
+   "length": 0.655395,
+   "layer": "ocean",
+   "hook": 4,
+   "chance": 8,
+   "peak": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "off": 0.55,
+   "preferences": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    2,
+    2,
+    2,
+    1,
+    0,
+    1,
+    1,
+    0,
+    0,
+    2
+   ],
+   "source": "TU2",
+   "raw": 16,
+   "grilled": 18,
+   "special": 25
+  },
+  "Pacific bluefin tuna": {
+   "id": "PacificBluefinTuna",
+   "length": 0.64027,
+   "layer": "ocean",
+   "hook": 4,
+   "chance": 8,
+   "peak": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "off": 0.55,
+   "preferences": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    2,
+    2,
+    2,
+    1,
+    0,
+    1,
+    1,
+    0,
+    0,
+    2
+   ],
+   "source": "TU2",
+   "raw": 16,
+   "grilled": 18,
+   "special": 25
+  },
+  "Yellowfin tuna": {
+   "id": "YellowfinTuna",
+   "length": 0.589855,
+   "layer": "ocean",
+   "hook": 4,
+   "chance": 10,
+   "peak": [],
+   "off": 1,
+   "preferences": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    0,
+    1,
+    2,
+    1,
+    2,
+    0,
+    1,
+    0,
+    1,
+    0,
+    2
+   ],
+   "source": "TU2",
+   "raw": 12,
+   "grilled": 14,
+   "special": 19
+  },
+  "European anchovy": {
+   "id": "EuropeanAnchovy",
+   "length": 0.140308,
+   "layer": "surface",
+   "hook": 1,
+   "chance": 13,
+   "peak": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "off": 0.55,
+   "preferences": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    2,
+    0
+   ],
+   "source": "PL2",
+   "raw": 1,
+   "grilled": 2,
+   "special": 2
+  },
+  "Flying fish": {
+   "id": "FlyingFish",
+   "length": 0.241512,
+   "layer": "surface",
+   "hook": 1,
+   "chance": 16,
+   "peak": [],
+   "off": 1,
+   "preferences": [
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    2,
+    0
+   ],
+   "source": "FL2",
+   "raw": 3,
+   "grilled": 4,
+   "special": 5
+  },
+  "Ballyhoo": {
+   "id": "Ballyhoo",
+   "length": 0.24752,
+   "layer": "surface",
+   "hook": 1,
+   "chance": 20,
+   "peak": [],
+   "off": 1,
+   "preferences": [
+    0,
+    0,
+    0,
+    0,
+    2,
+    0,
+    0,
+    1,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   "source": "FL2",
+   "raw": 2,
+   "grilled": 3,
+   "special": 3
+  },
+  "Lane snapper": {
+   "id": "LaneSnapper",
+   "length": 0.261638,
+   "layer": "bed",
+   "hook": 2,
+   "chance": 19,
+   "peak": [],
+   "off": 1,
+   "preferences": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    2,
+    1,
+    2,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "source": "CR1",
+   "raw": 3,
+   "grilled": 4,
+   "special": 5
+  },
+  "Bar jack": {
+   "id": "BarJack",
+   "length": 0.30189,
+   "layer": "shoal",
+   "hook": 2,
+   "chance": 16,
+   "peak": [],
+   "off": 1,
+   "preferences": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    0,
+    0,
+    0,
+    1,
+    0,
+    1,
+    1,
+    0,
+    2,
+    2,
+    0,
+    1,
+    0,
+    0
+   ],
+   "source": "TK2",
+   "raw": 5,
+   "grilled": 6,
+   "special": 7
+  },
+  "Atlantic chub mackerel": {
+   "id": "AtlanticChubMackerel",
+   "length": 0.282324,
+   "layer": "shoal",
+   "hook": 2,
+   "chance": 17,
+   "peak": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "off": 0.55,
+   "preferences": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    0,
+    2,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    2,
+    2,
+    0,
+    1,
+    0,
+    0
+   ],
+   "source": "PL3",
+   "raw": 3,
+   "grilled": 4,
+   "special": 5
+  },
+  "Atlantic mackerel": {
+   "id": "AtlanticMackerel",
+   "length": 0.292407,
+   "layer": "shoal",
+   "hook": 2,
+   "chance": 18,
+   "peak": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "off": 0.55,
+   "preferences": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    2,
+    2,
+    0,
+    1,
+    0,
+    0
+   ],
+   "source": "PL3",
+   "raw": 4,
+   "grilled": 5,
+   "special": 6
+  },
+  "Atlantic herring": {
+   "id": "AtlanticHerring",
+   "length": 0.216354,
+   "layer": "surface",
+   "hook": 1,
+   "chance": 19,
+   "peak": [
+    3,
+    4,
+    5
+   ],
+   "off": 0.55,
+   "preferences": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   "source": "PL2",
+   "raw": 2,
+   "grilled": 3,
+   "special": 3
+  },
+  "Scup": {
+   "id": "Scup",
+   "length": 0.235944,
+   "layer": "bed",
+   "hook": 1,
+   "chance": 20,
+   "peak": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "off": 0.55,
+   "preferences": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2,
+    2,
+    1,
+    1,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "source": "NE22",
+   "raw": 3,
+   "grilled": 4,
+   "special": 5
+  },
+  "Black sea bass": {
+   "id": "BlackSeaBass",
+   "length": 0.270281,
+   "layer": "bed",
+   "hook": 2,
+   "chance": 16,
+   "peak": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "off": 0.55,
+   "preferences": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    1,
+    2,
+    2,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    2,
+    0,
+    0,
+    0
+   ],
+   "source": "NE22",
+   "raw": 5,
+   "grilled": 6,
+   "special": 8
+  },
+  "Mahi-mahi": {
+   "id": "MahiMahi",
+   "length": 0.505211,
+   "layer": "ocean",
+   "hook": 3,
+   "chance": 12,
+   "peak": [],
+   "off": 1,
+   "preferences": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    1,
+    0,
+    0,
+    1,
+    1,
+    2,
+    2,
+    0,
+    1,
+    0,
+    1,
+    0,
+    2
+   ],
+   "source": "FL1",
+   "raw": 6,
+   "grilled": 7,
+   "special": 9
+  },
+  "Red hind": {
+   "id": "RedHind",
+   "length": 0.387881,
+   "layer": "bed",
+   "hook": 2,
+   "chance": 15,
+   "peak": [],
+   "off": 1,
+   "preferences": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    2,
+    2,
+    0,
+    1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0
+   ],
+   "source": "CR4",
+   "raw": 5,
+   "grilled": 6,
+   "special": 8
+  },
+  "Haddock": {
+   "id": "Haddock",
+   "length": 0.471833,
+   "layer": "bed",
+   "hook": 2,
+   "chance": 15,
+   "peak": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "off": 0.55,
+   "preferences": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2,
+    1,
+    1,
+    2,
+    2,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0
+   ],
+   "source": "NE31",
+   "raw": 5,
+   "grilled": 6,
+   "special": 8
+  },
+  "Atlantic halibut": {
+   "id": "AtlanticHalibut",
+   "length": 0.690595,
+   "layer": "bed",
+   "hook": 4,
+   "chance": 8,
+   "peak": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "off": 0.55,
+   "preferences": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    2,
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    2,
+    0,
+    0,
+    0
+   ],
+   "source": "HA3",
+   "raw": 10,
+   "grilled": 12,
+   "special": 16
+  },
+  "Chinook salmon": {
+   "id": "ChinookSalmon",
+   "length": 0.594692,
+   "layer": "ocean",
+   "hook": 3,
+   "chance": 11,
+   "peak": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "off": 0.25,
+   "preferences": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    1,
+    2,
+    0,
+    0,
+    0,
+    0,
+    2,
+    1,
+    2,
+    0,
+    1
+   ],
+   "source": "AK3",
+   "raw": 12,
+   "grilled": 14,
+   "special": 20
+  },
+  "Sockeye salmon": {
+   "id": "SockeyeSalmon",
+   "length": 0.488032,
+   "layer": "shoal",
+   "hook": 2,
+   "chance": 12,
+   "peak": [
+    6,
+    7,
+    8
+   ],
+   "off": 0,
+   "preferences": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    0,
+    0,
+    2,
+    0
+   ],
+   "source": "AK21",
+   "raw": 10,
+   "grilled": 12,
+   "special": 17
+  },
+  "Pacific halibut": {
+   "id": "PacificHalibut",
+   "length": 0.685544,
+   "layer": "bed",
+   "hook": 4,
+   "chance": 9,
+   "peak": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "off": 0.55,
+   "preferences": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    2,
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    2,
+    0,
+    0,
+    0
+   ],
+   "source": "HA3",
+   "raw": 10,
+   "grilled": 12,
+   "special": 16
+  },
+  "Coho salmon": {
+   "id": "CohoSalmon",
+   "length": 0.533526,
+   "layer": "shoal",
+   "hook": 3,
+   "chance": 13,
+   "peak": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "off": 0.25,
+   "preferences": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    0,
+    0,
+    0,
+    1,
+    2,
+    0,
+    2,
+    2,
+    1
+   ],
+   "source": "AK3",
+   "raw": 9,
+   "grilled": 11,
+   "special": 15
+  },
+  "Steelhead": {
+   "id": "Steelhead",
+   "length": 0.522471,
+   "layer": "shoal",
+   "hook": 2,
+   "chance": 12,
+   "peak": [
+    3,
+    4,
+    5,
+    9,
+    10,
+    11
+   ],
+   "off": 0.55,
+   "preferences": [
+    1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    0,
+    1,
+    2,
+    0
+   ],
+   "source": "ST2",
+   "raw": 8,
+   "grilled": 10,
+   "special": 13
+  },
+  "Red snapper": {
+   "id": "RedSnapper",
+   "length": 0.452868,
+   "layer": "bed",
+   "hook": 3,
+   "chance": 13,
+   "peak": [],
+   "off": 1,
+   "preferences": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    1,
+    2,
+    1,
+    2,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0
+   ],
+   "source": "CR2",
+   "raw": 6,
+   "grilled": 7,
+   "special": 10
+  },
+  "Red grouper": {
+   "id": "RedGrouper",
+   "length": 0.509578,
+   "layer": "bed",
+   "hook": 3,
+   "chance": 11,
+   "peak": [],
+   "off": 1,
+   "preferences": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    1,
+    2,
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0
+   ],
+   "source": "CR4",
+   "raw": 7,
+   "grilled": 8,
+   "special": 11
+  },
+  "Red drum": {
+   "id": "RedDrum",
+   "length": 0.506571,
+   "layer": "bed",
+   "hook": 2,
+   "chance": 16,
+   "peak": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "off": 0.55,
+   "preferences": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    2,
+    1,
+    0,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "source": "CR3",
+   "raw": 5,
+   "grilled": 6,
+   "special": 8
+  },
+  "European pilchard": {
+   "id": "EuropeanPilchard",
+   "length": 0.191197,
+   "layer": "surface",
+   "hook": 1,
+   "chance": 17,
+   "peak": [],
+   "off": 1,
+   "preferences": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2,
+    0,
+    0,
+    0,
+    2,
+    0
+   ],
+   "source": "PL2",
+   "raw": 2,
+   "grilled": 3,
+   "special": 3
+  },
+  "Saithe": {
+   "id": "Saithe",
+   "length": 0.506969,
+   "layer": "deep",
+   "hook": 3,
+   "chance": 14,
+   "peak": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "off": 0.55,
+   "preferences": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    1,
+    1,
+    1,
+    0,
+    0,
+    2,
+    2,
+    2,
+    1,
+    0,
+    0
+   ],
+   "source": "PL3",
+   "raw": 5,
+   "grilled": 6,
+   "special": 8
+  },
+  "Snoek": {
+   "id": "Snoek",
+   "length": 0.6739,
+   "layer": "ocean",
+   "hook": 3,
+   "chance": 13,
+   "peak": [],
+   "off": 1,
+   "preferences": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    1,
+    2,
+    2,
+    0,
+    0,
+    0,
+    2,
+    1,
+    1,
+    0,
+    1
+   ],
+   "source": "SO4",
+   "raw": 6,
+   "grilled": 7,
+   "special": 10
+  },
+  "Cape hake": {
+   "id": "CapeHake",
+   "length": 0.496548,
+   "layer": "bed",
+   "hook": 3,
+   "chance": 12,
+   "peak": [],
+   "off": 1,
+   "preferences": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    2,
+    1,
+    2,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    2,
+    0,
+    0,
+    0
+   ],
+   "source": "SK2",
+   "raw": 5,
+   "grilled": 6,
+   "special": 8
+  },
+  "Japanese amberjack": {
+   "id": "JapaneseAmberjack",
+   "length": 0.579772,
+   "layer": "ocean",
+   "hook": 3,
+   "chance": 11,
+   "peak": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "off": 0.55,
+   "preferences": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    0,
+    1,
+    2,
+    0,
+    0,
+    0,
+    1,
+    2,
+    2,
+    0,
+    1
+   ],
+   "source": "JA1",
+   "raw": 9,
+   "grilled": 11,
+   "special": 14
+  },
+  "Japanese anchovy": {
+   "id": "JapaneseAnchovy",
+   "length": 0.125275,
+   "layer": "surface",
+   "hook": 1,
+   "chance": 14,
+   "peak": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "off": 0.55,
+   "preferences": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    2,
+    0
+   ],
+   "source": "JA24",
+   "raw": 1,
+   "grilled": 2,
+   "special": 2
+  },
+  "Milkfish": {
+   "id": "Milkfish",
+   "length": 0.412583,
+   "layer": "shoal",
+   "hook": 1,
+   "chance": 14,
+   "peak": [],
+   "off": 1,
+   "preferences": [
+    0,
+    1,
+    0,
+    0,
+    2,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2,
+    0
+   ],
+   "source": "MI1",
+   "raw": 4,
+   "grilled": 5,
+   "special": 6
+  },
+  "Narrow-barred Spanish mackerel": {
+   "id": "NarrowBarredSpanishMackerel",
+   "length": 0.665478,
+   "layer": "ocean",
+   "hook": 3,
+   "chance": 12,
+   "peak": [],
+   "off": 1,
+   "preferences": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    2,
+    2,
+    1,
+    0,
+    2,
+    0,
+    1,
+    0,
+    2
+   ],
+   "source": "SP3",
+   "raw": 7,
+   "grilled": 8,
+   "special": 11
+  },
+  "Chilean jack mackerel": {
+   "id": "ChileanJackMackerel",
+   "length": 0.352205,
+   "layer": "shoal",
+   "hook": 2,
+   "chance": 16,
+   "peak": [],
+   "off": 1,
+   "preferences": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    0,
+    2,
+    2,
+    0,
+    1,
+    0,
+    0
+   ],
+   "source": "CL3",
+   "raw": 4,
+   "grilled": 5,
+   "special": 7
+  },
+  "Peruvian anchoveta": {
+   "id": "PeruvianAnchoveta",
+   "length": 0.140308,
+   "layer": "surface",
+   "hook": 1,
+   "chance": 16,
+   "peak": [],
+   "off": 1,
+   "preferences": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2,
+    0,
+    0,
+    0,
+    2,
+    0
+   ],
+   "source": "CL4",
+   "raw": 1,
+   "grilled": 2,
+   "special": 2
+  },
+  "Chilean hake": {
+   "id": "ChileanHake",
+   "length": 0.47108,
+   "layer": "bed",
+   "hook": 3,
+   "chance": 12,
+   "peak": [],
+   "off": 1,
+   "preferences": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    2,
+    1,
+    2,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    2,
+    0,
+    0,
+    0
+   ],
+   "source": "SK2",
+   "raw": 5,
+   "grilled": 6,
+   "special": 8
+  }
+ },
+ "baits": [
+  "Earthworm",
+  "InsectLarva",
+  "SmallMinnow",
+  "LargeMinnow",
+  "BreadDough",
+  "ChickenLiver",
+  "SalmonRoe",
+  "SeaWorm",
+  "ShrimpPieces",
+  "WholeShrimp",
+  "CrabPieces",
+  "SquidStrips",
+  "WholeSquid",
+  "CutHerring",
+  "AtlanticHerring",
+  "EuropeanPilchard",
+  "Ballyhoo",
+  "FlyingFish",
+  "FeatherJig",
+  "MetalSpoon",
+  "HeavyJig",
+  "WoodenMinnow",
+  "WetFly",
+  "TrollingFeather"
+ ],
+ "specialists": {
+  "Port Morant": [
+   "Mahi-mahi",
+   "Lane snapper",
+   "Bar jack",
+   "Red hind"
+  ]
+ },
+ "bands": [
+  [
+   10,
+   1.5
+  ],
+  [
+   25,
+   1.25
+  ],
+  [
+   50,
+   1.0
+  ],
+  [
+   75,
+   0.75
+  ],
+  [
+   90,
+   0.5
+  ],
+  [
+   100,
+   0.25
+  ]
+ ]
+}

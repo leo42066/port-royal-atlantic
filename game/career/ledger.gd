@@ -88,7 +88,9 @@ static func awards(g):
 			won[key]=g.clock;g.econ.money+=int(rules.rewards.get(key,0))
 	g.econ.gear.achievements=won
 static func pulse(g):
-	if g.econ.check_deadlines():g.write_save()
+	if g.econ.check_deadlines():
+		g.stow.sync();g.dirty_loads=true
+		g.ui.message(g.econ.cargo_notice);g.write_save()
 	if g.ashore:
 		var visits:Dictionary=g.econ.gear.get("landmark_visits",{})
 		for marker in g.atlas.ports[g.last_port].city.markers:

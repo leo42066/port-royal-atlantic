@@ -19,7 +19,7 @@ SUITES = {
     "sea_strike_audio":"CUTOFF 14499 audible=true 14500 suppressed=true",
     "inventory_hotfix":"HOTFIX checks=30 failures=0",
     "inventory_migration":"MIGRATION_FROM_RELEASE true",
-    "angling":"ANGLING FINISHED 0",
+    "fishing2":"FISHING2 checks=41 failures=0",
     "fish_market_awards":"MARKET failures=0",
     "career_systems":"CAREER7 failures=0",
     "loose_gear":"GEAR failures=0",
@@ -79,17 +79,19 @@ def main():
             shutil.copyfile(max(saves,key=lambda p:p.stat().st_mtime_ns),args.fixture)
             print("Original Windows career saved",sha(args.fixture),flush=True)
             return
+        subprocess.run([os.sys.executable,str(ROOT/"tools/check_score.py"),str(stage/"PortRoyalAtlantic.pck")],check=True)
+        if not (stage/"MarineGear.zip").exists():raise RuntimeError("Missing marine art")
         legacy=work/"legacy-freight.cfg"
         shutil.copyfile(stage/"Review"/"Career"/"prior-career.cfg",legacy)
         environment["PRA_HUD_LEGACY"]=legacy.as_posix()
         run(exe,work/"boot.log",environment)
-        receipts=["Native Windows x64 game launch passed.", "Pack SHA-256 "+sha(stage/"PortRoyalAtlantic.pck")]
-        cases=SUITES if args.mode=="accept" else {case:SUITES[case] for case in ("maritime_review","navigation_hud","career_expansion","inventory_migration","inventory_hotfix","morant_hotfix")}
+        receipts=["Native Windows x64 game launch passed.","All 28 soundtrack hashes match the game release manifest.", "MarineGear SHA-256 "+sha(stage/"MarineGear.zip"), "Pack SHA-256 "+sha(stage/"PortRoyalAtlantic.pck")]
+        cases=SUITES if args.mode=="accept" else {case:SUITES[case] for case in ("fishing2","maritime_review","navigation_hud","career_expansion","inventory_migration","inventory_hotfix","morant_hotfix")}
         for case,marker in cases.items():
             report=run(exe,work/(case+".log"),environment,case,marker)
             receipts.append(case+"  "+marker)
-            if case in ("maritime_review","navigation_hud","career_expansion","inventory_hotfix","morant_hotfix","ground_tackle_inspection","sea_strike_audio"):
-                receipts.extend(line for line in report.splitlines() if line.startswith(("MARITIME PASS","HUD PASS","CAREER9 PASS","INVENTORY PASS","MORANT PASS","ANCHOR ","WEATHER ","SEA STRIKE ")))
+            if case in ("fishing2","maritime_review","navigation_hud","career_expansion","inventory_hotfix","morant_hotfix","ground_tackle_inspection","sea_strike_audio"):
+                receipts.extend(line for line in report.splitlines() if line.startswith(("F2 PASS","TRIAL ","ECONOMY ","ROUTE ","MARITIME PASS","HUD PASS","CAREER9 PASS","INVENTORY PASS","MORANT PASS","ANCHOR ","WEATHER ","SEA STRIKE ")))
             print(receipts[-1],flush=True)
         if args.mode=="accept":
             populated=stage/"Review"/"Career"/"prior-career.cfg"
@@ -97,7 +99,7 @@ def main():
             if not populated.exists():raise RuntimeError("Missing populated 8.2 career fixture")
             run(exe,work/"migration-populated.log",environment,"inventory_migration","MIGRATION_FROM_RELEASE true")
             receipts.append("Populated 8.2 career passed twice through save/load with contract, stowed cargo, catches, voyage, stores and silver.")
-            (stage/"ACCEPTANCE-9.4.txt").write_text("\n".join(receipts)+"\n",encoding="utf-8")
+            (stage/"ACCEPTANCE-10.txt").write_text("\n".join(receipts)+"\n",encoding="utf-8")
         else:
             print("Downloaded archive verified",sha(args.location),flush=True)
 
