@@ -33,7 +33,7 @@ func run():
 	var g=load("res://voyage.tscn").instantiate();root.add_child(g)
 	g.new_game(0,0,0);g.set_physics_process(false);g.set_process(false)
 	var e=g.econ;var inv=e.inventory_slots
-	check(str(ProjectSettings.get_setting("application/config/version"))=="0.6.4-playtest.9.2-forge.1.8.0","packaged game identifies Playtest 9.2")
+	check(str(ProjectSettings.get_setting("application/config/version"))=="0.6.4-playtest.9.3-forge.1.8.0","packaged game identifies Playtest 9.3")
 	e.food=0;e.water=0;e.gear.bait=65
 	g.open_inventory()
 	var rows:Array=inv.grid(e)
