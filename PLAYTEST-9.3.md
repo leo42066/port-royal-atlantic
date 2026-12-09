@@ -8,6 +8,10 @@ Extract the full Windows x64 ZIP to a new folder. Launch PortRoyalAtlantic.exe a
 
 Freight details show actual weight aboard, agreed and paid silver and any existing urgent terms. New orders still require a visit to the shipping office. The interface update leaves the rules for freight, fishing, cooking and trade unchanged.
 
+## On deck
+
+The instruments use brass-edged panels, a numbered nine-slot hotbar and color-coded survival gauges. The fishing display reads the existing line tension and retrieval values. The on-screen prompt follows your assigned pull button. Compact survival bars, percentages and the FPS option remain available in Settings.
+
 ## Reading the chart
 
 **M** opens the chart. Choose **Local**, **Regional** or **World**. Drag to pan, scroll over a point to zoom, or use **Center ship**. Shift-click to add a waypoint, drag it to move it or right-click it to remove it. The gold line shows the plotted course. Check the water ahead before following it.

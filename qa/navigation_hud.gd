@@ -34,15 +34,15 @@ func tap(code:Key):
 func verify_layout(description:String):
 	await settle()
 	var rect:=panel.get_global_rect()
-	var bottom:float=g.ui.hud.size.y-58.
+	var bottom:float=g.ui.hud.size.y-14.
 	var valid:=panel.is_visible_in_tree() and is_equal_approx(rect.size.x,width)
-	valid=valid and absf(rect.position.x-22.)<1. and absf(rect.end.y-bottom)<1.
+	valid=valid and absf(rect.position.x-11.)<1. and absf(rect.end.y-bottom)<1.
 	valid=valid and not rect.intersects(g.inventory.hud_strip.get_global_rect())
 	valid=valid and not rect.intersects(g.ui.vitals.get_global_rect())
 	for label in panel.find_children("*","Label",true,false):
 		if label.is_visible_in_tree():
 			var bounds:Rect2=label.get_global_rect()
-			valid=valid and rect.grow_individual(-18,-12,-18,-12).encloses(bounds)
+			valid=valid and rect.grow_individual(-9,-4,-9,-4).encloses(bounds)
 			valid=valid and label.get_visible_line_count()>=label.get_line_count()
 	check(valid,description+" · "+str(rect))
 

@@ -93,13 +93,14 @@ func setup(owner_ui):
 	ui.button(col,"Close   [Esc]","").pressed.connect(func():closed.emit())
 	hud_strip=HBoxContainer.new();ui.hud.add_child(hud_strip)
 	hud_strip.anchor_left=.5;hud_strip.anchor_right=.5;hud_strip.anchor_top=1.;hud_strip.anchor_bottom=1.
-	hud_strip.offset_left=-175;hud_strip.offset_top=-49;hud_strip.offset_bottom=-4
+	hud_strip.offset_left=-178;hud_strip.offset_right=353;hud_strip.offset_top=-80;hud_strip.offset_bottom=-14
+	hud_strip.add_theme_constant_override("separation",0)
 	hud_strip.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	for i in Slots.HOTBAR:
 		var btn:=Button.new();btn.focus_mode=Control.FOCUS_NONE;btn.mouse_filter=Control.MOUSE_FILTER_IGNORE
-		btn.custom_minimum_size=Vector2(36,38);btn.add_theme_font_size_override("font_size",10);btn.add_theme_constant_override("icon_max_width",22)
+		btn.custom_minimum_size=Vector2(59,66);btn.add_theme_font_size_override("font_size",10);btn.add_theme_constant_override("icon_max_width",41)
 		btn.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
-		btn.add_theme_stylebox_override("normal",ui.Style.box(Color("#081421c9"),ui.Style.RULE,1,2,2))
+		btn.add_theme_stylebox_override("normal",ui.Bridge.plate(false,3.,3.))
 		decorate_slot(btn,i+1,true)
 		hud_strip.add_child(btn);hud_cells.append(btn);hud_keys.append("")
 	hide()
@@ -113,7 +114,7 @@ func decorate_slot(button:Button,number:int,compact:bool=false):
 	count.offset_right=-3;count.offset_bottom=-1
 	count.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
 	count.vertical_alignment=VERTICAL_ALIGNMENT_BOTTOM
-	count.add_theme_font_size_override("font_size",11 if compact else 13)
+	count.add_theme_font_size_override("font_size",14 if compact else 13)
 	count.add_theme_color_override("font_color",Color.WHITE)
 	count.add_theme_color_override("font_outline_color",Color("#101719"))
 	count.add_theme_constant_override("outline_size",4)
@@ -123,6 +124,10 @@ func decorate_slot(button:Button,number:int,compact:bool=false):
 		shortcut.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT
 		shortcut.vertical_alignment=VERTICAL_ALIGNMENT_TOP
 		button.add_child(shortcut);shortcut.offset_left=3
+		if compact:
+			shortcut.offset_top=1;shortcut.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+			count.offset_right=-7;count.offset_bottom=-3
+			for lab in [count,shortcut]:lab.add_theme_font_override("font",ui.title_font)
 
 func make_grid(parent:Control,caption:String,count:int,columns:int,is_chest:bool,offset:int)->Array:
 	ui.label(parent,caption,15,ui.GOLD)
@@ -150,7 +155,8 @@ func art_for(id:String,entry:Dictionary)->Texture2D:
 		var img:=Image.new()
 		if img.load_webp_from_buffer(FileAccess.get_file_as_bytes(path))==OK:
 			img.generate_mipmaps();images[key]=ImageTexture.create_from_image(img);return images[key]
-	images[key]=Symbols.get_icon(entry.get("icon","gear"))
+	var fittings:={"mallet":"wood_mallet","hook":"rope_hook","coat":"wool_coat"}
+	images[key]=ui.Bridge.symbol(fittings[key]) if fittings.has(key) else Symbols.get_icon(entry.get("icon","gear"))
 	return images[key]
 
 func graphic(key:String)->Texture2D:
@@ -280,8 +286,11 @@ func update_hotbar(e):
 	var cells:Array=e.inventory_slots.grid(e)
 	for i in Slots.HOTBAR:
 		var s:Dictionary=cells[i+Slots.PERSONAL]
-		var stamp:String=str(s.get("key",""))+"|"+str(s.get("n",0))
+		var key:String=s.get("key","")
+		var active:bool=(key=="pole" and game.angling.equipped) or (key=="hook" and game.sea_work.hook.equipped) or (key=="mallet" and is_instance_valid(game.frost) and game.frost.armed)
+		var stamp:String=key+"|"+str(s.get("n",0))+"|"+str(active)
 		if hud_keys[i]==stamp:continue
 		hud_keys[i]=stamp
+		hud_cells[i].add_theme_stylebox_override("normal",ui.Bridge.plate(active,3.,3.))
 		hud_cells[i].icon=graphic(s.key) if not s.is_empty() else null
 		hud_cells[i].get_node("Quantity").text=str(s.n) if not s.is_empty() else ""

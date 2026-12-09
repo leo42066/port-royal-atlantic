@@ -36,7 +36,13 @@ func window_tests():
 		root.size=size
 		await settle()
 		check(root.size==size and inside(g.ui.map_panel) and ch.reading.get_visible_line_count()==1,"chart "+str(size))
-		g.resume();g.menu("pause")
+		g.resume();g.hud()
+		await settle()
+		var lower:Rect2=g.ui.lower.get_global_rect()
+		var belt:Rect2=g.inventory.hud_strip.get_global_rect()
+		var health:Rect2=g.ui.vitals.get_global_rect()
+		check(inside(g.ui.lower) and inside(g.inventory.hud_strip) and inside(g.ui.vitals) and not lower.intersects(belt) and not belt.intersects(health) and g.inventory.hud_strip.get_child_count()==9,"instruments, nine hotbar slots and survival gauges "+str(size))
+		g.menu("pause")
 		await settle()
 		check(inside(g.ui.menu) and inside(g.ui.summary) and not g.ui.menu.get_global_rect().intersects(g.ui.summary.get_global_rect()),"pause "+str(size))
 		g.menu_cmd("chart")
@@ -182,6 +188,8 @@ func run():
 	if not output.is_empty():
 		await RenderingServer.frame_post_draw
 		RenderingServer.render_loop_enabled=false
+		g.hud()
+		await shot("Deck-9.2" if before else "Deck-9.3")
 		g.menu("pause");await shot("Before-9.2" if before else "After-9.3")
 		g.resume();g.chart();await settle()
 		if before:

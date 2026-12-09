@@ -1333,6 +1333,7 @@ func longitude_seconds()->float:
 func hud():
 	write_hud()
 	if not preferences.words.is_empty():ui.prompt.text=preferences.hint_keys(ui.prompt.text)
+	ui.finish_hud(self)
 func write_hud():
 	var location=atlas.ports[closest].name if p.distance_to(atlas.ports[closest].p)<240 else "At sea"
 	var weather_name="PREVAILING BREEZE" if weather.temperate_weight(p)>.25 else "TRADE WINDS"
@@ -1346,8 +1347,11 @@ func write_hud():
 	var months:=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
 	ui.status.text="%s   •   %s   •   %d %s   ·   %s"%[str(location).to_upper(),weather_name,date.day,months[date.month-1],clock_text(date.hour,date.minute)]
 	var air:Dictionary=weather.sampled(p)
+	var temperature:=""
 	if air.has("temperature_c"):
-		ui.status.text+="   ·   %d °%s"%[roundi(air.temperature_c if Weight.metric else air.temperature_c*1.8+32.),"C" if Weight.metric else "F"]
+		temperature="%d°%s"%[roundi(air.temperature_c if Weight.metric else air.temperature_c*1.8+32.),"C" if Weight.metric else "F"]
+		ui.status.text+="   ·   "+temperature
+	ui.instrument_status(location,weather_name,"%d %s, %d"%[date.day,months[date.month-1],date.year],clock_text(date.hour,date.minute),temperature)
 	var tgt=atlas.ports[dest].p if route_points.size()<2 else route_points[mini(cursor,route_points.size()-1)]
 	var diff:Vector2=tgt-p
 	ui.objective.text=("Alongside  ·  "+str(atlas.ports[last_port].name)) if tied else ("%s   ·   steer %03d° to chart waypoint"%[atlas.ports[dest].name,posmod(roundi(rad_to_deg(atan2(diff.x,-diff.y))),360)] if not anchored else "At anchor")

@@ -88,38 +88,111 @@ func voyage_summary():
 		gauges[i][0].value=value;gauges[i][1].text="%d%%"%value
 	summary.show()
 
+const Bridge=preload("res://ui/bridge.gd")
+var weather_symbol:TextureRect
+var status_fields:=[]
+var tip_keys:HBoxContainer
+var shortcuts:=[]
+var tip_frame:PanelContainer
+var extra:PanelContainer
+var short_gear:HBoxContainer
+var gear_text:Label
+var catch_card:PanelContainer
+var catch_help:Label
+var route_icon:TextureRect
+var lower:VBoxContainer
+
+func build_instruments():
+	var top:=VBoxContainer.new();hud.add_child(top);top.position=Vector2(10,9)
+	top.add_theme_constant_override("separation",-2)
+	var info:=Bridge.rail(top,12.,6.);info.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	var row:=HBoxContainer.new();row.add_theme_constant_override("separation",15);info.add_child(row)
+	for icon in ["pin","cloud","date","clock","temp"]:
+		var group:=HBoxContainer.new();group.add_theme_constant_override("separation",5);row.add_child(group)
+		var symbol:=Bridge.icon(group,icon,20. if icon=="cloud" else 17.)
+		if icon=="cloud":weather_symbol=symbol
+		var field:=Bridge.text(group,"",15);status_fields.append(field)
+	# Keep the single-line accessible reading for the existing diagnostic tools.
+	status=label(hud,"",12);status.hide()
+	var where:=Bridge.rail(top,13.,4.);where.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	var location:=HBoxContainer.new();where.add_child(location);location.add_theme_constant_override("separation",8)
+	route_icon=Bridge.icon(location,"anchor",21.)
+	objective=Bridge.text(location,"",15)
+	vitals.setup(self)
+	lower=VBoxContainer.new();hud.add_child(lower)
+	lower.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	lower.position+=Vector2(11,-14)
+	lower.grow_vertical=Control.GROW_DIRECTION_BEGIN;lower.alignment=BoxContainer.ALIGNMENT_END
+	lower.add_theme_constant_override("separation",2)
+	lower.custom_minimum_size.x=438.
+	var card:=Bridge.rail(lower,10.,5.)
+	var strip:=HBoxContainer.new();strip.add_theme_constant_override("separation",3);card.add_child(strip)
+	for i in 6:
+		var instrument:=HBoxContainer.new();instrument.add_theme_constant_override("separation",4)
+		instrument.size_flags_horizontal=Control.SIZE_EXPAND_FILL;strip.add_child(instrument)
+		var icon:=Bridge.icon(instrument,["heading","speed","wind","sail","sheet","clock"][i],21.)
+		var cell:=VBoxContainer.new();cell.add_theme_constant_override("separation",-1);instrument.add_child(cell)
+		cell.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+		var legend:=Bridge.text(cell,"",12,Bridge.Gold)
+		var number:=Bridge.text(cell,"",15)
+		navigation.append([instrument,legend,number,icon])
+	tip_frame=Bridge.rail(lower,10.,6.)
+	prompt=Bridge.text(tip_frame,"",13);prompt.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	tip_keys=HBoxContainer.new();tip_frame.add_child(tip_keys);tip_keys.add_theme_constant_override("separation",2)
+	for title_text in ["Walk on Deck","Cast Off","Chart","Manifest"]:
+		var cap:=Bridge.text(tip_keys,"",12,Bridge.Gold)
+		cap.add_theme_stylebox_override("normal",Style.box(Color("#020916"),Color("#d6ac6a"),1,3,1))
+		cap.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;cap.custom_minimum_size.x=18.;shortcuts.append(cap)
+		var action:=Bridge.text(tip_keys,title_text,12);action.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	tip_keys.hide()
+	short_gear=HBoxContainer.new();tip_keys.add_child(short_gear)
+	short_gear.add_theme_constant_override("separation",3)
+	Bridge.icon(short_gear,"hook",17.)
+	gear_text=Bridge.text(short_gear,"",12)
+	extra=Bridge.rail(lower,12.,5.)
+	needs=Bridge.text(extra,"",13);needs.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	extra.hide()
+	catch_card=Bridge.rail(hud,22.,9.);catch_card.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	catch_card.grow_horizontal=Control.GROW_DIRECTION_BOTH;catch_card.grow_vertical=Control.GROW_DIRECTION_BOTH
+	catch_card.anchor_bottom=.39;catch_card.anchor_top=.39
+	var callout:=VBoxContainer.new();catch_card.add_child(callout)
+	var title_row:=HBoxContainer.new();title_row.alignment=BoxContainer.ALIGNMENT_CENTER;callout.add_child(title_row)
+	title_row.add_theme_constant_override("separation",11)
+	Bridge.icon(title_row,"catch",35.);Bridge.text(title_row,"Fish on!",24,Bridge.Gold)
+	catch_help=Bridge.text(callout,"",14);catch_help.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;catch_card.hide()
+
+func instrument_status(place:String,weather:String,day:String,time:String,temperature:String):
+	var fields:=[place,weather.capitalize(),day,time,temperature]
+	for i in fields.size():
+		if status_fields[i].text!=fields[i]:status_fields[i].text=fields[i]
+	status_fields[4].get_parent().visible=temperature!=""
+	var sky:=weather.to_lower()
+	var icon:="rain" if "rain" in sky or "squall" in sky or "storm" in sky else ("cloud" if "cloud" in sky or "fog" in sky else "wind")
+	weather_symbol.texture=Bridge.symbol(icon)
+
+func finish_hud(g):
+	route_icon.texture=Bridge.symbol("anchor" if g.tied or g.anchored else "heading")
+	var docked:bool=prompt.text==g.preferences.hint_keys("E walk on deck   ·   F cast off   ·   M chart   ·   J manifest")
+	if docked:
+		var codes:=["E","F","M","J"]
+		for i in codes.size():
+			shortcuts[i].text=g.preferences.hint_keys(codes[i])
+			if shortcuts[i].text.length()>2:docked=false
+	tip_keys.visible=docked;prompt.visible=not docked
+	needs.text=needs.text.strip_edges().trim_prefix("·").strip_edges()
+	gear_text.text=needs.text.replace("  ·  "," – ") if docked else ""
+	var inline_gear:=docked and not needs.text.is_empty() and gear_text.get_combined_minimum_size().x<145.
+	short_gear.visible=inline_gear
+	if inline_gear and tip_keys.get_combined_minimum_size().x>417.:
+		short_gear.hide();inline_gear=false
+	needs.visible=not needs.text.is_empty() and not inline_gear
+	extra.visible=needs.visible
+
 func setup():
 	root.theme=Style.build()
 	add_child(root);root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);root.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	root.add_child(hud);hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);hud.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	var top:=box(hud,Vector2.ZERO,Vector2(22,20))
-	var topcol:=VBoxContainer.new();top.add_child(topcol)
-	status=label(topcol,"PORT ROYAL   /   1691",12,GOLD)
-	objective=label(topcol,"",19)
-	vitals.setup(self)
-	# Keep the lower edge above the hotbar. Wrapped hints can grow up and shrink back.
-	var dock:=VBoxContainer.new()
-	hud.add_child(dock)
-	dock.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	dock.position+=Vector2(22,-58)
-	dock.grow_vertical=Control.GROW_DIRECTION_BEGIN
-	dock.alignment=BoxContainer.ALIGNMENT_END
-	var lower:=PanelContainer.new()
-	dock.add_child(lower)
-	lower.add_theme_stylebox_override("panel",panel_style(PANEL))
-	var lowercol:=VBoxContainer.new();lower.add_child(lowercol)
-	var strip:=HBoxContainer.new();strip.add_theme_constant_override("separation",17);lowercol.add_child(strip)
-	for i in 6:
-		var cell:=VBoxContainer.new();cell.add_theme_constant_override("separation",0);strip.add_child(cell)
-		var legend:=label(cell,"",11,GOLD);var number:=label(cell,"",20);number.add_theme_font_override("font",title_font)
-		navigation.append([cell,legend,number])
-	# Measure headings, number formats and spacing once, before the HUD is shown.
-	# Prompts wrap at this width so different cargo and readings cannot widen the panel.
-	set_navigation(["888°","88.8 kn","888° / 888 kn","100%","100%"],false,888)
-	strip.custom_minimum_size.x=strip.get_combined_minimum_size().x
-	set_navigation([],false,-1)
-	prompt=label(lowercol,"",13,SOFT);prompt.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	needs=label(lowercol,"",12,SOFT);needs.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;needs.hide()
+	build_instruments()
 	toast=label(hud,"",17);toast.anchor_left=.5;toast.anchor_right=.5;toast.anchor_top=.7;toast.anchor_bottom=.7;toast.offset_left=-400;toast.offset_right=400;toast.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	toast.add_theme_constant_override("outline_size",5);toast.add_theme_color_override("font_outline_color",Color("#152122"))
 	shade=Style.vignette(root);setup_summary()
@@ -211,13 +284,19 @@ func message(txt:String):
 	toast.text=txt;notice_time=4.0
 
 func tick(dt:float):
-	notice_time=maxf(0,notice_time-dt);toast.visible=notice_time>0
+	notice_time=maxf(0,notice_time-dt);toast.visible=notice_time>0 and not (catch_card.visible and toast.text.begins_with("Fish on!"))
 
 func set_navigation(values:Array,ashore:bool,rate:int):
-	var titles:=["Mode","Wind from","Wind"] if ashore else ["Heading","Speed","Wind from","Sail","Sheet"]
+	var titles:=["Mode","Wind from","Wind"] if ashore else ["Heading","Speed","Wind","Sail","Sheet"]
 	for i in navigation.size():
 		var is_fps:=i==values.size() and rate>=0
-		navigation[i][0].visible=i<values.size() or is_fps
+		var item:Array=navigation[i]
+		item[0].visible=i<values.size() or is_fps
 		if i<values.size() or is_fps:
-			navigation[i][1].text="FPS" if is_fps else titles[i]
-			navigation[i][2].text=str(rate) if is_fps else values[i]
+			item[1].text="FPS" if is_fps else titles[i]
+			item[2].text=str(rate) if is_fps else values[i]
+			item[3].visible=not is_fps
+			if is_fps:continue
+			item[3].texture=Bridge.symbol((["anchor","heading","wind"] if ashore else ["heading","speed","wind","sail","sheet"])[i])
+			var edge:=float((24 if i==0 else 17) if rate>=0 else (33 if i==0 else 23))
+			item[3].custom_minimum_size=Vector2.ONE*edge

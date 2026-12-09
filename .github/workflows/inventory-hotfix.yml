@@ -70,7 +70,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
-          $files=@($env:ZIP,'SHA256SUMS.txt','stage/ACCEPTANCE-9.3.txt','PLAYTEST-9.3.md','stage/Review/Playtest9.3/Before-9.2.png','stage/Review/Playtest9.3/After-9.3.png','stage/Review/Playtest9.3/Chart-9.2.png','stage/Review/Playtest9.3/Chart-9.3.png','stage/Review/Playtest9.3/Royal-9.3.png','stage/Review/Playtest9.3/Regional-9.3.png','stage/Review/Playtest9.3/World-9.3.png','stage/Review/Playtest9.3/Resolutions.txt')
+          $files=@($env:ZIP,'SHA256SUMS.txt','stage/ACCEPTANCE-9.3.txt','PLAYTEST-9.3.md','stage/Review/Playtest9.3/Deck-9.2.png','stage/Review/Playtest9.3/Deck-9.3.png','stage/Review/Playtest9.3/Before-9.2.png','stage/Review/Playtest9.3/After-9.3.png','stage/Review/Playtest9.3/Chart-9.2.png','stage/Review/Playtest9.3/Chart-9.3.png','stage/Review/Playtest9.3/Royal-9.3.png','stage/Review/Playtest9.3/Regional-9.3.png','stage/Review/Playtest9.3/World-9.3.png','stage/Review/Playtest9.3/Resolutions.txt')
           gh release view $env:TAG --repo $env:GITHUB_REPOSITORY 2>$null
           if ($LASTEXITCODE -ne 0) {
             gh release create $env:TAG --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --draft --prerelease --title "Port Royal Atlantic 0.6.4 Playtest 9.3" --notes-file PLAYTEST-9.3.md
@@ -123,7 +123,7 @@ jobs:
           done
           test -s evidence/Before-9.2.png
           test -s evidence/After-9.3.png
-          for screen in Chart-9.2 Chart-9.3 Royal-9.3 Regional-9.3 World-9.3; do test -s "evidence/$screen.png"; done
+          for screen in Deck-9.2 Deck-9.3 Chart-9.2 Chart-9.3 Royal-9.3 Regional-9.3 World-9.3; do test -s "evidence/$screen.png"; done
           grep -h '^MARITIME ' evidence/before.log evidence/after.log > evidence/Resolutions.txt
       - uses: actions/upload-artifact@v4
         with:

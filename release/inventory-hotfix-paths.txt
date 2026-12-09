@@ -10,3 +10,6 @@ career/journal.gd
 freight_desk.gd
 personal_inventory.gd
 ui/depth.gdshader
+ui/bridge.gd
+ui/vitals.gd
+fishing/angler.gd

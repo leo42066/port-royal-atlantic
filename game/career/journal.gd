@@ -106,7 +106,7 @@ func display_fishing_guide():
 		icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		var details:=VBoxContainer.new();strip.add_child(details);details.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		var status:="Landed" if int(catches.get(row.name,0))>0 else "Still to catch"
-		game.ui.label(details,"%s   ·   %s"%[row.name,status],17,game.ui.GOLD if status=="Landed" else game.ui.INK)
+		game.ui.label(details,"%s · %s"%[row.name,status],17,game.ui.GOLD if status=="Landed" else game.ui.INK)
 		var water:Label=game.ui.label(details,row.regions+"  ·  "+row.tip,15,game.ui.SOFT)
 		water.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		list.add_child(HSeparator.new())

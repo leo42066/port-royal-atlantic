@@ -15,21 +15,26 @@ var strain_bar:ProgressBar
 var distance_bar:ProgressBar
 var strain_style:StyleBoxFlat
 
+const Bridge=preload("res://ui/bridge.gd")
 func setup(owner_game):
 	game=owner_game;keys.setup(game)
 	add_child(tackle);tackle.setup()
-	panel=game.ui.box(game.ui.hud,Vector2(1.,0.),Vector2(-295,20),Vector2(268,0))
-	var col:=VBoxContainer.new();col.add_theme_constant_override("separation",2);panel.add_child(col)
-	strain_label=game.ui.label(col,"Line tension",14);strain_bar=make_bar(col,Color("#92b2a1"));strain_style=strain_bar.get_theme_stylebox("fill")
-	distance_label=game.ui.label(col,"Retrieval",14);distance_bar=make_bar(col,Color("#c2ad78"))
+	panel=Bridge.rail(game.ui.hud,13.,8.)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	panel.offset_right=-11.;panel.offset_top=10.;panel.grow_horizontal=Control.GROW_DIRECTION_BEGIN
+	panel.custom_minimum_size.x=276.
+	var col:=VBoxContainer.new();col.add_theme_constant_override("separation",4);panel.add_child(col)
+	for i in 2:
+		var row:=HBoxContainer.new();row.add_theme_constant_override("separation",10);col.add_child(row)
+		Bridge.icon(row,"hook" if i==0 else "reel",26.)
+		var detail:=VBoxContainer.new();row.add_child(detail);detail.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		detail.add_theme_constant_override("separation",2)
+		var caption:=Bridge.text(detail,"",14)
+		var bar:=Bridge.meter(detail,Color("#4ad622") if i==0 else Color("#16adf2"),9.)
+		if i==0:
+			strain_label=caption;strain_bar=bar;strain_style=strain_bar.get_theme_stylebox("fill")
+		else:distance_label=caption;distance_bar=bar
 	panel.hide()
-
-func make_bar(col:Control,color:Color) -> ProgressBar:
-	var b:=ProgressBar.new();b.show_percentage=false;b.custom_minimum_size=Vector2(205,6);b.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	var bg:=StyleBoxFlat.new();bg.bg_color=Color("#38494a")
-	var fill:=StyleBoxFlat.new();fill.bg_color=color
-	b.add_theme_stylebox_override("background",bg);b.add_theme_stylebox_override("fill",fill)
-	col.add_child(b);return b
 
 func blocker() -> String:
 	if game.passage.route!=game.passage.FREE:return "Finish crossing before fishing."
@@ -256,6 +261,8 @@ func draw(t:float):
 	tackle.visible=equipped and game.active and not game.below
 	var r:Dictionary=game.econ.rod
 	panel.visible=tackle.visible and game.page=="" and r.get("phase","")=="fight"
+	game.ui.catch_card.visible=panel.visible
+	if panel.visible:game.ui.catch_help.text="Hold %s to pull. Release to ease."%keys.label(keys.PULL)
 	if not tackle.visible:return
 	tackle.draw(game,r,t,sim.flight,sim.landing)
 	if panel.visible:
@@ -263,7 +270,7 @@ func draw(t:float):
 		strain_bar.value=n;distance_bar.value=r.progress
 		strain_label.text="Line tension   %d%%   ·   %s"%[floori(n),sim.band(n)]
 		distance_label.text="Retrieval   %d%%"%floori(r.progress)
-		strain_style.bg_color=Color("#91b39f") if n>=sim.low and n<sim.high else Color("#d69372") if n>=sim.critical else Color("#d2bc85")
+		strain_style.bg_color=Color("#57d41a") if n>=sim.low and n<sim.high else Color("#ef3826") if n>=sim.critical else Color("#f3ad28")
 
 func hint() -> String:
 	if game.econ.rod.get("phase","")=="landed":return keys.label(keys.PULL)+" or [I] to collect the catch" if equipped else "[I] Collect the catch from your line"
