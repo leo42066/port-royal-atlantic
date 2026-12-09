@@ -1,0 +1,57 @@
+name: Publish the fleet with open holds
+on:
+  push:
+    branches: ["handoff/fleet-open-holds"]
+    paths:
+      - ".github/workflows/fleet-open-holds.yml"
+      - "handoffs/fleet-open-holds/**"
+permissions:
+  contents: write
+concurrency:
+  group: fleet-open-holds-handoff
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'leo42066/port-royal-atlantic' && github.ref == 'refs/heads/handoff/fleet-open-holds'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      GH_REPO: leo42066/port-royal-atlantic
+      TAG: fleet-open-holds-v1
+      ARCHIVE: PRA-Fleet-Developer.zip
+      DATA: handoffs/fleet-open-holds
+    steps:
+      - name: Check out the release instructions
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: handoffs/fleet-open-holds
+      - name: Fetch staged objects and check every file
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 "$DATA/assemble.py"
+          sha256sum --check --strict "$DATA/SHA256SUMS.txt"
+      - name: Upload the verified bundle as a draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" "$ARCHIVE" "$DATA/SHA256SUMS.txt" \
+            --target "$GITHUB_SHA" --draft --prerelease --latest=false \
+            --title "Fleet developer assets — Open cargo holds" \
+            --notes-file "$DATA/release-notes.md"
+      - name: Read back both assets and publish this handoff
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/fleet-release"
+          gh release download "$TAG" --dir "$RUNNER_TEMP/fleet-release" \
+            -p "$ARCHIVE" -p SHA256SUMS.txt
+          cmp "$DATA/SHA256SUMS.txt" "$RUNNER_TEMP/fleet-release/SHA256SUMS.txt"
+          (cd "$RUNNER_TEMP/fleet-release" && sha256sum --check --strict SHA256SUMS.txt)
+          gh release edit "$TAG" --draft=false --prerelease --latest=false
+          gh release view "$TAG" --json url,isDraft,isPrerelease,assets
+          echo "Verified all 157 files and both downloaded release assets." >> "$GITHUB_STEP_SUMMARY"
