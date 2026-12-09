@@ -54,7 +54,9 @@ func setup(owner_game):
 	pocket.size=Vector2i(2,2)
 	add_child(pocket)
 
+var footprints=preload("res://hold_footprints.gd").new()
 func reset_ship():
+	footprints.invalidate()
 	for n in visuals.values():
 		if is_instance_valid(n): n.free()
 	visuals.clear()
@@ -363,7 +365,9 @@ func spawn_box(box: Dictionary):
 	host.add_child(art)
 	layer_for(art,2 if below else 1)
 	var body:=RigidBody3D.new()
-	if below:body.set_collision_layer_value(2,true)
+	if below:
+		footprints.invalidate()
+		body.set_collision_layer_value(2,true)
 	body.mass=float(box.lb)*.453592
 	body.continuous_cd=true
 	body.linear_damp=.36
@@ -389,6 +393,7 @@ func remove_visual(uid: String):
 	quiet_time.erase(uid)
 	poses.erase(uid)
 	if bodies.has(uid):
+		footprints.invalidate()
 		bodies[uid].free()
 		bodies.erase(uid)
 	if visuals.has(uid):
@@ -700,6 +705,8 @@ func set_paused(value: bool):
 var walker:PhysicsShapeQueryParameters3D
 func occupied_floor(at:Vector2)->bool:
 	if bodies.is_empty():return false
+	if footprints.frame==Engine.get_physics_frames():return footprints.blocked(self,at)
+	if not footprints.bins.is_empty():footprints.bins.clear()
 	if walker==null:
 		walker=PhysicsShapeQueryParameters3D.new()
 		var cylinder:=CylinderShape3D.new()

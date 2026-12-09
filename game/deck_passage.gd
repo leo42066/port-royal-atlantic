@@ -281,6 +281,17 @@ func step_off_side(offset:float)->bool:
 	leave_gangway(false,dest)
 	return true
 
+# A package can cover part of a landing. Ease along the last tread within
+# its real width, never teleport through the stack or out of the stairwell.
+func landing_lane()->float:
+	if game.sole.clear(lower+Vector2(lane,0)):return lane
+	var limit:=stair_lane()
+	for i in range(1,ceili(limit*100.)+2):
+		for side in [-1.,1.]:
+			var x:=clampf(lane+side*.02*i,-limit,limit)
+			if game.sole.clear(lower+Vector2(x,0)):return x
+	return lane
+
 func step(direction: Vector2,dt: float):
 	var axis := Vector2.UP
 	var length: float
@@ -300,6 +311,8 @@ func step(direction: Vector2,dt: float):
 	var travel := direction.dot(axis)*speed*dt/maxf(.5,length)
 	if is_zero_approx(travel):
 		return
+	if route==STAIRS and travel>0. and progress>.76 and absf(direction.x)<.01:
+		lane=move_toward(lane,landing_lane(),dt*speed)
 	var next := progress+travel
 	if next>0. and next<1.:
 		progress=next

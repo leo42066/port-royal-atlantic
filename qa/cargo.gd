@@ -49,7 +49,7 @@ func fetch_at_warehouse() -> String:
 	check(walk_across(g.passage.GANGWAY,true) and not g.helm,"walk aboard holding package")
 	return uid
 func run():
-	g=load("res://voyage.tscn").instantiate();root.add_child(g);g.muted=true;g.new_game(0,0,0);g.econ.dice.seed=1691;g.econ.offers_by_port.clear();g.econ.make_board(0)
+	g=load("res://voyage.tscn").instantiate();root.add_child(g);g.voyage_music.engaged=true;g.muted=true;g.new_game(0,0,0);g.econ.dice.seed=1691;g.econ.offers_by_port.clear();g.econ.make_board(0)
 	await physics_frame;await physics_frame
 	for hull in 7:
 		g.econ.hull=hull;g.build_ship();g._process(.05)

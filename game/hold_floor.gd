@@ -32,6 +32,8 @@ func clear(at:Vector2)->bool:
 	return timber_clear(at) and not stairs.under_steps(at) and not freight.occupied_floor(at)
 
 func slide(at:Vector2,delta:Vector2)->Vector2:
+	# A shifted barrel can settle into the player while underway.
+	if not clear(at):at=restore(at)
 	if delta.is_zero_approx():return at
 	var count:=maxi(1,ceili(delta.length()/.029))
 	var stride:=delta/count

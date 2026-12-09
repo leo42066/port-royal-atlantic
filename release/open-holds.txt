@@ -12,6 +12,7 @@ deck_passage.gd
 fleet.gd
 hold.gd
 hold_floor.gd
+hold_footprints.gd
 project.godot
 stowage.gd
 ui/showcase.gd

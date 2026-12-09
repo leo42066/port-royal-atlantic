@@ -4,7 +4,7 @@ func watch():
 	var dest:=OS.get_environment("WATCH_DIR")
 	if dest!="":RenderingServer.render_loop_enabled=false
 	var g=load("res://voyage.tscn").instantiate()
-	root.add_child(g)
+	root.add_child(g);g.voyage_music.engaged=true
 	g.new_game(12,0,2)
 	g.set_process(false);g.set_physics_process(false);g.muted=true
 	g.below=true;g.ashore=false;g.helm=false;g.roll=true
@@ -19,11 +19,12 @@ func watch():
 		g.stow.sync()
 		for n in 65:await physics_frame
 		print("STAGE ",i," ",g.stow.bodies[box.uid].position," ", g.stow.bodies[box.uid].rotation," support ",g.stow.bodies["919/0"].position)
-	g.econ.gear.pole=true
-	g.angling.saved_equipment()
-	g.angling.select(0)
-	g.angling.draw(g.clock)
-	var rod=g.angling.views[0]
+	# This is a transform probe, not a fishing action below decks. Keep the
+	# real fitted pole in its hand pose independently of inventory selection.
+	var setup:Dictionary=g.angling.Gear.setup("LightPole",true)
+	var rod=g.angling.View.new()
+	g.angling.add_child(rod)
+	rod.paint(g,setup,null,g.clock,true)
 	var failure:=false
 	if dest!="":
 		for ui in g.find_children("*","CanvasLayer",true,false):ui.hide()
@@ -40,7 +41,7 @@ func watch():
 				g.heel=.09*sin(float(n)*.05)
 			g.stow.step(1./60.)
 			g._process(1./60.)
-			g.angling.draw(g.clock)
+			rod.paint(g,setup,null,g.clock,true)
 			if n<120:continue
 			if dest!="" and moving and n<192:
 				RenderingServer.force_draw(false)
