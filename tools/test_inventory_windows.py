@@ -39,7 +39,7 @@ def run(exe, log, environment, script=None, marker=None):
         environment["PRA_HOTFIX_QA"]=script
     else:
         args.extend(["--quit-after","40"])
-    result=subprocess.run(args,cwd=exe.parent,env=environment,capture_output=True,timeout=2250 if script=="extended_watch" else 240)
+    result=subprocess.run(args,cwd=exe.parent,env=environment,capture_output=True,timeout=2250 if script=="extended_watch" else 480 if script=="fleet_holds" else 240)
     report=log.read_text(encoding="utf-8-sig",errors="replace") if log.exists() else ""
     output=result.stdout.decode(errors="replace")+result.stderr.decode(errors="replace")+report
     if result.returncode or (marker and marker not in output) or any(x in output for x in ("SCRIPT ERROR:", "Parse Error:", "ERROR:", "INVENTORY FAIL", "\nFAIL ")):
@@ -114,7 +114,7 @@ def main():
             if not populated.exists():raise RuntimeError("Missing populated 8.2 career fixture")
             run(exe,work/"migration-populated.log",environment,"inventory_migration","MIGRATION_FROM_RELEASE true")
             receipts.append("Populated 8.2 career passed twice through save/load with contract, stowed cargo, catches, voyage, stores and silver.")
-            (stage/"ACCEPTANCE-11.txt").write_text("\n".join(receipts)+"\n",encoding="utf-8")
+            (stage/"ACCEPTANCE-12.txt").write_text("\n".join(receipts)+"\n",encoding="utf-8")
         else:
             print("Downloaded archive verified",sha(args.location),flush=True)
 

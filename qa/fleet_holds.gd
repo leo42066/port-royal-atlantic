@@ -17,6 +17,140 @@ func check(ok:bool,what:String):
 		failures+=1
 		print("FAIL ",hull,"/",load_case," ",what)
 
+# Test fitted assemblies, never add collision bodies to the game.
+const HELMS = [Vector2(0,3.57),Vector2(0,2.72),Vector2(0,5.10),Vector2(-.71,8.16),Vector2(-.62110978,9.50227),Vector2(-.94243068,11.55877),Vector2(-.75583541,10.53589)]
+var geometry_cache:={}
+func blocked(nodes:Array,a:Vector3,b:Vector3)->bool:
+	for node:MeshInstance3D in nodes:
+		if not node.mesh is ArrayMesh or not node.is_visible_in_tree():continue
+		var aa:=node.to_local(a)
+		var bb:=node.to_local(b)
+		if node.mesh.get_aabb().intersects_segment(aa,bb)==null:continue
+		if not geometry_cache.has(node.mesh):
+			geometry_cache[node.mesh]=node.mesh.generate_triangle_mesh()
+		var shape:TriangleMesh=geometry_cache[node.mesh]
+		if shape and not shape.intersect_segment(aa,bb).is_empty():return true
+	return false
+
+func mark(ship,id:int,tier:int)->void:
+	var label:String=["sloop","shallop","ketch","merchant","fluyt","galleon","escort"][id]
+	var file:=FileAccess.open("res://art/gen2_masts.csv",FileAccess.READ)
+	var expected:=-1
+	var count:=0
+	while not file.eof_reached():
+		var row:=file.get_csv_line()
+		if row.size()!=4 or row[0]!=label or row[1]!="LOD"+str(tier):continue
+		expected=int(row[3])
+		var part=ship.find_child(row[2],true,false)
+		if part is MeshInstance3D and part.mesh:
+			for s in part.mesh.get_surface_count():count+=part.mesh.surface_get_array_index_len(s)
+	check(count==expected,"Gen2 mast "+label+" tier "+str(tier)+" index count "+str(count)+" expected "+str(expected))
+
+func survey():
+	var v=g.vessel
+	var rig=v.get_child(1)
+	mark(v,hull,0)
+	var pivot:Node3D
+	if hull==0:pivot=rig.traveller
+	elif hull==1:pivot=rig.sheet_pivot
+	else:pivot=rig.yards[0]
+	var nodes=rig.find_children("*","MeshInstance3D",true,false)
+	var wet:=0
+	var cloth=[]
+	for part:MeshInstance3D in nodes:
+		if not part.mesh:continue
+		for i in part.mesh.get_surface_count():
+			var mat=part.get_active_material(i)
+			if not mat is ShaderMaterial or not mat.shader:continue
+			if mat.shader.resource_path=="res://shaders/weather_deck.gdshader":
+				if mat.get_shader_parameter("grain")!=null:wet+=1
+			elif "uniform float hoist" in mat.shader.code:cloth.append(mat)
+	check(wet>0,"weather deck with grain")
+	check(not cloth.is_empty(),"cloth materials")
+	var at:Vector2=g.helm_position()
+	check(at.distance_to(HELMS[hull])<.001,"helm matches reference")
+	g.deck=at
+	var eye:Vector3=v.to_global(Vector3(at.x,g.deck_y()+1.57,at.y))
+	g.eye.global_position=eye
+	var results:=[]
+	var starts=[]
+	var timing:Array[int]=[]
+	for j in 2:
+		for n in 155:
+			var began:=Time.get_ticks_usec()
+			v.animate(1./60.,.27 if not j else .86,1.55 if not j else -1.55,.35 if not j else .98,1.+n/60.)
+			if n>=5:timing.append(Time.get_ticks_usec()-began)
+		var opened:=0
+		for x in range(-8,9):
+			for y in [-.04,0.,.04]:
+				var end:Vector3=eye+v.global_basis*Vector3(.084*x,y,-1.)*40.
+				if not blocked(nodes,eye,end):opened+=1
+		check(opened>0,"no clear forward samples at helm")
+		results.append(opened)
+		if not j:
+			for mat in cloth:starts.append(float(mat.get_shader_parameter("hoist")))
+			starts.append(pivot.rotation.y)
+		else:
+			var changed:=false
+			for i in cloth.size():
+				if absf(float(cloth[i].get_shader_parameter("hoist"))-starts[i])>.1:changed=true
+			check(changed and pivot.rotation.y*starts.back()<0.,"sail hoist and tack")
+	var lamps=g.ship_lamps
+	lamps.illumination(-1.,3.)
+	for lamp in lamps.lights:check(lamp.visible and lamp.light_energy>0.,"night lamp")
+	lamps.illumination(1.,4.)
+	for lamp in lamps.lights:check(not lamp.visible and lamp.light_energy==0.,"day lamp")
+	var npc=Fleet.new()
+	root.add_child(npc);npc.build(hull,false);npc.animate(.02,.43,1.61,.72,2.)
+	var meshes=npc.find_children("*","MeshInstance3D",true,false)
+	check(meshes.any(func(m):return m.mesh!=null and m.is_visible_in_tree()),"traffic mesh visible")
+	timing.sort()
+	print("FLEET GEN2 ",hull," clear rays ",results," of 51 wet=",wet," canvas=",cloth.size()," lamps=",lamps.lights.size()," npc=",meshes.size()," rig_us median=",timing[149]," p95=",timing[284]," worst=",timing[-1])
+	npc.free()
+	geometry_cache.clear()
+
+func line_test(stations:Array):
+	var rig=g.vessel.get_child(1)
+	var nodes=rig.find_children("*","MeshInstance3D",true,false)
+	var poles:=[]
+	var clear_lines:=0
+	var clear_rods:=0
+	var a=g.angling
+	var t:float=g.clock
+	for i in 5:
+		var side:=1. if i<3 else -1.
+		var z:float=lerpf(stations.front().z_m,stations.back().z_m,[.11,.49,.88,.22,.78][i])
+		var m:Dictionary=a.Rail.fit(hull,side,z)
+		check(not m.is_empty(),"five rod positions")
+		if m.is_empty():continue
+		a.bag.mounts.append(m)
+		a.draw(t)
+		var holder=a.mounts[a.bag.mounts.size()-1]
+		var seat=holder.find_child("RodSeat",true,false)
+		var p=a.View.new()
+		a.add_child(p);poles.append(p)
+		var s:Dictionary=a.Gear.setup("LightPole",true)
+		var loc:Vector3=g.vessel.to_global(m.at+Vector3(side*18.,0.,0.))+g.chart_origin
+		var water:=Vector2(loc.x,loc.z)
+		s.cast={"phase":"bite","age":.25,"float_at":water}
+		p.paint(g,s,seat,t,false)
+		check(p.visible and p.parts.has("rod") and p.cord.get_surface_count()==1,"mounted rod and loaded line")
+		var tip:Vector3=p.joint(p.parts.rod,"LineOut")
+		if not blocked(nodes,seat.global_position,tip):clear_rods+=1
+		var end:Vector3=Vector3(water.x,g.ocean.wave(water,t,g.storm)+.036-.2,water.y)-g.chart_origin
+		var previous:=tip
+		var free_line:=true
+		for j in range(1,13):
+			var u:=j/12.
+			var q:=tip.lerp(end,u)-Vector3.UP*sin(PI*u)*(.035+.21*(1.-(.58+.23*sin(t*9.))))
+			if blocked(nodes,previous,q):free_line=false
+			previous=q
+		if free_line:clear_lines+=1
+	print("FLEET RAIL ",hull," mounted=",poles.size()," clear_chords=",clear_rods," clear_lines=",clear_lines)
+	check(poles.size()==5 and clear_lines==5,"five outboard lines clear of ship")
+	for p in poles:p.free()
+	geometry_cache.clear()
+
 func inspect_models():
 	var records:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://art/open_hold_models.json"))
 	check(records.size()==48,"model count")
@@ -43,10 +177,12 @@ func inspect_models():
 	for i in 7:
 		var v=Fleet.new();root.add_child(v);v.build(i)
 		var nodes=v.get_child(1).find_children("*","MeshInstance3D",true,false)
+		mark(v,i,0)
 		var ids=nodes.map(func(n):return n.get_instance_id())
 		for size in [640.,270.,560.,1100.]:
 			var meshes=nodes.map(func(n):return n.mesh)
 			check(Detail.inspect(v,size),"switch detail")
+			mark(v,i,v.get_meta("art_tier",0))
 			v.animate(.016,.3,1.8,.9,.2)
 			check(ids==v.get_child(1).find_children("*","MeshInstance3D",true,false).map(func(n):return n.get_instance_id()) and meshes!=nodes.map(func(n):return n.mesh),"stable nodes and changed meshes "+str(i))
 		v.free()
@@ -228,6 +364,8 @@ func run():
 		hull=i
 		g.econ.packages.clear();g.econ.lots.clear();g.econ.hull=i;g.build_ship()
 		check(g.dock_contact.hull.size()>2 and is_instance_valid(g.ship_lamps),"outline and lighting")
+		g.below=false;g.helm=true;g.ashore=false
+		survey()
 		# Sample between measured stations, not at a common longitudinal
 		# coordinate. The sloop and the big ships have disjoint mounting runs.
 		var stations:Array=JSON.parse_string(FileAccess.get_file_as_string("res://MarineGear/FleetSlots.json"))[g.angling.Rail.HULL[i]].filter(func(row):return row.side=="starboard")
@@ -241,6 +379,8 @@ func run():
 			g.angling.draw(g.clock)
 			var holder=g.angling.mounts[g.angling.bag.mounts.size()-1]
 			check(holder.find_child("RodSeat",true,false)!=null and g.vessel.to_local(holder.global_position).distance_to(rail.at)<.002,"real rail seat and attachment transform")
+		g.angling.bag.mounts.clear()
+		line_test(stations)
 		g.angling.bag.mounts.clear()
 		g.angling.saved_equipment()
 		for mode in 3:

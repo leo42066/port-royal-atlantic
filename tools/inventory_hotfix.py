@@ -1,4 +1,4 @@
-"""Package 11 from the verified 10 Windows ZIP, retaining the shipped world and engine."""
+"""Package 12 from the verified 10 Windows ZIP, retaining the shipped world and engine."""
 import argparse
 import hashlib
 from pathlib import Path
@@ -9,7 +9,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 BASE_ZIP = "6e2e105980c48339d3a6f4fdac1823fd08dffd14ef44784283eadc2342b3b3a6"
 BASE_PACK = "57cee24cd486edb3118fba76f36b2ffe53b77d6ad06737f1cf8e4b123e9f79c2"
-NAME = "Port-Royal-Atlantic-0.6.4-playtest.11"
+NAME = "Port-Royal-Atlantic-0.6.4-playtest.12"
 
 
 def sha(path):
@@ -41,12 +41,12 @@ def prepare(archive, stage):
     previous = stage / "Review/Playtest10"
     previous.mkdir(parents=True,exist_ok=True)
     (stage / "ACCEPTANCE-10.txt").replace(previous / "ACCEPTANCE-10.txt")
-    shutil.copy2(ROOT / "PLAYTEST-11.md", stage)
+    shutil.copy2(ROOT / "PLAYTEST-12.md", stage)
     (stage / "START-HERE.txt").write_text(
-        "Port Royal Atlantic 0.6.4 Playtest 11 | Windows x64 | Atmosphere Forge 1.8.0\n\n"
+        "Port Royal Atlantic 0.6.4 Playtest 12 | Windows x64 | Atmosphere Forge 1.8.0\n\n"
         "Extract the full ZIP, launch PortRoyalAtlantic.exe, and choose Continue for your career.\n"
         "Keep MarineGear.zip beside the EXE. Press Tab for fishing, Esc for the journal, M for the chart or J for the cargo manifest.\n"
-        "Read PLAYTEST-11.md and ACCEPTANCE-11.txt for changes and native Windows checks.\n", encoding="utf-8")
+        "Read PLAYTEST-12.md and ACCEPTANCE-12.txt for changes and native Windows checks.\n", encoding="utf-8")
     print("Hotfix game pack", sha(pack), flush=True)
 
 

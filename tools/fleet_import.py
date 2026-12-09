@@ -1,7 +1,7 @@
 """Clean Godot import of the pinned open-hold fleet, independent of the game import cache."""
 import csv,hashlib,os,pathlib,shutil,subprocess,sys,zipfile,json
 P=pathlib.Path
-SHA="23d2c2dc28399641510e0d649eadd74f2c8e66423a36d9b97a5d45d7c2f878db"
+SHA="303176d98a9ee8778590c1a3dd28cafc2f92399ee663ad0f91dcfd362e3c2c09"
 def digest(path):
  with open(path,'rb') as src:return hashlib.file_digest(src,"sha256").hexdigest()
 def path_for(stem,tier):
@@ -34,7 +34,7 @@ def finish(kit,project,out):
  files={p.relative_to(project).as_posix():p for p in project.rglob('*') if p.suffix in ('.scn','.ctex','.import','.material')}
  scenes={k:digest(p) for k,p in files.items() if k.endswith('.scn')}
  assert len(scenes)==48 and sum(k.endswith('.ctex') for k in files)>=len(list((kit/'Textures').glob('*.jpg')))
- rows=list(csv.reader((kit/'Reports/Reference.csv').open()))[1:]
+ rows=list(csv.reader((kit/'References/Reference.csv').open()))[1:]
  assert len(rows)==16 and all('.godot/imported/'+r[0] in scenes and scenes['.godot/imported/'+r[0]]!=r[2] for r in rows)
  manifest={}
  for i in range(3):
@@ -45,6 +45,7 @@ def finish(kit,project,out):
  with zipfile.ZipFile(out,'w',zipfile.ZIP_STORED) as z:
   for name,p in files.items():z.write(p,name)
   z.write(project/'.godot/uid_cache.bin','.godot/uid_cache.bin')
+  z.write(kit/'References/Mast.csv','art/gen2_masts.csv')
   z.writestr('art/open_hold_models.json',json.dumps(manifest,sort_keys=True))
  print('FLEET BAKE',len(scenes),'fresh scenes,',len(files),'resources',flush=True)
 if __name__=='__main__':
@@ -52,6 +53,17 @@ if __name__=='__main__':
  assert digest(base/'fleet.zip')==SHA
  kit=base/'kit'
  if not kit.exists():zipfile.ZipFile(base/'fleet.zip').extractall(kit)
- subprocess.run([sys.executable,'verify.py'],cwd=kit,check=True)
+ sums={p:d for d,p in (line.split('  ',1) for line in (kit/'Checksums.sha256').read_text().splitlines())}
+ scenes=list(kit.glob('Godot/LOD*/*.glb'))
+ textures=list(kit.glob('Textures/G2_*.jpg'))
+ assert len(scenes)==48 and len(textures)==51
+ for asset in scenes+textures+[kit/'Reports/Preservation.csv',kit/'References/Mast.csv',kit/'References/Reference.csv']:
+  assert digest(asset)==sums[asset.relative_to(kit).as_posix()]
+ for row in csv.DictReader((kit/'Reports/Preservation.csv').open()):
+  if row['level']=='Collision':
+   assert row['G1_sha256']==row['G2_sha256']
+  else:
+   assert row['G1_sha256']!=row['G2_sha256'] and digest(kit/'Godot'/row['level']/(row['asset']+'.glb'))==row['G2_sha256']
+ print('Verified Gen2 runtime and 48 changed GLBs')
  if not (base/'clean').exists():prepare(kit,base/'clean')
  finish(kit,base/'clean',base/'fleet-runtime.zip')

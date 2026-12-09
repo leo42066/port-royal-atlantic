@@ -1,4 +1,4 @@
-name: Package and verify the Playtest 11 open holds playtest
+name: Package and verify the Playtest 12 Generation 2 fleet
 on:
   workflow_dispatch:
   workflow_call:
@@ -16,8 +16,8 @@ jobs:
     env:
       GAME: leo42066/port-royal-atlantic
       INPUTS: leo42066/port-royal-build-inputs
-      TAG: v0.6.4-playtest.11
-      ZIP: Port-Royal-Atlantic-0.6.4-playtest.11-Full-Windows-x64.zip
+      TAG: v0.6.4-playtest.12
+      ZIP: Port-Royal-Atlantic-0.6.4-playtest.12-Full-Windows-x64.zip
     steps:
       - uses: actions/checkout@v4
         with:
@@ -64,7 +64,7 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           if ((Get-Item $env:ZIP).Length -ge 2147483648) {
             # Use a second standard Deflate encoder if a future build needs it.
-            $folder='Port-Royal-Atlantic-0.6.4-playtest.11'
+            $folder='Port-Royal-Atlantic-0.6.4-playtest.12'
             Rename-Item stage $folder
             7z a -tzip -mm=Deflate -mx=9 -mfb=258 -mpass=3 compact.zip $folder
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -81,10 +81,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
-          $files=@($env:ZIP,'SHA256SUMS.txt','stage/ACCEPTANCE-11.txt','PLAYTEST-11.md','MUSIC-LICENSE.md')
+          $files=@($env:ZIP,'SHA256SUMS.txt','stage/ACCEPTANCE-12.txt','PLAYTEST-12.md','MUSIC-LICENSE.md')
           $draft=gh release view $env:TAG --repo $env:GITHUB_REPOSITORY --json isDraft --jq .isDraft 2>$null
           if ($LASTEXITCODE -ne 0) {
-            gh release create $env:TAG --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --draft --prerelease --title "Port Royal Atlantic 0.6.4 Playtest 11" --notes-file PLAYTEST-11.md
+            gh release create $env:TAG --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --draft --prerelease --title "Port Royal Atlantic 0.6.4 Playtest 12" --notes-file PLAYTEST-12.md
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           } elseif ($draft -ne 'true') {
             throw 'A published playtest cannot be overwritten.'
@@ -101,7 +101,7 @@ jobs:
         if: failure() && steps.publish.conclusion == 'failure'
         uses: actions/upload-artifact@v4
         with:
-          name: Port-Royal-Atlantic-0.6.4-playtest.11-Full-Windows-x64
+          name: Port-Royal-Atlantic-0.6.4-playtest.12-Full-Windows-x64
           path: stage/
           include-hidden-files: true
           if-no-files-found: error
@@ -119,7 +119,16 @@ jobs:
         id: fleet
         with:
           path: art/fleet-runtime.zip
-          key: godot-4.7.2-open-holds-${{ hashFiles('tools/fleet_import.py') }}
+          key: godot-4.7.2-gen2-303176d98a-${{ hashFiles('tools/fleet_import.py') }}
+      - name: Retrieve approved Generation 2 runtime
+        uses: actions/checkout@v4
+        if: steps.fleet.outputs.cache-hit != 'true'
+        with:
+          repository: leo42066/port-royal-build-inputs
+          ref: 3c3e5c571b4f4f61b3c618f48d9a74072aba842e
+          path: fleet-inputs
+          sparse-checkout: fleet-gen2
+          persist-credentials: false
       - name: Verify and import approved artwork in bounded batches
         if: steps.fleet.outputs.cache-hit != 'true'
         run: |
@@ -129,8 +138,8 @@ jobs:
           mv editor/Godot* editor/godot
           chmod +x editor/godot
           export PATH="$PWD/editor:$PATH"
-          mkdir art
-          curl -fLsS --retry 3 https://github.com/leo42066/port-royal-atlantic/releases/download/fleet-open-holds-v1/PRA-Fleet-Developer.zip -o art/fleet.zip
+          mkdir -p art
+          cat fleet-inputs/fleet-gen2/runtime.zip.??? > art/fleet.zip
           python3 tools/fleet_import.py art > import.log 2>&1 || { tail -80 import.log; exit 1; }
           if grep -E '^SCRIPT ERROR:|^ERROR:' import.log; then exit 1; fi
           sha256sum art/fleet-runtime.zip
@@ -152,8 +161,8 @@ jobs:
     permissions:
       contents: write
     env:
-      TAG: v0.6.4-playtest.11
-      ZIP: Port-Royal-Atlantic-0.6.4-playtest.11-Full-Windows-x64.zip
+      TAG: v0.6.4-playtest.12
+      ZIP: Port-Royal-Atlantic-0.6.4-playtest.12-Full-Windows-x64.zip
     steps:
       - uses: actions/checkout@v4
         with:
@@ -169,10 +178,15 @@ jobs:
           unzip -q "$ZIP" -d capture
       - name: Record the in-game holds from the verified pack
         run: bash tools/film_fleet.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deck-checks
+          path: frames/inspection/
+          retention-days: 3
       - name: Attach and verify the silent walkthrough
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" Fleet-Walkthrough.mp4
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" Fleet-Walkthrough.mp4 Gen2-Deck-Checks.zip
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" -p Fleet-Walkthrough.mp4 -O downloaded.mp4
           cmp Fleet-Walkthrough.mp4 downloaded.mp4

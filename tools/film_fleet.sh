@@ -18,3 +18,5 @@ if grep -E '^SCRIPT ERROR:|^ERROR:' film.log; then exit 1; fi
 ffmpeg -v error -framerate 12 -i frames/%04d.jpg -an -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags +faststart Fleet-Walkthrough.mp4
 ffprobe -v error -show_entries stream=codec_name,width,height,nb_frames,duration Fleet-Walkthrough.mp4
 sha256sum Fleet-Walkthrough.mp4
+
+python3 -m zipfile -c Gen2-Deck-Checks.zip frames/inspection

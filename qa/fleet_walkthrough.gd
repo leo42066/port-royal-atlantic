@@ -61,6 +61,7 @@ func run():
 				g.below_at=Vector2(-1.91,3.24);g.yaw=.76
 				await shot_walk(Vector2(-1.91,-1.80),3.55,.30,-.38)
 		print("SHOT ",caption.text," frames ",before,"–",frame-1," end ",g.below_at if g.below else g.deck)
+	await evidence()
 	print("FILM FINISHED ",frame," failures=",failures)
 	g.free();quit(int(failures>0))
 
@@ -84,3 +85,57 @@ func shot_walk(goal:Vector2,duration:float,bearing:float,tilt:float):
 		check(img.save_jpg(output.path_join("%04d.jpg"%frame),.94)==OK,"frame write")
 		frame+=1
 	if g.below:check(g.below_at.distance_to(goal)<.10,"walkthrough endpoint "+str(g.below_at)+" wanted "+str(goal))
+
+# Actual deck camera, surface weather and unmodified traffic assemblies.
+func evidence():
+	var folder:=output.path_join("inspection")
+	DirAccess.make_dir_recursive_absolute(folder)
+	# Select actual rain from the hosted weather simulator at this location.
+	var wet_seed:=1691
+	var dry_seed:=1691
+	var best:=-1.
+	var least:=2.
+	for weather_seed in range(1691,1771):
+		g.weather.configure(weather_seed)
+		g.weather.advance(0.,4100.)
+		var shower:float=g.weather.sample(g.p).x
+		if shower>best:
+			best=shower
+			wet_seed=weather_seed
+		if shower<least:
+			least=shower
+			dry_seed=weather_seed
+		if best>.17 and least<.01:break
+	print("DECK rain sample ",best," dry ",least)
+
+	for i in 7:
+		g.econ.packages.clear();g.econ.lots.clear()
+		g.econ.hull=i;g.build_ship()
+		g.deck=g.helm_position();g.helm=true;g.below=false;g.ashore=false
+		g.angling.saved_equipment();g.yaw=0.;g.sail=.65;g.trim=.43
+		for mode in ["helm","rain","night","traffic"]:
+			var night:bool=mode=="night"
+			var rain:bool=mode=="rain"
+			g.clock=18600. if night else 4100.
+			g.weather.configure(wet_seed if rain else dry_seed)
+			g.deck_wetness=.96 if rain else .0
+			g.update_weather(.1)
+			g.econ.gear.lit=night
+			g.pitch=-.42 if rain or night else -.035
+			g.history_valid=false
+			g.ui.notice_time=0.
+			g._process(.1)
+			var npc=null
+			if mode=="traffic":
+				npc=Fleet.new();g.add_child(npc);npc.build(i,false)
+				npc.global_transform=g.vessel.global_transform
+				npc.position=g.vessel.to_global(Vector3(2.2*Fleet.LENGTH[i],0.,-8.))
+				npc.animate(.5,.4,1.17,.88,2.)
+				g.eye.look_at(npc.to_global(Vector3.UP*(.32*Fleet.LENGTH[i])),Vector3.UP)
+			caption.text=Fleet.NAMES[i]+"   •   "+mode.capitalize()
+			await process_frame
+			RenderingServer.force_draw(false)
+			var img=root.get_texture().get_image()
+			check(img.save_jpg(folder.path_join("%d-%s.jpg"%[i,mode]),.95)==OK,"deck proof")
+			if npc:npc.free()
+			print("DECK ",i," ",mode," wet=",g.deck_wetness," lamps=",g.ship_lamps.lights.size())

@@ -23,18 +23,41 @@ static func inspect(ship,pixels:float)->bool:
 	other.build(ship.kind)
 	var live=ship.get_child(1).find_children("*","MeshInstance3D",true,false)
 	var source=other.get_child(1).find_children("*","MeshInstance3D",true,false)
-	var valid:bool=live.size()==source.size()
-	if valid:
-		for i in live.size():
-			var part:MeshInstance3D=live[i]
-			if not part.mesh is ArrayMesh or part.mesh.resource_local_to_scene:continue
-			# A simplified section can merge material groups (sloop inner rail).
-			# Retain the finer timber there to protect independent finishes.
-			if not source[i].mesh is ArrayMesh or part.mesh.get_surface_count()!=source[i].mesh.get_surface_count():continue
-			var mats:Array[Material]=[]
-			for j in part.mesh.get_surface_count():mats.append(part.get_active_material(j))
-			part.mesh=source[i].mesh
-			for j in mats.size():part.set_surface_override_material(j,mats[j])
-		ship.set_meta("art_tier",tier)
+	# Fitted lights and generated lines can change the child order. Match
+	# the named imported parts independently of the generated children.
+	var by_name:={}
+	for part:MeshInstance3D in source:
+		if part.mesh is ArrayMesh and not part.mesh.resource_local_to_scene:
+			by_name[part.name]=part.mesh
+	var changed:=0
+	for part:MeshInstance3D in live:
+		if not part.mesh is ArrayMesh or part.mesh.resource_local_to_scene or not by_name.has(part.name):continue
+		var replacement:ArrayMesh=by_name[part.name]
+		# The far sloop mast loses three material slots. Retain each finish
+		# by authored name so it returns on the way back to full detail.
+		var overrides:Dictionary=part.get_meta("fleet_finishes",{})
+		for j in part.mesh.get_surface_count():
+			var key:=slot(part.mesh,j)
+			var mat:=part.get_surface_override_material(j)
+			if mat:overrides[key]=mat
+			else:overrides.erase(key)
+			part.set_surface_override_material(j,null)
+		part.set_meta("fleet_finishes",overrides)
+		part.mesh=replacement
+		for j in replacement.get_surface_count():
+			var key:=slot(replacement,j)
+			if overrides.has(key):part.set_surface_override_material(j,overrides[key])
+		changed+=1
+	if changed>0:ship.set_meta("art_tier",tier)
 	other.free()
-	return valid
+	return changed>0
+
+static func slot(mesh:ArrayMesh,index:int)->String:
+	var mat:=mesh.surface_get_material(index)
+	var label:=mat.resource_name if mat else ""
+	if label.is_empty():return "#"+str(index)
+	var repeat:=0
+	for j in index:
+		var previous:=mesh.surface_get_material(j)
+		if previous and previous.resource_name==label:repeat+=1
+	return label+"#"+str(repeat)
