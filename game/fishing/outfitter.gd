@@ -10,6 +10,9 @@ var shop:=false
 var group:="Rod & reel"
 var selected:="MediumRod"
 var rod_id:=0
+var focus_slot:="bait"
+var options:VBoxContainer
+var tile_buttons:={}
 var quantity:=1
 var pack_size:=0
 var last_purchase:=-1
@@ -36,6 +39,7 @@ func open(counter:bool):
 	Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 	group="Rod & reel";selected="MediumRod";shop=counter;rod_id=maxi(0,g.angling.bag.selected)
 	quantity=1;pack_size=0;note="";last_scroll=0
+	focus_slot="bait"
 	show();move_to_front();refresh()
 
 func close():
@@ -54,9 +58,9 @@ func button(box:Control,caption:String,cb:Callable,active:=false,tex:Texture2D=n
 	b.add_theme_stylebox_override("normal",C.frame("selected" if active else "row",10,4))
 	b.add_theme_stylebox_override("hover",C.frame("selected",10,4))
 	b.add_theme_stylebox_override("pressed",C.frame("selected",10,4))
-	b.add_theme_constant_override("icon_max_width",minf(height-10.,60.))
+	b.add_theme_constant_override("icon_max_width",minf(height-10.,54.))
 	b.add_theme_font_override("font",C.display());b.add_theme_font_size_override("font_size",16)
-	b.custom_minimum_size.y=height;b.icon=tex;b.clip_text=true
+	b.custom_minimum_size.y=height;b.icon=tex;b.expand_icon=true;b.clip_text=true
 	b.add_theme_color_override("font_color",C.GOLD if active else C.WHITE)
 	b.size_flags_horizontal=SIZE_EXPAND_FILL
 	b.pressed.connect(cb)
@@ -78,6 +82,7 @@ func refresh():
 	if is_instance_valid(scroller):last_scroll=scroller.scroll_vertical
 	for n in get_children():remove_child(n);n.queue_free()
 	C.backdrop(self,"harbor" if shop else "deck",Color(.76,.8,.85))
+	tile_buttons.clear()
 	var page:=VBoxContainer.new();add_child(page)
 	page.set_anchors_and_offsets_preset(PRESET_FULL_RECT,PRESET_MODE_MINSIZE,24)
 	page.add_theme_constant_override("separation",12)
@@ -131,7 +136,7 @@ func preview(parent:Control,id:String,min_h:int)->Control:
 func market(parent:Control):
 	var groups:=C.card(parent,185,"panel",9,10)
 	text(groups,"Fishing Shop",23,C.GOLD);C.rule(groups)
-	var choices:=C.card(parent,258,"panel",9,12)
+	var choices:=C.card(parent,281,"panel",9,12)
 	text(choices,group,21,C.GOLD);C.rule(choices)
 	scroller=ScrollContainer.new();choices.add_child(scroller);scroller.size_flags_vertical=SIZE_EXPAND_FILL
 	scroller.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
@@ -144,15 +149,15 @@ func market(parent:Control):
 			if first=="":first=id
 			if cat==group:
 				var cost:int=Gear.quote(e,location,id,1).price
-				var b:=button(list,"%s\n%s%d silver"%[spec.name.replace(" fishing rod"," rod").replace("Heavy offshore","Offshore"),"From " if group=="Bait" else "",cost],pick.bind(id),selected==id,Gear.icon(id),69)
-				b.tooltip_text=spec.name;b.add_theme_font_size_override("font_size",15)
+				var b:=button(list,"%s\n%s%d silver"%[spec.name,"From " if group=="Bait" else "",cost],pick.bind(id),selected==id,Gear.icon(id),69)
+				b.tooltip_text=spec.name+"   ·   "+Gear.detail(id);b.add_theme_font_size_override("font_size",14 if spec.name.length()>21 else 15);b.expand_icon=true
 		if first!="":button(groups,cat,choose_group.bind(cat),cat==group,Gear.icon(first),41)
 	scroller.set_deferred("scroll_vertical",last_scroll)
 	var item:Dictionary=Gear.D.data.stock[selected]
 	var hero:=C.card(parent,0,"tile",15,11)
 	text(hero,item.name,28,C.WHITE,true)
-	order_spec=text(hero,"" if group=="Bait" else item.spec,18,C.GOLD,true)
-	preview(hero,selected,155)
+	order_spec=text(hero,"" if group=="Bait" else Gear.detail(selected),18,C.GOLD,true)
+	preview(hero,selected,138)
 	C.rule(hero)
 	package_choices.clear()
 	order_units=null
@@ -174,23 +179,22 @@ func market(parent:Control):
 	var bio:=C.card(parent,256,"panel",15,12)
 	text(bio,"Description",21,C.GOLD);C.rule(bio)
 	var purpose:String={"Rod & reel":"Matched rod and reel. Add line, hook, connector, leader and bait or lure.","Holders":"Clamp to a clear caprail. Approach it on deck to put a rod in or take one out.","Line":"Breaking strain. Fit within the working load of your rod.","Hooks":"Match the hook number to your target in the Fishing Guide.","Floats":"For float fishing. Adjust the bait depth to reach feeding fish.","Sinkers":"Bottom fishing. Heavier weights reach deeper grounds.","Bait":"One portion per cast. Float or bottom fishing.","Lures":"Reusable until lost. Work the retrieve or tow astern.","Leaders":"Match your leader to your method.","Swivels":"Join the leader and line. Choose a connector suited to your rig."}[group]
-	if group=="Bait" and item.rank>=10:purpose+=" Also suitable for trolling."
+	if group=="Bait":purpose=Gear.detail(selected)+". One portion per cast."
+	if selected=="TrollingFeather":purpose="Tow astern with a trolling leader. Reusable until lost."
+	elif group=="Lures":purpose="Retrieve actively or troll astern. Reusable until lost."
 	text(bio,purpose,16,C.WHITE,true)
 	C.rule(bio)
 	if group=="Bait":
 		text(bio,"In stock   ·   %d owned"%Gear.count(e,selected),17,C.GOLD,true)
 	else:
-		text(bio,"Specifications",20,C.GOLD);text(bio,item.spec,17,C.WHITE,true)
+		text(bio,"Specifications",20,C.GOLD);text(bio,Gear.detail(selected),17,C.WHITE,true)
 	if group=="Rod & reel":
-		text(bio,"Working load  ·  Cast",16)
+		text(bio,"Length  ·  Working load",16)
 		text(bio,"Reel included",16,C.GOLD)
-	elif group=="Sinkers":text(bio,"Reach   %d m"%[6,14,45,130,360][int(item.rank)-1])
 	elif selected in Gear.D.data.baits:
-		var fish:=PackedStringArray()
-		for key in Gear.D.data.species:
-			if Gear.D.data.species[key].preferences[Gear.D.data.baits.find(selected)]>0:fish.append(key)
-			if fish.size()==2:break
-		text(bio,"Targets",18,C.GOLD);text(bio,", ".join(fish),16,C.WHITE,true)
+		var targets:=Gear.targets(selected,e,location)
+		if targets!="":
+			text(bio,"Targets",18,C.GOLD);text(bio,targets,15,C.WHITE,true)
 	var empty:=Control.new();bio.add_child(empty);empty.size_flags_vertical=SIZE_EXPAND_FILL
 	if group=="Bait":order_units=text(bio,"",17,C.WHITE,true)
 	order_cost=text(bio,"",20,C.GOLD,true)
@@ -227,65 +231,148 @@ func switch_rod(i:int):
 	rod_id=i;note="";refresh()
 
 func change(s:Dictionary,m:int):
-	Gear.change(e,s,m);g.write_save();note="";refresh()
+	if locked(s) or s.method==m:return
+	Gear.change(e,s,m);g.write_save();focus_slot="leader" if s.leader=="" else "bait";note="";refresh()
 
-func cycle(s:Dictionary,k:String):
-	var list:=[]
+const HEADINGS={"rod":"Rod & reel","line":"Line","hook":"Hook","float":"Float","sinker":"Sinker","swivel":"Swivel","leader":"Leader","bait":"Bait / lure"}
+func locked(s:Dictionary)->bool:
+	return s.holder>=0 or not s.cast.is_empty() or (s.starter and not e.gear.pole)
+
+func exchange(index:int):
+	var rods:Array=g.angling.bag.rods
+	if index==rod_id or not index in range(rods.size()):return
+	var a:Dictionary=rods[rod_id]
+	var b:Dictionary=rods[index]
+	if locked(a) or locked(b):return
+	# Reel and pole are a single owned assembly. Keep the legacy chest flag with the pole.
+	for k in ["rod","starter"]:
+		var old=a[k];a[k]=b[k];b[k]=old
+	g.write_save();switch_rod(rod_id)
+
+func fit_item(k:String,id:String):
+	var s:Dictionary=g.angling.bag.rods[rod_id]
+	if locked(s) or k!=focus_slot or s[k]==id or Gear.reason(s,k,id)!="":return
+	if Gear.fit(e,s,k,id):
+		g.write_save();note="";refresh()
+
+func select_slot(k:String):
+	focus_slot=k
+	for key in tile_buttons:
+		tile_buttons[key].add_theme_stylebox_override("normal",C.frame("selected" if key==k else "row",9,4))
+	populate()
+
+func populate():
+	for child in options.get_children():options.remove_child(child);child.queue_free()
+	var s:Dictionary=g.angling.bag.rods[rod_id]
+	var k:=focus_slot
+	var active:String=s[k]
+	text(options,HEADINGS[k],23,C.GOLD)
+	if active!="":
+		text(options,Gear.D.data.stock[active].name,19,C.WHITE,true)
+		text(options,Gear.detail(active),15,C.GOLD,true)
+	else:text(options,"Empty fitting",17,C.WHITE)
+	C.rule(options)
+	if locked(s):
+		text(options,"Take the rod from its holder, retrieve the line or move your pole out of storage to edit.",16,C.WHITE,true)
+		return
+	if k=="rod":
+		text(options,"The reel is matched to the rod. Swap the pair with another idle setup. Each setup keeps its tackle.",16,C.WHITE,true)
+		for j in g.angling.bag.rods.size():
+			var alt:Dictionary=g.angling.bag.rods[j]
+			var label:String=Gear.D.data.stock[alt.rod].name
+			var b:=button(options,"Setup %d   ·   %s\n%s"%[j+1,Gear.detail(alt.rod),label],exchange.bind(j),j==rod_id,Gear.icon(alt.rod),61)
+			b.disabled=locked(alt) or j==rod_id
+			b.add_theme_font_size_override("font_size",15)
+		return
+	text(options,"Select to fit   ·   Owned gear",16,C.GOLD)
+	var sc:=ScrollContainer.new();options.add_child(sc)
+	sc.size_flags_vertical=SIZE_EXPAND_FILL;sc.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	var list:=VBoxContainer.new();sc.add_child(list);list.size_flags_horizontal=SIZE_EXPAND_FILL
+	var available:=0
 	for id in Gear.D.data.stock:
 		var item:Dictionary=Gear.D.data.stock[id]
-		if KEYS.get(item.group,"")!=k or (Gear.count(e,id)<1 and s[k]!=id):continue
-		if k=="bait" and ((s.method<2 and item.group=="Lures") or (s.method==2 and item.group!="Lures")):continue
-		list.append(id)
-	if list.size()<1 or (list.size()==1 and list[0]==s[k]):note="No spare "+k+" available. Visit the fishing shop at Provisions."
-	else:
-		var id:String=list[(list.find(s[k])+1)%list.size()]
-		note="Fitted "+Gear.D.data.stock[id].name if Gear.fit(e,s,k,id) else "Retrieve the line first."
-		g.write_save()
-	refresh()
+		if KEYS.get(item.group,"")!=k:continue
+		var n:=Gear.count(e,id)
+		if n==0 and id!=active:continue
+		var reason:=Gear.reason(s,k,id)
+		var fitted:bool=active==id
+		var label:String=item.name
+		if not Gear.fitted(k,id) or not fitted:label+="  × %d"%n
+		var tag:String=reason if reason!="" else ("Fitted" if fitted else Gear.detail(id))
+		if not fitted and reason=="":available+=1
+		var b:=button(list,label+"\n"+tag,fit_item.bind(k,id),fitted,Gear.icon(id),65)
+		b.name="Choice_"+id
+		b.disabled=fitted or reason!=""
+		b.tooltip_text=item.name+"   ·   "+Gear.detail(id)+"\n"+reason
+		b.add_theme_color_override("font_disabled",C.GOLD if fitted else Color("#d4afa0"))
+		b.add_theme_font_size_override("font_size",14 if tag.length()>25 else 16)
+	if not available:text(options,"No compatible spare. Visit Provisions > Fishing Shop.",15,C.GOLD,true)
 
 func equipment(parent:Control):
 	var rods:Array=g.angling.bag.rods
-	var list:=C.card(parent,229,"panel",12,14)
-	text(list,"Rod Setups   %d / 5"%rods.size(),20,C.GOLD);C.rule(list)
-	for i in rods.size():
-		var s:Dictionary=rods[i]
-		var where:String="Mounted" if s.holder>=0 else "In chest" if s.starter and not e.gear.pole else Gear.TYPES[s.method]
-		button(list,"Setup %d\n%s"%[i+1,where],switch_rod.bind(i),i==rod_id,Gear.icon(s.rod),68)
+	rod_id=clampi(rod_id,0,maxi(0,rods.size()-1))
+	var list:=C.card(parent,198,"panel",10,12)
+	text(list,"Rod setups   %d / 5"%rods.size(),20,C.GOLD);C.rule(list)
+	for i in 5:
+		if i>=rods.size():
+			var blank:=button(list,"Setup %d\nVacant"%[i+1],func():pass,false,null,70)
+			blank.disabled=true;blank.add_theme_color_override("font_disabled",Color("#a2b3bb"))
+			continue
+		var rig:Dictionary=rods[i]
+		var state:String="Mounted" if rig.holder>=0 else "In chest" if rig.starter and not e.gear.pole else "Line out" if not rig.cast.is_empty() else Gear.TYPES[rig.method]
+		var b:=button(list,"Setup %d\n%s"%[i+1,state],switch_rod.bind(i),rod_id==i,Gear.icon(rig.rod),70)
+		b.name="Setup%d"%[i+1];b.tooltip_text=Gear.D.data.stock[rig.rod].name
 	C.rule(list)
 	text(list,"Spare holders   %d"%Gear.count(e,"RailHolder"),16,C.GOLD)
-	text(list,"Use the rail on deck in Fishing Mode.",15,C.WHITE,true)
+	text(list,"Fit a holder at the rail in Fishing Mode.",15,C.WHITE,true)
 	var column:=VBoxContainer.new();parent.add_child(column);column.size_flags_horizontal=SIZE_EXPAND_FILL
-	var hero:=C.card(column,0,"panel",18,12);hero.get_parent().size_flags_vertical=SIZE_EXPAND_FILL
-	text(hero,"Fishing Equipment",29,C.GOLD);C.rule(hero)
+	var hero:=C.card(column,0,"panel",12,9);hero.get_parent().size_flags_vertical=SIZE_EXPAND_FILL
 	if rods.is_empty():
-		text(hero,"Buy a rod and matching tackle at the fishing counter inside Provisions.",19,C.WHITE,true)
-		C.art(hero,Gear.icon("LightPole",false,true),380,270);return
+		text(hero,"Fishing Equipment",25,C.GOLD)
+		text(hero,"Buy a matched rod and reel at Provisions > Fishing Shop to fill your first setup.",18,C.WHITE,true)
+		C.art(hero,Gear.icon("MediumRod",false,true),350,300);return
 	var s:Dictionary=rods[rod_id]
-	var locked:bool=not s.cast.is_empty() or s.holder>=0 or (s.starter and not e.gear.pole)
 	var rod:Dictionary=Gear.D.data.stock[s.rod]
-	var middle:=row(hero);middle.size_flags_vertical=SIZE_EXPAND_FILL
-	var left:=VBoxContainer.new();middle.add_child(left);left.size_flags_horizontal=SIZE_EXPAND_FILL
-	text(left,rod.name,24,C.WHITE,true)
-	preview(left,s.rod,128)
-	var specs:=C.card(middle,222,"rail",13,10)
-	text(specs,"Specifications",20,C.GOLD);C.rule(specs)
-	text(specs,"Matched reel   ·   %d%% drag"%(s.drag*100),16)
-	text(specs,"Load   ·   Range",16,C.GOLD);text(specs,rod.spec,18)
-	text(specs,"Retrieve   %d / 4"%s.speed,16)
-	var methods:=row(column)
-	for j in 4:button(methods,Gear.TYPES[j],change.bind(s,j),j==s.method).disabled=locked
-	var deck:=C.card(column,0,"panel",10,10)
-	text(deck,"Tackle Setup",21,C.GOLD)
-	var slots:=row(deck,6)
-	for k in Gear.fields(s):
-		var slot:=C.card(slots,0,"tile",5,5)
-		text(slot,k.capitalize(),16,C.GOLD).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-		var id:String=s[k]
-		var tex=Gear.icon(id) if id!="" else null
-		var b:=button(slot,"+" if id=="" else "",cycle.bind(s,k),false,tex,66)
-		b.disabled=locked;b.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
-		var label_text:String=Gear.D.data.stock.get(id,{}).get("name","Choose")
-		if k=="bait" and not Gear.fitted(k,id):label_text+=" × "+str(Gear.count(e,id))
-		text(slot,label_text,15,C.WHITE,true).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	var top:=row(hero)
+	text(top,rod.name,23,C.GOLD)
+	var pad:=Control.new();top.add_child(pad);pad.size_flags_horizontal=SIZE_EXPAND_FILL
+	text(top,Gear.detail(s.rod),17,C.WHITE)
+	preview(hero,s.rod,116)
+	text(hero,"Matched reel    ·    Drag %d%%    ·    Speed %d / 4"%[roundi(s.drag*100.),s.speed],16,C.WHITE)
+	var methods:=row(column,5)
+	for j in 4:
+		var m:=button(methods,Gear.TYPES[j],change.bind(s,j),j==s.method,null,36)
+		m.name="Method%d"%j;m.disabled=locked(s);m.alignment=HORIZONTAL_ALIGNMENT_CENTER
+	var deck:=C.card(column,0,"panel",10,9)
+	text(deck,"Tackle setup",20,C.GOLD)
+	var grid:=GridContainer.new();grid.columns=4;deck.add_child(grid)
+	var slots:=Gear.fields(s)
+	if focus_slot!="rod" and not focus_slot in slots:focus_slot="bait"
+	for k in HEADINGS:
+		var allowed:bool=k=="rod" or k in slots
+		var key:String=s[k] if allowed else ""
+		var title:String=HEADINGS[k]
+		var line2:String="Choose" if allowed else ("Float rig only" if k=="float" else "Bottom only")
+		if key!="":
+			line2=Gear.D.data.stock[key].name
+			if k=="rod":line2="Matched pair"
+			if k=="bait" and not Gear.fitted(k,key):title+=" ×%d"%Gear.count(e,key)
+		var tile:=button(grid,"",select_slot.bind(k),focus_slot==k,null,91)
+		tile_buttons[k]=tile;tile.name="Slot_"+k;tile.disabled=not allowed
+		var stack:=VBoxContainer.new();tile.add_child(stack);stack.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		stack.set_anchors_and_offsets_preset(PRESET_FULL_RECT,PRESET_MODE_MINSIZE,5)
+		stack.add_theme_constant_override("separation",0)
+		var heading:=text(stack,title,15,C.GOLD if allowed else Color("#98a5a6"))
+		heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		heading.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		var art:=C.art(stack,Gear.icon(key) if key!="" else C.sprite("gear"),1,40)
+		art.mouse_filter=MOUSE_FILTER_IGNORE;art.modulate.a=1. if key!="" else .25
+		var detail:=text(stack,line2,13,C.WHITE)
+		detail.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;detail.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		detail.clip_text=true;detail.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+		tile.tooltip_text=line2+("   ·   "+Gear.detail(key) if key!="" else "")
 	var issue:=Gear.problem(s,e)
-	text(deck,"Retrieve the rod and line to edit." if locked else "✓   Compatible setup     ·     Click a component to cycle owned gear." if issue=="" else issue,17,C.GOLD,true)
+	var message:=text(deck,"Retrieve the rod and line to edit." if locked(s) else ("Compatible setup" if issue=="" else issue),16,C.GOLD if issue=="" else Color("#ffb18d"),true)
+	message.name="Compatibility"
+	options=C.card(parent,316,"panel",13,12)
+	populate()

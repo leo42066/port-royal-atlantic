@@ -132,6 +132,8 @@ func show_section(name_text:String):
 			check_box("Camera roll",game.roll)
 			check_box("Show frame rate",game.fps)
 		"Gameplay":
+			check_box("Fishing tutorial",value("Fishing tutorial",true))
+			note("Show casting, bite and retrieval guidance beside the tackle. Bite alerts and line readings stay visible when off.")
 			probability_slider=slider("Rain probability",game.ocean.surface_weather.probability)
 			note("Chance that the next weather system brings rain. 0% gives dry arrivals and 100% gives rainy arrivals. A front already overhead runs its course.")
 		"HUD":
@@ -251,7 +253,8 @@ func change(key:String,v:Variant):
 		if key in ["Cloud detail","Shadow detail","Harbor reflections"]:put("Preset","Custom")
 	if key=="Weight Units":Weight.metric=v=="Metric"
 	match section:
-		"Gameplay":game.ocean.surface_weather.probability=clampi(int(v),0,100)
+		"Gameplay":
+			if key=="Rain probability":game.ocean.surface_weather.probability=clampi(int(v),0,100)
 		"Audio":apply_audio()
 		"HUD":apply_hud()
 		"Graphics":

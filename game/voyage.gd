@@ -195,7 +195,7 @@ func _ready():
 	# Export templates run the same fixed QA scripts through their normal startup scene.
 	var suite:=OS.get_environment("PRA_HOTFIX_QA")
 	if DisplayServer.get_name()=="headless" and not suite.is_empty() and not get_tree().has_meta("inventory_qa"):
-		if suite in ["fleet_holds","cargo","hold_watch","fishing2","inventory_hotfix","inventory_migration","angling","fish_market_awards","career_systems","loose_gear","voyage_two","ship_lanterns","morant_hotfix","ground_tackle_inspection","sea_strike_audio","extended_watch","career_expansion","navigation_hud","maritime_review"]:
+		if suite in ["fish_controls","fleet_holds","cargo","hold_watch","fishing2","inventory_hotfix","inventory_migration","angling","fish_market_awards","career_systems","loose_gear","voyage_two","ship_lanterns","morant_hotfix","ground_tackle_inspection","sea_strike_audio","extended_watch","career_expansion","navigation_hud","maritime_review"]:
 			get_tree().set_meta("inventory_qa",true)
 			var tree:=get_tree()
 			var runner:Script=load("res://review/hotfix_tests/"+suite+".gd")
@@ -1400,7 +1400,7 @@ func write_hud():
 	ui.set_navigation(base_values,ashore,Engine.get_frames_per_second() if fps else -1)
 	inventory.update_hotbar(econ)
 	ui.vitals.update_values(econ.health,econ.hunger,econ.thirst)
-	ui.needs.text=angling.hint() if angling.mode or not angling.carried().is_empty() else ""
+	ui.needs.text=angling.hint() if angling.mode else ""
 	if is_instance_valid(frost) and frost.exposure>.1:ui.needs.text+="  Cold exposure · %d%%"%roundi(frost.exposure*100.)
 	ui.needs.visible=ui.needs.text!=""
 	if below:

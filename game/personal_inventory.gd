@@ -84,7 +84,10 @@ func inspect_slot(s:Dictionary):
 		item_note.text=uses.get(s.key,"")
 		if str(s.key).begins_with("lamp/"):
 			item_note.text="Carry the lantern or hang it aboard your ship."
-		if s.key=="pole":attribute("fish","Bait on hand",str(book.gear.get("bait",0)))
+		if s.key=="bait" or s.key.begins_with("bait/"):
+			var id:String=AnglerGear.BAIT if s.key=="bait" else s.key.get_slice("/",1)
+			item_note.text=AnglerGear.detail(id)+". One portion per cast. Select it in Fishing Equipment."
+		if s.key=="pole":attribute("fish","Shrimp pieces",str(book.gear.get("bait",0)))
 
 func setup(owner_ui):
 	ui=owner_ui;game=ui.get_parent();ui.root.add_child(self)

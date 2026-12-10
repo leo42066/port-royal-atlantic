@@ -3,7 +3,9 @@ const D=preload("res://fishing/tackle_data.json")
 const TYPES=["Float","Bottom","Active lure","Trolling"]
 const LEADS=["FloatLeader","BottomLeader","CastLeader","TrollLeader"]
 const LOAD=[2.,5.,9.,15.]
-const CAST=[18.,28.,38.,46.]
+const ROD_M=[2.085415,2.544001,2.314708,2.863015]
+const GAUGE=[.22,.34,.49]
+const FT=1./.3048
 const TEST=[2.,5.,12.]
 const BAIT="ShrimpPieces"
 const Fishery=preload("res://career/fisheries.gd")
@@ -78,21 +80,63 @@ static func fields(s:Dictionary)->Array:
 	if s.method==1:keys.insert(2,"sinker")
 	return keys
 
+# Shared by the pre-cast check, the tackle picker and shop descriptions.
+static func accepts_method(id:String,method:int)->bool:
+	if D.data.stock[id].group=="Lures":return method==3 or (method==2 and id!="TrollingFeather")
+	return method<2 or (method==3 and rank(id)>=10)
+
+static func reason(s:Dictionary,k:String,id:String)->String:
+	match k:
+		"leader":
+			if id!=LEADS[s.method]:return "Fit the "+D.data.stock[LEADS[s.method]].name+"."
+		"line":
+			if rank(id)>rank(s.rod):return "Line exceeds the rod’s working load."
+		"hook":
+			if rank(id)>rank(s.rod)+1:return "That hook needs a heavier rod."
+		"sinker":
+			if rank(id)>rank(s.rod)+1:return "Use a lighter sinker."
+		"swivel":
+			if id!="BarrelSwivel" and not s.method in {"SplitRing":[2,3],"SnapLink":[0,2],"ThreeWay":[1]}[id]:return "Change the connector for this method."
+		"bait":
+			if not accepts_method(id,s.method):
+				if s.method==3:return "Choose trolling bait or a lure."
+				if s.method<2:return "Choose natural bait."
+				return "Trolling only." if id=="TrollingFeather" else "Active fishing needs a lure."
+	return ""
+
 static func problem(s:Dictionary,e=null)->String:
 	for k in fields(s):
 		if s[k]=="":return "Fit a "+k+" first."
-	if s.leader!=LEADS[s.method]:return "Fit the "+D.data.stock[LEADS[s.method]].name+"."
-	if rank(s.line)>rank(s.rod):return "Line exceeds the rod’s working load."
-	if rank(s.hook)>rank(s.rod)+1:return "That hook needs a heavier rod."
-	if s.method==1 and rank(s.sinker)>rank(s.rod)+1:return "Use a lighter sinker."
-	if s.swivel!="BarrelSwivel" and not s.method in {"SplitRing":[2,3],"SnapLink":[0,2],"ThreeWay":[1]}[s.swivel]:return "Change the connector for this method."
-	var lure:bool=D.data.stock[s.bait].group=="Lures"
-	if s.method==2 and not lure:return "Active fishing needs a lure."
-	if s.method<2 and lure:return "Choose natural bait."
-	if s.method==3 and not lure and rank(s.bait)<10:return "Choose whole bait or cut herring for trolling."
-	if s.bait=="TrollingFeather" and s.method!=3:return "Use a trolling leader and method."
-	if e!=null and not lure and count(e,s.bait)<1 and s.cast.is_empty():return "Restock "+D.data.stock[s.bait].name+"."
+		var issue:=reason(s,k,s[k])
+		if issue!="":return issue
+	if e!=null and not fitted("bait",s.bait) and count(e,s.bait)<1 and s.cast.is_empty():return "Restock "+D.data.stock[s.bait].name+"."
 	return ""
+
+static func detail(id:String)->String:
+	var spec:Dictionary=D.data.stock[id]
+	match spec.group:
+		"Bait":return "Float, bottom & trolling" if accepts_method(id,3) else "Float & bottom"
+		"Rod & reel":return "%.1f ft   ·   %d kg"%[ROD_M[rank(id)-1]*FT,LOAD[rank(id)-1]]
+		"Line":return "%s   ·   %.2f mm"%[spec.spec,GAUGE[rank(id)-1]]
+		"Sinkers":return "%s   ·   %d ft reach"%[spec.spec,roundi([0,6,14,45,130,360][rank(id)]*FT)]
+		"Lures":return "Trolling only" if id=="TrollingFeather" else spec.spec+"   ·   Reusable"
+	return spec.spec
+
+static func targets(id:String,e,port:int)->String:
+	var idx:int=D.data.baits.find(id)
+	if idx<0:return ""
+	var local:=Fishery.local_species(e.atlas.ports[port])
+	var near:=PackedStringArray()
+	var other:=PackedStringArray()
+	for name in D.data.species:
+		if D.data.species[name].preferences[idx]!=2:continue
+		if local.has(name):near.append(name)
+		else:other.append(name)
+	near.append_array(other)
+	if near.is_empty():
+		for name in D.data.species:
+			if D.data.species[name].preferences[idx]>0:near.append(name)
+	return ", ".join(near.slice(0,3))
 
 static func fitted(k:String,id:String)->bool:
 	return k!="bait" or D.data.stock.get(id,{}).get("group","")=="Lures"

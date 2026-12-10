@@ -1,4 +1,4 @@
-name: Package and verify the Playtest 12 Generation 2 fleet
+name: Package and verify the Playtest 13 fishing update
 on:
   workflow_dispatch:
   workflow_call:
@@ -10,14 +10,13 @@ permissions:
   contents: write
 jobs:
   windows:
-    needs: visuals
     runs-on: windows-2022
     timeout-minutes: 80
     env:
       GAME: leo42066/port-royal-atlantic
       INPUTS: leo42066/port-royal-build-inputs
-      TAG: v0.6.4-playtest.12
-      ZIP: Port-Royal-Atlantic-0.6.4-playtest.12-Full-Windows-x64.zip
+      TAG: v0.6.4-playtest.13
+      ZIP: Port-Royal-Atlantic-0.6.4-playtest.13-Full-Windows-x64.zip
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,25 +32,20 @@ jobs:
         shell: pwsh
         run: |
           if (!$env:GH_TOKEN) { throw "This runner cannot read the previous private Windows release." }
-          gh release download v0.6.4-playtest.10 --repo $env:INPUTS -p Port-Royal-Atlantic-0.6.4-playtest.10-Full-Windows-x64.zip -O original.zip
+          gh release download v0.6.4-playtest.12 --repo $env:INPUTS -p Port-Royal-Atlantic-0.6.4-playtest.12-Full-Windows-x64.zip -O original.zip
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          if ((Get-FileHash original.zip).Hash -ne '6e2e105980c48339d3a6f4fdac1823fd08dffd14ef44784283eadc2342b3b3a6') { throw 'Original release checksum mismatch' }
+          if ((Get-FileHash original.zip).Hash -ne 'a9bdfc8bc37ecdea93347b51da5468a59135ebe28caa9f63a87ec540d8d306e1') { throw 'Original release checksum mismatch' }
       - name: Preserve a career from the original Windows executable
         shell: pwsh
         run: |
           python -m zipfile -e original.zip original
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python tools/test_inventory_windows.py baseline original/Port-Royal-Atlantic-0.6.4-playtest.10 fixture.cfg
+          python tools/test_inventory_windows.py baseline original/Port-Royal-Atlantic-0.6.4-playtest.12 fixture.cfg
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Remove-Item -Recurse -Force original
-      - uses: actions/download-artifact@v4
-        with:
-          name: fleet-art
-      - name: Build the full game and run Windows acceptance
+      - name: Build the full game from the verified fleet release
         shell: pwsh
         run: |
-          python -m pip install --only-binary=:all: zstandard==0.25.0
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python tools/inventory_hotfix.py prepare stage original.zip
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Run native Windows acceptance
@@ -64,7 +58,7 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           if ((Get-Item $env:ZIP).Length -ge 2147483648) {
             # Use a second standard Deflate encoder if a future build needs it.
-            $folder='Port-Royal-Atlantic-0.6.4-playtest.12'
+            $folder='Port-Royal-Atlantic-0.6.4-playtest.13'
             Rename-Item stage $folder
             7z a -tzip -mm=Deflate -mx=9 -mfb=258 -mpass=3 compact.zip $folder
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -81,10 +75,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
-          $files=@($env:ZIP,'SHA256SUMS.txt','stage/ACCEPTANCE-12.txt','PLAYTEST-12.md','MUSIC-LICENSE.md')
+          $files=@($env:ZIP,'SHA256SUMS.txt','stage/ACCEPTANCE-13.txt','PLAYTEST-13.md','MUSIC-LICENSE.md')
           $draft=gh release view $env:TAG --repo $env:GITHUB_REPOSITORY --json isDraft --jq .isDraft 2>$null
           if ($LASTEXITCODE -ne 0) {
-            gh release create $env:TAG --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --draft --prerelease --title "Port Royal Atlantic 0.6.4 Playtest 12" --notes-file PLAYTEST-12.md
+            gh release create $env:TAG --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --draft --prerelease --title "Port Royal Atlantic 0.6.4 Playtest 13" --notes-file PLAYTEST-13.md
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           } elseif ($draft -ne 'true') {
             throw 'A published playtest cannot be overwritten.'
@@ -101,92 +95,8 @@ jobs:
         if: failure() && steps.publish.conclusion == 'failure'
         uses: actions/upload-artifact@v4
         with:
-          name: Port-Royal-Atlantic-0.6.4-playtest.12-Full-Windows-x64
+          name: Port-Royal-Atlantic-0.6.4-playtest.13-Full-Windows-x64
           path: stage/
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 30
-  visuals:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 55
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          repository: leo42066/port-royal-atlantic
-          ref: ${{ inputs.game_ref || github.sha }}
-          persist-credentials: false
-      - uses: actions/cache@v4
-        id: fleet
-        with:
-          path: art/fleet-runtime.zip
-          key: godot-4.7.2-gen2-303176d98a-${{ hashFiles('tools/fleet_import.py') }}
-      - name: Retrieve approved Generation 2 runtime
-        uses: actions/checkout@v4
-        if: steps.fleet.outputs.cache-hit != 'true'
-        with:
-          repository: leo42066/port-royal-build-inputs
-          ref: 3c3e5c571b4f4f61b3c618f48d9a74072aba842e
-          path: fleet-inputs
-          sparse-checkout: fleet-gen2
-          persist-credentials: false
-      - name: Verify and import approved artwork in bounded batches
-        if: steps.fleet.outputs.cache-hit != 'true'
-        run: |
-          set -euo pipefail
-          curl -fLsS --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip -o editor.zip
-          unzip -q editor.zip -d editor
-          mv editor/Godot* editor/godot
-          chmod +x editor/godot
-          export PATH="$PWD/editor:$PATH"
-          mkdir -p art
-          cat fleet-inputs/fleet-gen2/runtime.zip.??? > art/fleet.zip
-          python3 tools/fleet_import.py art > import.log 2>&1 || { tail -80 import.log; exit 1; }
-          if grep -E '^SCRIPT ERROR:|^ERROR:' import.log; then exit 1; fi
-          sha256sum art/fleet-runtime.zip
-      - name: Recompress all 48 scenes and compare their uncompressed bytes
-        run: |
-          python3 -m venv codec
-          codec/bin/python -m pip install --only-binary=:all: zstandard==0.25.0
-          codec/bin/python tools/compact_fleet.py art/fleet-runtime.zip
-      - uses: actions/upload-artifact@v4
-        with:
-          name: fleet-art
-          path: art/fleet-runtime.zip
-          compression-level: 0
-          retention-days: 2
-  walkthrough:
-    needs: windows
-    runs-on: ubuntu-24.04
-    timeout-minutes: 80
-    permissions:
-      contents: write
-    env:
-      TAG: v0.6.4-playtest.12
-      ZIP: Port-Royal-Atlantic-0.6.4-playtest.12-Full-Windows-x64.zip
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          repository: leo42066/port-royal-atlantic
-          ref: ${{ inputs.game_ref || github.sha }}
-          persist-credentials: false
-      - name: Retrieve the tested Windows release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" -p "$ZIP" -p SHA256SUMS.txt
-          tr -d '\r' < SHA256SUMS.txt | sha256sum -c -
-          unzip -q "$ZIP" -d capture
-      - name: Record the in-game holds from the verified pack
-        run: bash tools/film_fleet.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: deck-checks
-          path: frames/inspection/
-          retention-days: 3
-      - name: Attach and verify the silent walkthrough
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" Fleet-Walkthrough.mp4 Gen2-Deck-Checks.zip
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" -p Fleet-Walkthrough.mp4 -O downloaded.mp4
-          cmp Fleet-Walkthrough.mp4 downloaded.mp4

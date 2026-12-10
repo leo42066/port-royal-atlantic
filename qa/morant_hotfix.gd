@@ -5,10 +5,11 @@ func _initialize():call_deferred("run")
 func check(ok:bool,what:String):
 	print("MORANT ", "PASS " if ok else "FAIL ", what)
 	if not ok:failures+=1
-func click():
+func click(voyage=null):
 	for down in [true,false]:
 		var event:=InputEventMouseButton.new();event.button_index=MOUSE_BUTTON_LEFT;event.pressed=down
 		Input.parse_input_event(event);Input.flush_buffered_events()
+		if down and voyage:voyage.angling.step(2.)
 func tap(code:Key):
 	for down in [true,false]:
 		var key:=InputEventKey.new();key.keycode=code;key.physical_keycode=code;key.pressed=down
@@ -70,12 +71,12 @@ func test_menus(g):
 func run():
 	var g=load("res://voyage.tscn").instantiate();root.add_child(g)
 	var morant:int=g.atlas.ports.find_custom(func(port):return port.name=="Port Morant")
-	g.new_game(morant,0,2);g.ashore=false;g.helm=false;g.tied=false;g.deck=Vector2.ZERO;g.muted=true
+	g.new_game(morant,0,2);g.ashore=false;g.helm=false;g.tied=false;g.deck=Vector2(1.5,1.);g.yaw=1.57;g.muted=true
 	g.set_process(false);g.set_physics_process(false)
 	g.econ.gear.pole=true;g.econ.gear.mallet=true;g.econ.gear.bait=291;g.pitch=-.16
 	g.econ.gear.erase("angler");g.angling.saved_equipment()
-	g._process(.02);g.frost.equip();g.angling.toggle();click()
-	check(not g.frost.armed and g.econ.rod.get("phase")=="cast" and g.econ.gear.bait==290,"Port Morant deck, mallet to pole, one left click uses one of 291 bait")
+	g._process(.02);g.frost.equip();g.angling.toggle();click(g)
+	check(not g.frost.armed and g.econ.rod.get("phase")=="cast" and g.econ.gear.bait==290,"Port Morant deck, mallet to pole, one held left click uses one of 291 bait")
 	if g.econ.rod.get("phase")=="cast":
 		g.angling.draw(g.clock);var first:Vector3=g.angling.views[0].parts["float"].global_position
 		g.angling.step(.16);g.angling.draw(g.clock+.16)
@@ -84,7 +85,7 @@ func run():
 	for radius in [140,1600]:
 		g.p=g.atlas.at(morant,Vector2(radius,0.));g.last_p=g.p;g.history_valid=false;g.pitch=-.16;g._process(.02)
 		var prior:int=g.econ.gear.bait
-		g.angling.toggle();click()
+		g.angling.toggle();click(g)
 		var r:Dictionary=g.econ.rod
 		check(r.get("phase")=="cast" and r.get("origin_zone")=="Tropical Atlantic" and g.angling.water(r.float_at) and g.econ.gear.bait==prior-1,"ship casts into mapped water at "+str(radius)+" m off Port Morant")
 		g.econ.rod.clear();g.angling.toggle()
@@ -95,7 +96,7 @@ func run():
 	click();check(g.econ.rod.get("phase")=="landed" and g.ui.toast.text.contains("Inventory full"),"full inventory explains retained catch and keeps it")
 	g.econ.gear.bait=291;click()
 	check(g.econ.rod.is_empty() and g.econ.gear.bait==291 and g.econ.pantry.bag.size()==1 and g.ui.toast.text.contains("Landed"),"next click collects retained catch only once without using bait")
-	g.pitch=-.16;g._process(.02);click();check(g.econ.rod.get("phase")=="cast","can cast again after collecting")
+	g.pitch=-.16;g._process(.02);click(g);check(g.econ.rod.get("phase")=="cast","can cast again after collecting")
 	g.econ.rod.clear();g.angling.toggle()
 	await test_menus(g)
 	g.ashore=false

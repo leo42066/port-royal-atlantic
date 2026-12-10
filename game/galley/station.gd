@@ -118,6 +118,12 @@ func transfer(i:int,action:String):
 		game.write_save()
 	update_menu()
 
+const Gear=preload("res://fishing/gear.gd")
+func food_art(species:String,cooked:bool,large:=false)->Texture2D:
+	if Gear.D.data.species.has(species):
+		return Gear.icon(Gear.D.data.species[species].id,cooked,large)
+	return game.inventory.meal_icon(species,cooked)
+
 func update_menu():
 	if not frame.visible:return
 	var p=game.econ.pantry
@@ -133,7 +139,7 @@ func update_menu():
 		supplies.clear()
 		var names:=counts.keys();names.sort()
 		for species in names:
-			supplies.add_icon_item(game.inventory.meal_icon(species,false),"%s × %d"%[species,counts[species]])
+			supplies.add_icon_item(food_art(species,false),"%s × %d"%[species,counts[species]])
 			supplies.get_popup().set_item_icon_max_width(supplies.item_count-1,42)
 			supplies.set_item_metadata(supplies.item_count-1,species)
 		if names.is_empty():
@@ -150,12 +156,12 @@ func update_menu():
 		var seconds:float=p.duration(item) if waiting else 0.
 		widgets.title.text="Grate %d   ·   "%(i+1)+("Collect output to resume" if blocked else "Add charcoal to resume" if waiting and p.fuel_seconds<=0. else "%ds remaining"%ceili(seconds-slot.elapsed) if waiting else "Ready")
 		widgets.input.text="Raw   ·   %s × %d"%[item.species,slot.input.size()] if waiting else "Raw   ·   Empty"
-		widgets.output.text="Cooked   ·   %s × %d/%d"%[slot.output[0].species,slot.output.size(),p.output_limit] if not slot.output.is_empty() else "Cooked   ·   Empty"
-		widgets.photo.texture=game.inventory.meal_icon(item.species,false) if waiting else game.inventory.meal_icon(slot.output[0].species,true) if not slot.output.is_empty() else game.ui.C.sprite("charcoal",true)
+		widgets.output.text="Grilled   ·   %s × %d/%d"%[slot.output[0].species,slot.output.size(),p.output_limit] if not slot.output.is_empty() else "Cooked   ·   Empty"
+		widgets.photo.texture=food_art(item.species,false,true) if waiting else food_art(slot.output[0].species,true,true) if not slot.output.is_empty() else game.ui.C.sprite("charcoal",true)
 		widgets.bar.value=100.*slot.elapsed/seconds if waiting else 0.
 		var permit:bool=selected!="" and (not waiting or selected==item.species) and slot.input.size()<p.input_limit
-		widgets.one.icon=game.inventory.meal_icon(selected,false) if selected!="" else null
-		widgets.collect.icon=game.inventory.meal_icon(slot.output[0].species,true) if not slot.output.is_empty() else null
+		widgets.one.icon=food_art(selected,false) if selected!="" else null
+		widgets.collect.icon=food_art(slot.output[0].species,true) if not slot.output.is_empty() else null
 		for button in [widgets.one,widgets.collect]:button.add_theme_constant_override("icon_max_width",34)
 		widgets.one.tooltip_text="Base value  ·  Raw %d  ·  Grilled %d silver"%[p.Catalog.price(selected),p.Catalog.price(selected,true)] if p.Catalog.SPECIES.has(selected) else ""
 		widgets.collect.tooltip_text="Base value  ·  %d silver each"%p.price(slot.output[0]) if not slot.output.is_empty() and p.fish(slot.output[0]) else ""

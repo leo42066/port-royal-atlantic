@@ -63,11 +63,12 @@ func terms():
 	check(e.gear.bait==200 and a.bag.rods.size()==1 and Gear.problem(a.bag.rods[0],e)=="","200 legacy baits and fitted pole, no charge")
 	var s:Dictionary=a.bag.rods[0]
 	s.bait="WholeShrimp"
-	tap(KEY_TAB);tap(KEY_1);click(true);a.step(1.);click(false)
+	g.helm=false;g.deck=Vector2(1.5,1.);g.yaw=1.57;g.pitch=.055;g.history_valid=false;g._process(.02)
+	tap(KEY_TAB);tap(KEY_1);click(true);a.step(2.);click(false)
 	check(a.mode and a.equipped and a.busy() and Gear.count(e,"WholeShrimp")==119,"Tab, rod 1, hold and release at Port Morant costs one portion")
 	tap(KEY_TAB);check(a.mode and a.busy(),"uncleared rod blocks mode change")
 	a.draw(g.clock)
-	for i in 45:a.step(.02)
+	for i in 180:a.step(.02)
 	check(s.cast.get("phase","")=="waiting" and Gear.count(e,"WholeShrimp")==119,"cast reaches water without charging again")
 	for i in 4:Gear.purchase(e,port,"LightPole",1)
 	Gear.purchase(e,port,"RailHolder",5)
@@ -79,7 +80,7 @@ func terms():
 		if i>0:
 			for item in ["FineLineSpool","SmallHook","CorkButton","BarrelSwivel","FloatLeader"]:Gear.purchase(e,port,item,1)
 			for k in ["line","hook","float","swivel","leader"]:Gear.fit(e,rig,k,s[k])
-			a.select(i);a.cast()
+			a.select(i);click(true);a.step(2.);click(false)
 		var m:Dictionary=a.Rail.fit(e.hull,1. if i<3 else -1.,-.35+.43*(i%3))
 		a.rail_use({"point":m})
 		if not rig.cast.is_empty():rig.cast.merge({"phase":"bite","age":0.,"species":"Lane snapper","power":1.,"grams":240,"cm":24.},true)

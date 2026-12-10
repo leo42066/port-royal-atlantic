@@ -37,7 +37,7 @@ func setup():
 func sound(cue:String,at:Vector3,muted:bool):
 	if muted:return
 	var v:=audio[next_voice];next_voice=(next_voice+1)%audio.size()
-	v.stop();v.stream=sounds[cue][variation.randi_range(0,2)]
+	v.stop();v.max_distance=115. if cue=="plip" else 25.;v.stream=sounds[cue][variation.randi_range(0,2)]
 	v.global_position=at;v.pitch_scale=variation.randf_range(.91,1.09)
 	v.volume_db={"cast":-17.,"plip":-13.,"splash":-12.,"strain":-23.,"creak":-22.,"land":-18.}[cue]
 	v.play()

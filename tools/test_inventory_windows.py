@@ -11,6 +11,7 @@ from inventory_hotfix import BASE_PACK, NAME, sha
 
 ROOT = Path(__file__).resolve().parents[1]
 SUITES = {
+    "fish_controls":"ANGLER13 failures=0",
     "fleet_holds":"FLEET FINISHED 21 failures=0",
     "cargo":"CARGO FINISHED 0",
     "hold_watch":"HOLD WATCH failures=0",
@@ -89,7 +90,7 @@ def main():
         environment["PRA_HUD_LEGACY"]=legacy.as_posix()
         run(exe,work/"boot.log",environment)
         receipts=["Native Windows x64 game launch passed.","All 28 soundtrack hashes match the game release manifest.", "MarineGear SHA-256 "+sha(stage/"MarineGear.zip"), "Pack SHA-256 "+sha(stage/"PortRoyalAtlantic.pck")]
-        cases=SUITES if args.mode=="accept" else {case:SUITES[case] for case in ("fleet_holds","fishing2","maritime_review","navigation_hud","career_expansion","inventory_migration","inventory_hotfix","morant_hotfix")}
+        cases=SUITES if args.mode=="accept" else {case:SUITES[case] for case in ("fish_controls","fleet_holds","fishing2","maritime_review","navigation_hud","career_expansion","inventory_migration","inventory_hotfix","morant_hotfix")}
         failures=[]
         for case,marker in cases.items():
             try:
@@ -104,8 +105,8 @@ def main():
                         print(line,flush=True)
                         receipts.append(line)
             receipts.append(case+"  "+marker)
-            if case in ("fishing2","maritime_review","navigation_hud","career_expansion","inventory_hotfix","morant_hotfix","ground_tackle_inspection","sea_strike_audio"):
-                receipts.extend(line for line in report.splitlines() if line.startswith(("F2 PASS","TRIAL ","ECONOMY ","ROUTE ","MARITIME PASS","HUD PASS","CAREER9 PASS","INVENTORY PASS","MORANT PASS","ANCHOR ","WEATHER ","SEA STRIKE ")))
+            if case in ("fish_controls","fishing2","maritime_review","navigation_hud","career_expansion","inventory_hotfix","morant_hotfix","ground_tackle_inspection","sea_strike_audio"):
+                receipts.extend(line for line in report.splitlines() if line.startswith(("ANGLER13 PASS","F2 PASS","TRIAL ","ECONOMY ","ROUTE ","MARITIME PASS","HUD PASS","CAREER9 PASS","INVENTORY PASS","MORANT PASS","ANCHOR ","WEATHER ","SEA STRIKE ")))
             print(receipts[-1],flush=True)
         if failures:raise RuntimeError("Failed Windows suites "+str(failures))
         if args.mode=="accept":
@@ -114,7 +115,7 @@ def main():
             if not populated.exists():raise RuntimeError("Missing populated 8.2 career fixture")
             run(exe,work/"migration-populated.log",environment,"inventory_migration","MIGRATION_FROM_RELEASE true")
             receipts.append("Populated 8.2 career passed twice through save/load with contract, stowed cargo, catches, voyage, stores and silver.")
-            (stage/"ACCEPTANCE-12.txt").write_text("\n".join(receipts)+"\n",encoding="utf-8")
+            (stage/"ACCEPTANCE-13.txt").write_text("\n".join(receipts)+"\n",encoding="utf-8")
         else:
             print("Downloaded archive verified",sha(args.location),flush=True)
 
