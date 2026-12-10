@@ -52,7 +52,7 @@ def prepare(archive, stage):
 
 def patch_pack(pack):
     files = {name:ROOT / "game" / name for name in (
-        "project.godot", "voyage.gd", "fishing/gear.gd", "fishing/outfitter.gd",
+        "project.godot", "voyage.gd", "career/fisheries.gd", "fishing/gear.gd", "fishing/outfitter.gd",
         "fishing/casting.gd", "fishing/tackle.gd", "fishing/display.gd", "fishing/grip.gd", "fishing/angler.gd", "fishing/float_watch.gd",
         "personal_inventory.gd", "galley/station.gd", "ui/preferences.gd")}
     for suite in ("fish_controls","fishing2","morant_hotfix"):

@@ -83,6 +83,8 @@ func terms():
 			a.select(i);click(true);a.step(2.);click(false)
 		var m:Dictionary=a.Rail.fit(e.hull,1. if i<3 else -1.,-.35+.43*(i%3))
 		a.rail_use({"point":m})
+	# Queue simultaneous bites only after all five casts have been charged.
+	for rig in a.bag.rods:
 		if not rig.cast.is_empty():rig.cast.merge({"phase":"bite","age":0.,"species":"Lane snapper","power":1.,"grams":240,"cm":24.},true)
 	a.draw(g.clock)
 	tap(KEY_TAB);a.step(.24)

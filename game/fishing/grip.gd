@@ -72,7 +72,7 @@ func arm(sleeve:MeshInstance3D,hand:MeshInstance3D,elbow:Vector3):
 	sleeve.global_transform=Transform3D(Basis.looking_at(-dir.normalized(),Vector3.UP).scaled_local(Vector3(1.,1.,dir.length()/.46)),wrist)
 
 func pose(eye:Node3D,pole:Node3D,grip:Vector3,knob:Vector3):
-	left.global_transform=Transform3D(pole.global_basis*Basis(Vector3.UP,-.38),grip)
-	right.global_transform=Transform3D(pole.global_basis*Basis(Vector3.BACK,PI*.5)*Basis(Vector3.UP,-1.1),knob+pole.global_basis.x*.015)
+	left.global_transform=Transform3D(pole.global_basis*Basis(Vector3.UP,.53),grip)
+	right.global_transform=Transform3D(pole.global_basis*Basis(Vector3.BACK,PI*.5)*Basis(Vector3.UP,-1.28),knob+pole.global_basis.x*.015)
 	arm(port,left,eye.to_global(Vector3(-.36,-.47,-.12)))
 	arm(starboard,right,eye.to_global(Vector3(.46,-.49,-.12)))

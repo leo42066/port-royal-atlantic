@@ -139,7 +139,7 @@ static func guide_rows()->Array:
 			var season:PackedStringArray=[]
 			for month in fish.peak:season.append(["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][int(month)-1])
 			var side:="Closer to shore" if fish.weights[0]>fish.weights[1] else "Better offshore"
-			var tip:="%s · chart depth %d–%d m · %s"%[side,fish.depth[0],fish.depth[1],"Year-round" if season.is_empty() else "Best "+", ".join(season)]
+			var tip:="%s · chart depth %d–%d ft · %s"%[side,roundi(fish.depth[0]/.3048),roundi(fish.depth[1]/.3048),"Year-round" if season.is_empty() else "Best "+", ".join(season)]
 			rows.append({"name":species,"regions":", ".join(fish.grounds),"tip":tip})
 		else:rows.append({"name":species,"regions":", ".join(places[species]),"tip":GUIDE_ADVICE[species]})
 	return rows

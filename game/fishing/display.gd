@@ -102,7 +102,7 @@ func paint(g,s:Dictionary,seat:Node3D,t:float,held:bool):
 	var pole:=part("rod",s.rod,lod(dist))
 	if held:
 		var pitch:float=-1.19+snap+(.24 if a.lifting else 0.)+power*.51
-		pole.global_transform=g.eye.global_transform*Transform3D(Basis.from_euler(Vector3(pitch,.06-a.direction*.16,.06)),Vector3(.138,-.255,-.203))
+		pole.global_transform=g.eye.global_transform*Transform3D(Basis.from_euler(Vector3(pitch,.06-a.direction*.16,.06))*Basis(Vector3.UP,-.91),Vector3(.138,-.255,-.203))
 	else:pole.global_transform=seat.global_transform
 	var load_amt:float=r.get("tension",0.)*.01
 	if phase=="idle":load_amt=power*.7

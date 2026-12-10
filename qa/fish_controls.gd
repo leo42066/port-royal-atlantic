@@ -30,7 +30,7 @@ func mouse(down:bool,button:=1,pt:=Vector2.ZERO):
 	ev.position=pt;ev.global_position=pt;root.push_input(ev,true)
 
 func button(key:String)->Button:
-	for b in g.ui.root.find_children("*","Button",true,false):
+	for b in root.find_children("*","Button",true,false):
 		if b.is_visible_in_tree() and (b.name==key or b.text.get_slice("\n",0)==key or b.accessibility_name==key):return b
 	return null
 
@@ -53,7 +53,7 @@ func look(yaw:float,pitch:float):
 
 func tick(n:int,dt:=1./60.):
 	for j in n:
-		g.clock+=dt
+		g.clock+=dt;g.ui.tick(dt)
 		a.step(dt)
 	a.draw(g.clock)
 
@@ -66,10 +66,10 @@ func cast_to(feet:float,heading:float,photo_name:="")->float:
 		mouse(true)
 		if a.charging<0.:check(false,"Mouse press did not begin a cast");return -1.
 		for frame in 194:
-			a.step(1./60.)
+			a.step(1./60.);g.ui.tick(1./60.)
 			var prediction:=Cast.solve(g,rod,a.charging)
 			if prediction.length*Gear.FT>=feet or a.charging>=Cast.CHARGE:break
-		a.draw(g.clock)
+		a.draw(g.clock);g.hud()
 		if not photo_name.is_empty() and angle==0.:await photo(photo_name)
 		mouse(false)
 		if a.busy():break
@@ -81,6 +81,12 @@ func cast_to(feet:float,heading:float,photo_name:="")->float:
 	var length:float=r.length*Gear.FT
 	var ship_velocity:Vector2=r.flight.boat
 	var travel:float=r.flight.time
+	if g.tied:check(g.tied and travel>0.,"Cast from docked ketch at Port Morant")
+	if feet==100.:
+		check(g.write_save() and g.read_save(),"Reload during a cast")
+		e=g.econ;a=g.angling;r=a.hand().cast
+		check(r.get("flight",{}).get("target",Vector2.INF).distance_to(target)<.12 and r.phase=="cast","Airborne target preserved by save")
+		g.history_valid=false;g._process(.016);g.wind_speed=0.
 	var frame_time:=1./60.
 	tick(1)
 	if not photo_name.is_empty():
@@ -92,7 +98,7 @@ func cast_to(feet:float,heading:float,photo_name:="")->float:
 			g.advance_boat(g.p+ship_velocity*frame_time,at_start)
 			g.vessel.global_position+=Vector3(ship_velocity.x,0.,ship_velocity.y)*frame_time
 			g.eye.global_position+=Vector3(ship_velocity.x,0.,ship_velocity.y)*frame_time
-		a.step(frame_time);g.clock+=frame_time;n+=1
+		a.step(frame_time);g.ui.tick(frame_time);g.clock+=frame_time;n+=1
 	a.draw(g.clock)
 	var impact:Vector3=a.tackle.splash_at+g.chart_origin
 	var ok:bool=r.get("phase","")=="waiting" and target.distance_to(Vector2(impact.x,impact.z))<.11 and a.water(target)
@@ -122,7 +128,9 @@ func equipment():
 	await press("Medium float hook")
 	await press("Purchase")
 	check(Gear.count(e,"FloatHook")==1,"Purchased medium float hook")
-	tap(KEY_ESCAPE);tap(KEY_ESCAPE);tap(KEY_ESCAPE)
+	if g.page=="tackle":tap(KEY_ESCAPE)
+	if g.page=="desk":tap(KEY_ESCAPE)
+	if g.page=="":tap(KEY_ESCAPE)
 	await press("Fishing Equipment")
 	check(g.page=="tackle" and g.outfitter.tile_buttons.size()==8,"Pause menu opens all eight fitting tiles")
 	await press("Slot_bait");await press("Choice_WholeShrimp")
@@ -135,7 +143,9 @@ func equipment():
 	check(s.hook=="FloatHook" and s.bait=="WholeShrimp" and Gear.count(e,"SmallHook")==1 and Gear.count(e,"FloatHook")==0,"Direct swap returns exactly one old hook")
 	await press("Setup5");await press("Setup1")
 	await photo("equipment")
-	tap(KEY_ESCAPE);await press("Settings");await press("Gameplay")
+	if g.page=="tackle":tap(KEY_ESCAPE)
+	if g.page=="":tap(KEY_ESCAPE)
+	await press("Settings");await press("Gameplay")
 	var prior:int=g.ocean.surface_weather.probability
 	await press("Fishing tutorial");await photo("guidance")
 	check(not a.guided() and prior==g.ocean.surface_weather.probability,"Guidance switched off independently of weather")
@@ -166,7 +176,7 @@ func fish():
 	check(r.float_at.distance_to(r.base)<distance and view.cord.get_surface_count()==1,"Line contracts with the retrieve")
 	for j in 5000:
 		if r.get("phase","")!="waiting":break
-		a.step(.25);g.clock+=.25
+		a.step(.25);g.ui.tick(.25);g.clock+=.25
 	if r.get("phase","")!="nibble":
 		check(false,"No natural bite after waiting");return
 	tick(2)
