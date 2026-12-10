@@ -10,6 +10,7 @@ var float_wave:=0.
 var float_dip:=0.
 var float_tilt:=0.
 var hands
+const Stream=preload("res://fishing/stream.gd")
 const Grip=preload("res://fishing/grip.gd")
 
 func wind(dt:float,speed:int,fast:bool):
@@ -41,8 +42,7 @@ func _ready():
 	thread.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 
 static func object(id:String,tier:int)->Node3D:
-	var path:="res://MarineGear/"+id+("" if tier==0 else "_LOD"+str(tier))+".glb"
-	return load(path).instantiate()
+	return load(Stream.path(id,tier)).instantiate()
 
 func part(key:String,id:String,tier:int)->Node3D:
 	if id.is_empty():return null
@@ -145,7 +145,9 @@ func paint(g,s:Dictionary,seat:Node3D,t:float,held:bool):
 		elif s.method!=0 and phase=="waiting":end.y-=r.get("depth",.1)
 	var distance:=origin.distance_to(end)
 	var tier:=2 if distance>6. else 1 if distance>2. else 0
-	if phase in ["fight","landing","landed"] and distance<36.:
+	var hooked:=phase in ["fight","landing","landed"]
+	var waiting_for_skin:bool=phase=="fight" and a.stream.pending.has(Stream.path(Gear.D.data.species[r.species].id,0))
+	if hooked and not waiting_for_skin and distance<36.:
 		var f:Dictionary=Gear.D.data.species[r.species]
 		var fish:=part("fish",f.id,tier)
 		# Every species runs from the jaw at -X to the tail at +X.
@@ -164,7 +166,7 @@ func paint(g,s:Dictionary,seat:Node3D,t:float,held:bool):
 			mouth=joint(hook,"BaitPin")
 		fish.global_position=mouth
 		fish.global_position+=mouth-joint(fish,"HookPoint")
-	elif distance<40. or phase=="cast" or s.method==0:
+	elif not hooked and (distance<40. or phase=="cast" or s.method==0):
 		if s.method==0 and s.float!="":
 			var bob:=part("float",s.float,tier)
 			bob.global_position=end;bob.rotation.z=float_tilt;bob.rotation.y=g.eye.global_rotation.y

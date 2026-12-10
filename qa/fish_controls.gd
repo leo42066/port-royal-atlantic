@@ -60,6 +60,7 @@ func tick(n:int,dt:=1./60.):
 func cast_to(feet:float,heading:float,photo_name:="")->float:
 	var at_start:float=g.heading
 	var rod:Dictionary=a.hand()
+	var wind_test:=photo_name=="wind"
 	var tried:=""
 	for angle in [0.,.08,-.08,.17,-.17,.28,-.28,.45,-.45]:
 		look(heading+angle,.055)
@@ -68,9 +69,11 @@ func cast_to(feet:float,heading:float,photo_name:="")->float:
 		for frame in 194:
 			a.step(1./60.);g.ui.tick(1./60.)
 			var prediction:=Cast.solve(g,rod,a.charging)
-			if prediction.length*Gear.FT>=feet or a.charging>=Cast.CHARGE:break
+			if wind_test:
+				if frame==137:break
+			elif prediction.length*Gear.FT>=feet or a.charging>=Cast.CHARGE:break
 		a.draw(g.clock);g.hud()
-		if not photo_name.is_empty() and angle==0.:await photo(photo_name)
+		if not wind_test and not photo_name.is_empty() and angle==0.:await photo(photo_name)
 		mouse(false)
 		if a.busy():break
 		tried+=" "+str(g.ui.toast.text)
@@ -89,7 +92,7 @@ func cast_to(feet:float,heading:float,photo_name:="")->float:
 		g.history_valid=false;g._process(.016);g.wind_speed=0.
 	var frame_time:=1./60.
 	tick(1)
-	if not photo_name.is_empty():
+	if not wind_test and not photo_name.is_empty():
 		tick(floori(travel*15.))
 		await photo("flight")
 	var n:=0
@@ -147,6 +150,10 @@ func equipment():
 	if g.page=="":tap(KEY_ESCAPE)
 	await press("Settings");await press("Gameplay")
 	var prior:int=g.ocean.surface_weather.probability
+	# Native acceptance, ZIP verification and re-download share one runner profile.
+	# Exercise both states on every pass even if the previous process left hints off.
+	if not a.guided():await press("Fishing tutorial")
+	check(a.guided(),"Tutorial enabled through settings")
 	await press("Fishing tutorial");await photo("guidance")
 	check(not a.guided() and prior==g.ocean.surface_weather.probability,"Guidance switched off independently of weather")
 	tap(KEY_ESCAPE);tap(KEY_ESCAPE)
@@ -223,11 +230,11 @@ func distances():
 	look(1.57,.055)
 	g.from=g.heading+g.yaw
 	var against:=Cast.solve(g,a.hand(),2.3)
-	var a_ft:float=await cast_to(against.length*Gear.FT-.1,1.57)
+	var a_ft:float=await cast_to(against.length*Gear.FT,1.57,"wind")
 	wind_in()
 	g.from+=PI
 	var following:=Cast.solve(g,a.hand(),2.3)
-	var b_ft:float=await cast_to(following.length*Gear.FT-.1,1.57)
+	var b_ft:float=await cast_to(following.length*Gear.FT,1.57,"wind")
 	wind_in()
 	check(a_ft>0. and b_ft>a_ft+1.,"Equal charge   headwind %.1f ft   tailwind %.1f ft"%[a_ft,b_ft])
 	g.wind_speed=2.;g.anchored=false;g.speed=2.2
@@ -264,5 +271,8 @@ func run():
 	e.dice.seed=1691;g.speed=0.;g.wind_speed=1.
 	await fish()
 	await distances()
+	if g.page=="" and not a.guided():
+		tap(KEY_ESCAPE);await press("Settings");await press("Gameplay");await press("Fishing tutorial")
+		check(a.guided(),"Re-enabled guidance for the next playthrough")
 	print("ANGLER13 failures=",failures)
 	g.free();await process_frame;quit(int(failures>0))

@@ -43,6 +43,7 @@ func open(counter:bool):
 	show();move_to_front();refresh()
 
 func close():
+	g.angling.stream.plan(g.angling.bag)
 	hide()
 	for child in get_children():child.queue_free()
 	if at_counter:g.open_desk("shop")

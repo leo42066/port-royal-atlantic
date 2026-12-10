@@ -115,6 +115,7 @@ func run():
 		print("CARGO FINISHED ",failed)
 		g.queue_free();await process_frame;quit(1);return
 	var second:Vector3=g.stow.visuals[uid2].position
+	print("CARGO stack ",g.econ.packages[uid].kind," bottom ",g.stow.visuals[uid].position," top ",second," dimensions ",dim)
 	check(second.y>g.stow.visuals[uid].position.y+dim.y*.5,"rigid bodies stack through contact and gravity")
 	# Play the reported unloading loop in the opposite direction with a real marked box.
 	g.eye.look_at(g.stow.visuals[uid2].global_position)

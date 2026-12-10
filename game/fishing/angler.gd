@@ -78,10 +78,15 @@ var fast:=false
 var direction:=0.
 var twitch:=false
 var current_target:Dictionary={}
+var stream:=preload("res://fishing/stream.gd").new()
 var views:Dictionary={}
+
 var mounts:Dictionary={}
 var next_check:=0.
 var catch_icon:=TextureRect.new()
+
+func _exit_tree():
+	stream.finish()
 
 func saved_equipment():
 	for view in views.values():view.queue_free()
@@ -89,6 +94,7 @@ func saved_equipment():
 	for m in mounts.values():m.queue_free()
 	mounts.clear()
 	bag=Gear.inventory(game.econ)
+	stream.plan(bag)
 	mode=bag.mode
 	reset_input()
 	select(bag.selected)
@@ -271,6 +277,7 @@ func lost(s:Dictionary,msg:String,snap:=false):
 		s.hook="";s.leader=""
 		if Gear.fitted("bait",s.bait):s.bait=""
 	s.cast.clear()
+	stream.plan(bag)
 	if s.holder<0:reset_input()
 	game.ui.message(msg);game.write_save()
 
@@ -278,6 +285,7 @@ func collect(s:Dictionary):
 	var name_text:String=s.cast.species
 	var grams:int=s.cast.grams
 	if game.econ.land_fish(s.cast,not game.ashore):
+		stream.plan(bag)
 		game.ui.message("Landed %s · %s"%[name_text,Weight.grams(grams)])
 		catch_icon.texture=Gear.icon(Gear.D.data.species[name_text].id)
 		catch_icon.show();catch_icon.set_meta("until",game.clock+3.)
@@ -345,7 +353,7 @@ func advance(s:Dictionary,dt:float,held:bool):
 			if r.wait<=0.:
 				r.wait=1. if s.method==2 else 24.
 				if r.has("species") or Method.roll(game,s,r.wait):
-					r.phase="nibble";r.age=0.;tackle.sound("plip",p,game.muted)
+					r.phase="nibble";r.age=0.;stream.plan(bag);tackle.sound("plip",p,game.muted)
 		"nibble":
 			if r.age>=1.25:r.phase="bite";r.age=0.;tackle.splash(p,game.clock,.73);tackle.sound("splash",p,game.muted)
 		"bite":
@@ -361,6 +369,7 @@ func advance(s:Dictionary,dt:float,held:bool):
 const View=preload("res://fishing/display.gd")
 func draw(t:float):
 	if bag.is_empty():return
+	stream.poll()
 	tackle.draw(game,t)
 	for i in bag.mounts.size():
 		var m:Dictionary=bag.mounts[i]

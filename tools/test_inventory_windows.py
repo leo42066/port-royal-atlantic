@@ -34,6 +34,7 @@ SUITES = {
 
 def run(exe, log, environment, script=None, marker=None):
     args=[str(exe),"--headless","--log-file",str(log)]
+    if script=="cargo":args.extend(["--fixed-fps","60"])
     if script=="extended_watch":args.extend(["--max-fps","60"])
     environment=environment.copy()
     if script:
